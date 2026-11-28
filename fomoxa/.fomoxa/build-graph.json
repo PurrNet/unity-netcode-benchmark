@@ -1,0 +1,749 @@
+{
+  "schema_version": 1,
+  "generator": "fomoxac 0.2.3",
+  "schema_fingerprint": "sha256:32b0eb7caaf22311439cd7fc3eb96f51841d180562c55551a0e74c474761fac2",
+  "sha256_of": "each file with its `// generated-at:` line emptied, so an unchanged schema keeps an unchanged digest",
+  "sources": {
+    "Assets/_Benchmark/Network/Generated/RpcModels/SendRPCBehaviourServerInput.cs": {
+      "models": [
+        "SendRPCBehaviourServerInput"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SendRPCBehaviourServerInputNetCodec.cs",
+          "model": "SendRPCBehaviourServerInput",
+          "codec": "net",
+          "fingerprint": "sha256:0dd4ee1b0f0f00efe7c8f5f161abbd92afb55fc8c933c26bb6ffcce288a66bf8",
+          "sha256": "4bbd7dadf1615082fd9bf41cedecfdccb7e57d543d74206314e5408573298917"
+        }
+      ]
+    },
+    "Assets/_Benchmark/Network/Generated/RpcModels/SendRPCBehaviourSomeData.cs": {
+      "models": [
+        "SendRPCBehaviourSomeData"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SendRPCBehaviourSomeDataNetCodec.cs",
+          "model": "SendRPCBehaviourSomeData",
+          "codec": "net",
+          "fingerprint": "sha256:cefdf9369e97cae0dc56f09ac17314981a451102171eabd795d67843e054f517",
+          "sha256": "01a3bfe18a7e20ae4c57ba34a873d500a83531846270cd37235e286bc5a7e435"
+        }
+      ]
+    },
+    "Assets/_Benchmark/Network/Generated/StateModels/SendRPCBehaviourState.cs": {
+      "models": [
+        "SendRPCBehaviourState"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SendRPCBehaviourStateNetCodec.cs",
+          "model": "SendRPCBehaviourState",
+          "codec": "net",
+          "fingerprint": "sha256:fd405a1996aacd909988a9a81dff1e1e17841e07b6dac06516f38b4e7d863347",
+          "sha256": "7260fbde82008d8caf92e4ae829fa3604b6f4463b15f3a024210f474e6c3f01c"
+        }
+      ]
+    },
+    "FomoxaSystemModels/AnimatorState.cs": {
+      "models": [
+        "AnimatorState"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/AnimatorStateNetCodec.cs",
+          "model": "AnimatorState",
+          "codec": "net",
+          "fingerprint": "sha256:946dea7480b40eb311c883b63d50dfe5b44739433bfe17780a05bbf5102edc27",
+          "sha256": "1bf40ad270fdface8497672ba84bc90aa07df94792c6e4428e3d134e7f8ba6ce"
+        }
+      ]
+    },
+    "FomoxaSystemModels/CollectionChanges.cs": {
+      "models": [
+        "CollectionChanges"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/CollectionChangesNetCodec.cs",
+          "model": "CollectionChanges",
+          "codec": "net",
+          "fingerprint": "sha256:778cc5b9ff4b77392641fd2814d7460b9b1d74dd8688bff019bf3c140a2d395c",
+          "sha256": "aa328467a66e3593a7d5ec0f8f427b0136cbc8d2fc4c7d12d038e659af2d7bea"
+        }
+      ]
+    },
+    "FomoxaSystemModels/CollectionContent.cs": {
+      "models": [
+        "CollectionContent",
+        "CollectionContents"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/CollectionContentNetCodec.cs",
+          "model": "CollectionContent",
+          "codec": "net",
+          "fingerprint": "sha256:5034597a0ca7acad2b6d7c70d2fb928b789990af6b74f8dc7b48d03d50b80822",
+          "sha256": "23e910f85f6cdb8f90c67cd147016a1fcc290e6f5fed5d5450c195f3ece67597"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/CollectionContentsNetCodec.cs",
+          "model": "CollectionContents",
+          "codec": "net",
+          "fingerprint": "sha256:00e656e9699ab4a788432b156a3c87eeeb546c4b3512d41a8b3a8a70a4a4300d",
+          "sha256": "a9436d6cf49dccb67191b1f7ee7ccfceda02412269ac491ac0dc1212ea31b0b3"
+        }
+      ]
+    },
+    "FomoxaSystemModels/CollectionResync.cs": {
+      "models": [
+        "CollectionResync"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/CollectionResyncNetCodec.cs",
+          "model": "CollectionResync",
+          "codec": "net",
+          "fingerprint": "sha256:92cd01c58ecea127454104b838be47780827bb1bb8afba2446305abd08557236",
+          "sha256": "8aae700001e1588fb95713c3304aaf9be275699f8dd4214120c092b8b151c4ee"
+        }
+      ]
+    },
+    "FomoxaSystemModels/CollectionValues.cs": {
+      "models": [
+        "BoolValue",
+        "F32Value",
+        "F64Value",
+        "I16Value",
+        "I32Value",
+        "I64Value",
+        "I8Value",
+        "StringValue",
+        "U16Value",
+        "U32Value",
+        "U64Value",
+        "U8Value"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/BoolValueNetCodec.cs",
+          "model": "BoolValue",
+          "codec": "net",
+          "fingerprint": "sha256:f6751f5012cb8ec6a6f3d6fef90ff79652a6c3c6e68337d95a8c2de60eaad3f4",
+          "sha256": "7a3c80a753cb8cf1aa525277642319f7c33aaee97decaa87906156216dff0de0"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/F32ValueNetCodec.cs",
+          "model": "F32Value",
+          "codec": "net",
+          "fingerprint": "sha256:a5c2697936f8585b91db3ecb36c8a6893d8e41349a5ea9b9fafccb63f85e9dd4",
+          "sha256": "3604da59ec6c361dc093bb7502bc6231cd2c6e76737d49c463ef10cd723a651b"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/F64ValueNetCodec.cs",
+          "model": "F64Value",
+          "codec": "net",
+          "fingerprint": "sha256:46bcb9a14ee05a47c1cab11c5a7dfd2598f3cdc4ac62bc876ab090101821e4af",
+          "sha256": "bb11dd762978de12f6ef6393d0e79177533fcba32a74fbd173bd10061418d602"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/I16ValueNetCodec.cs",
+          "model": "I16Value",
+          "codec": "net",
+          "fingerprint": "sha256:39e644fc448a1ec9b59fcba10263277096a4d758fa6ef06c4c2397328c9cf6c3",
+          "sha256": "f9e7abf6dab36cdc84e924bf925ab6ccdee97376d34c6d213adcbd16191fb370"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/I32ValueNetCodec.cs",
+          "model": "I32Value",
+          "codec": "net",
+          "fingerprint": "sha256:34f409d3dda1ed14c17d3a0ef7f69ee8fae594a4880fb39d039981ae2006c953",
+          "sha256": "1d83ca44eba21e6a092f4ec0606b86f41306804fcffababb4c4455242834f278"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/I64ValueNetCodec.cs",
+          "model": "I64Value",
+          "codec": "net",
+          "fingerprint": "sha256:217656529e222e394f055b2df03e964bd6505d51d7f7bc59a9e73a156593e3ba",
+          "sha256": "e9a0d43524f7c4c8762287af59f0b8dc829a9d9bc06385b936d6f5bc8474c7b4"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/I8ValueNetCodec.cs",
+          "model": "I8Value",
+          "codec": "net",
+          "fingerprint": "sha256:83826193fa462004b2d995d77e772d366399eb6f03403d78029e1130fab1d5c3",
+          "sha256": "d2e2d9f997b2e5f4cd494fde518d00b7b61b009536c017cdef629908f9f74ce9"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/StringValueNetCodec.cs",
+          "model": "StringValue",
+          "codec": "net",
+          "fingerprint": "sha256:b2f90c6b022a24b4a437eae2ab2747cab992abf7716fa17d76af57a6ddc8f656",
+          "sha256": "c4d34360a6a0d69672303a59f57bf4a27ffafcb466deca44f35f94d0ec05294b"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/U16ValueNetCodec.cs",
+          "model": "U16Value",
+          "codec": "net",
+          "fingerprint": "sha256:249692c4d9afd5c73f1c60f4def5895961718b6bd95bfb285b4c8aa218b6758f",
+          "sha256": "a4c77bf3b3e481b118978c543fa2d73e11715d4d353a17a2f8a9ee5c218f3477"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/U32ValueNetCodec.cs",
+          "model": "U32Value",
+          "codec": "net",
+          "fingerprint": "sha256:d9d0cc7362650f7dd609e8c8f9e598ee8156028c7e6e67e00da7b63b23792a68",
+          "sha256": "35db6d61b1526cb2f495323d33da986c4c6fdb3a070e01788a7717535321e3de"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/U64ValueNetCodec.cs",
+          "model": "U64Value",
+          "codec": "net",
+          "fingerprint": "sha256:2c50b8b30317189e63b92f643e2bcfe586f36c8236c0b2e1a2633942bbed83dd",
+          "sha256": "7b3a07208d63421db8668cedec5619fd2fa303edf6193a8dd6f5ad8474c7b1df"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/U8ValueNetCodec.cs",
+          "model": "U8Value",
+          "codec": "net",
+          "fingerprint": "sha256:414ba260fe687b338166412dfef3f2fd86c1529ab85f0e6e850e73368cd7f65b",
+          "sha256": "4e25cbd628d09ac7a900573ad590a3e3626aede252428ab735e5d466af61a6c9"
+        }
+      ]
+    },
+    "FomoxaSystemModels/ConnectToken.cs": {
+      "models": [
+        "ConnectToken"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/ConnectTokenNetCodec.cs",
+          "model": "ConnectToken",
+          "codec": "net",
+          "fingerprint": "sha256:6f09034f66b2d8cc38188f647d5a5b8a626644b0093e835b4bd9fae5a992c1f9",
+          "sha256": "e0e5893b25cadb15e3c8b5e64a89ed310fc9656947774d97964d110592a17e86"
+        }
+      ]
+    },
+    "FomoxaSystemModels/ConnectTokenSecret.cs": {
+      "models": [
+        "ConnectTokenSecret"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/ConnectTokenSecretNetCodec.cs",
+          "model": "ConnectTokenSecret",
+          "codec": "net",
+          "fingerprint": "sha256:0c607b2e36c3881160b6c9a605b58b1ce927942706863fc88f5fdcc3cf6fb0ec",
+          "sha256": "022766d82a8f1e25dd85cbedf7f2c018260c019df411cce9d5551b658ca6c495"
+        }
+      ]
+    },
+    "FomoxaSystemModels/ConnectionGrant.cs": {
+      "models": [
+        "ConnectionGrant"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/ConnectionGrantNetCodec.cs",
+          "model": "ConnectionGrant",
+          "codec": "net",
+          "fingerprint": "sha256:04bcd6e8c0c4cdb2ba61b71da51ab2804f5d979073c6bed54c8cbd136029297f",
+          "sha256": "5bb5d8d10c9c41e9c0cd5f79ce9ea28abceb6317804b79df22152f371b523c31"
+        }
+      ]
+    },
+    "FomoxaSystemModels/FragmentPart.cs": {
+      "models": [
+        "FragmentPart"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/FragmentPartNetCodec.cs",
+          "model": "FragmentPart",
+          "codec": "net",
+          "fingerprint": "sha256:b56c76e7e9461508d9857285adcdaafeb1368f34e9797e0436e4703c9f462b61",
+          "sha256": "7cc39dc10a1c4e499e3b41c76213f2d32c62a0ec847ae63b4a329cb1c58b341c"
+        }
+      ]
+    },
+    "FomoxaSystemModels/FragmentStart.cs": {
+      "models": [
+        "FragmentStart"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/FragmentStartNetCodec.cs",
+          "model": "FragmentStart",
+          "codec": "net",
+          "fingerprint": "sha256:f3f3d65e5a07559896ff6837f6ad6f4319005e610a09edbb9340f8f8d50732b6",
+          "sha256": "aae263b2a362c90c2e39ee048d41639aea17a93cc20230c4ee9577866e252066"
+        }
+      ]
+    },
+    "FomoxaSystemModels/InputFrames.cs": {
+      "models": [
+        "InputFrames"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/InputFramesNetCodec.cs",
+          "model": "InputFrames",
+          "codec": "net",
+          "fingerprint": "sha256:0ff27abfb43d4c62327a56de5389c6b43bc9fc74a24bc97c3711b8790e3bb2ce",
+          "sha256": "7ce8220c4537a3899fd44d3dbcd24201817160cbe0d09fd08824a0d4676624fc"
+        }
+      ]
+    },
+    "FomoxaSystemModels/LocalPeer.cs": {
+      "models": [
+        "LocalPeer"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/LocalPeerNetCodec.cs",
+          "model": "LocalPeer",
+          "codec": "net",
+          "fingerprint": "sha256:a5d4734ef76f4dfcd539619779903f7f48d2208ba688bd33f635827c3134aa6b",
+          "sha256": "7ab3a34d2f85ff0f919d216a46f309a5653b262e1785b880cd12868ea891604f"
+        }
+      ]
+    },
+    "FomoxaSystemModels/MessageBundle.cs": {
+      "models": [
+        "BundleEntry",
+        "MessageBundle"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/BundleEntryNetCodec.cs",
+          "model": "BundleEntry",
+          "codec": "net",
+          "fingerprint": "sha256:9adca46177a3570704e3f058abe3ca6e851391cbc460bb7ffa402ec69b68ba34",
+          "sha256": "397d3e03fa5eb111dc5aa70fe911271555b61d160d63b20658f5b5a4dee02803"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/MessageBundleNetCodec.cs",
+          "model": "MessageBundle",
+          "codec": "net",
+          "fingerprint": "sha256:50cb0322cc54be41084fafb314ee2f3967b6d8b73cf2b231e61afbd04e5a1483",
+          "sha256": "80de59a134ed9ef7c6346087834563c5f3387ea911d1b4b97e63404545207ab6"
+        }
+      ]
+    },
+    "FomoxaSystemModels/ObjectDespawn.cs": {
+      "models": [
+        "ObjectDespawn"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/ObjectDespawnNetCodec.cs",
+          "model": "ObjectDespawn",
+          "codec": "net",
+          "fingerprint": "sha256:dda307de04ef42963af9d005df6c7c526963d968a3bd55d8fa62d9e0119732f4",
+          "sha256": "7d49185102a77e4c6a16c10c45656c8242098eaf4708db6c81fa9ca3ffadf732"
+        }
+      ]
+    },
+    "FomoxaSystemModels/ObjectOwnerChange.cs": {
+      "models": [
+        "ObjectOwnerChange"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/ObjectOwnerChangeNetCodec.cs",
+          "model": "ObjectOwnerChange",
+          "codec": "net",
+          "fingerprint": "sha256:6969477015076f2070dcb0d332dc0aae89d969b5c577d6b142d8b026020ccdb2",
+          "sha256": "871318a836dd98ee94ed2659e0348d8a4c8edfc687181bd373c193268201d62e"
+        }
+      ]
+    },
+    "FomoxaSystemModels/ObjectSceneMove.cs": {
+      "models": [
+        "ObjectSceneMove"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/ObjectSceneMoveNetCodec.cs",
+          "model": "ObjectSceneMove",
+          "codec": "net",
+          "fingerprint": "sha256:8948d8ee1bae70db403c5ca940e01fa517b9ca5fe49dd65ff6a7c8a5ab16ee11",
+          "sha256": "247c91783132fd92dabc749883934b1991ccf75180dac1ef32c1544b5830c6fd"
+        }
+      ]
+    },
+    "FomoxaSystemModels/ObjectSceneSpawn.cs": {
+      "models": [
+        "ObjectSceneSpawn"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/ObjectSceneSpawnNetCodec.cs",
+          "model": "ObjectSceneSpawn",
+          "codec": "net",
+          "fingerprint": "sha256:816fc7cd147b9b2c508fcbc85ac1f3e8d4ec5a6903496b07089f9a6c5f216bbb",
+          "sha256": "13b5f77ec7d937b49da81442aadee011ac9bd9b831c79f0f4193aaf0b5819c1f"
+        }
+      ]
+    },
+    "FomoxaSystemModels/ObjectSpawn.cs": {
+      "models": [
+        "ObjectSpawn"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/ObjectSpawnNetCodec.cs",
+          "model": "ObjectSpawn",
+          "codec": "net",
+          "fingerprint": "sha256:b13fa001f40ffc12fcd8a1177c0325bef4c0a62efa223dccf0245382929d367f",
+          "sha256": "cbb3f3ba73869704b5ff943f9006333b157c31e5a7e134c9210fc0defd42d8e6"
+        }
+      ]
+    },
+    "FomoxaSystemModels/PeerLeave.cs": {
+      "models": [
+        "PeerLeave"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/PeerLeaveNetCodec.cs",
+          "model": "PeerLeave",
+          "codec": "net",
+          "fingerprint": "sha256:2ac3087c85a8996638d23e01aa4bc0349c93b0d498a76b5d2a8c69ce0a1324f8",
+          "sha256": "bdfe3ba9c4af0ac0e08afdc25273a12546790ca7adef90affc2ca469a043cac3"
+        }
+      ]
+    },
+    "FomoxaSystemModels/PeerTransfer.cs": {
+      "models": [
+        "PeerTransfer"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/PeerTransferNetCodec.cs",
+          "model": "PeerTransfer",
+          "codec": "net",
+          "fingerprint": "sha256:389f08ce5ffd51b9fdaac4e519f14a40ec775c375482efeebb7b8b8fafe9bc3d",
+          "sha256": "d9e8580c312853dae62a5923058aa667d50672080697c91da1177ededfc0a974"
+        }
+      ]
+    },
+    "FomoxaSystemModels/ReconcileState.cs": {
+      "models": [
+        "ReconcileState"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/ReconcileStateNetCodec.cs",
+          "model": "ReconcileState",
+          "codec": "net",
+          "fingerprint": "sha256:3d41c0db5e4f6cc28df831a63e1cf59ab9a5ac37062319cbba04161a5928232a",
+          "sha256": "c877e00d49cfcd65f40bc4d9700c22f7227f9c2d6041f96759fbf2bfdb5daa64"
+        }
+      ]
+    },
+    "FomoxaSystemModels/ReliableAck.cs": {
+      "models": [
+        "ReliableAck"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/ReliableAckNetCodec.cs",
+          "model": "ReliableAck",
+          "codec": "net",
+          "fingerprint": "sha256:2919cb926d7c0b4b18846f376bddf5fa7fa83924f45afd0b470f3d237a3b6282",
+          "sha256": "9f2680b2eafde3eac0e442c0ead2f73eaad291f6eda0998cb750321bb82359e4"
+        }
+      ]
+    },
+    "FomoxaSystemModels/SceneFile.cs": {
+      "models": [
+        "SceneFile",
+        "SceneFileBody",
+        "SceneFileBody2D",
+        "SceneFileChildBody",
+        "SceneFileChildBody2D",
+        "SceneFileCollider",
+        "SceneFileCollider2D",
+        "SceneFileEffector2D",
+        "SceneFileMaterial",
+        "SceneFileObject",
+        "SceneFilePose"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneFileNetCodec.cs",
+          "model": "SceneFile",
+          "codec": "net",
+          "fingerprint": "sha256:8deb75043bc97ec277e3521d073aa5c90be1cfd4754e17b3d78e79e3616fb671",
+          "sha256": "54e6806ad387d36304b0a8f5a779377fccad11fa49956452d4510f8ab3f9b2c4"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneFileBodyNetCodec.cs",
+          "model": "SceneFileBody",
+          "codec": "net",
+          "fingerprint": "sha256:0cbd5189c9f84622e8d64e780c82067754d97599d2427d6cf8c51eb95360dda1",
+          "sha256": "356bd1b48a8a7bd282622cb3a59eb5dc33f7fe51cbe936354d5c05686609b1da"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneFileBody2DNetCodec.cs",
+          "model": "SceneFileBody2D",
+          "codec": "net",
+          "fingerprint": "sha256:417651cb5ee051084858c8107598594368c72af1fadee5f2b7ee7d997a6f4ef9",
+          "sha256": "0884f2552494fd7a81f71c49d86b30ec6a0e832bf4f35bfce815dd455bdbf5ed"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneFileChildBodyNetCodec.cs",
+          "model": "SceneFileChildBody",
+          "codec": "net",
+          "fingerprint": "sha256:85f8f108a1a50d11eddb20783bef4e7e40de7e3455de3a673b309eaf33343888",
+          "sha256": "cff73ffe7907850a62f9d0a4fdc8b0d9df6b1c4abdbd7bcceaa5eb356e03762b"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneFileChildBody2DNetCodec.cs",
+          "model": "SceneFileChildBody2D",
+          "codec": "net",
+          "fingerprint": "sha256:9ec638646981c745c6e9423e799c0caa55a9d7733a9987daeb5465834b4ba37f",
+          "sha256": "5cb6bd802078dcf67f666c13411357ba3fa7f80fb48ff400735cbd20ebfa4fbe"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneFileColliderNetCodec.cs",
+          "model": "SceneFileCollider",
+          "codec": "net",
+          "fingerprint": "sha256:238cb95ef64c099aba9872a2facb0f50f5e96fd636795e4f74b28d08f1766355",
+          "sha256": "eec1e250a341831a7b54cade1f39c339463a09d987319657f3955a50d451c6df"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneFileCollider2DNetCodec.cs",
+          "model": "SceneFileCollider2D",
+          "codec": "net",
+          "fingerprint": "sha256:516e36597924113719c0134fa569c54a07ed5a67a49c79a777ae4af473025648",
+          "sha256": "908197f432097adbb236456b58c6c3fcaf7e456813fc95c4a24ea66fe2a20ea1"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneFileEffector2DNetCodec.cs",
+          "model": "SceneFileEffector2D",
+          "codec": "net",
+          "fingerprint": "sha256:8e65ef010387a36758c24fc6251fc858b8ab399d1ea7c7cd359e72511f67da12",
+          "sha256": "0fbafcc414f7bf3f4a568fbd79406b08695059fff9ec59f80448c078ed20d708"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneFileMaterialNetCodec.cs",
+          "model": "SceneFileMaterial",
+          "codec": "net",
+          "fingerprint": "sha256:18e04a1f8bc79a1691e7b8d8ef0950172e917a40debcb61ba9cdf68fc6ff69ba",
+          "sha256": "119ccea96d6c33b60d3d8fc16b05566d2d99d2626ee5e3733cdb6415df84b404"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneFileObjectNetCodec.cs",
+          "model": "SceneFileObject",
+          "codec": "net",
+          "fingerprint": "sha256:8bd7a5e83890af02b1bf1cc0498b1b5c7a1c37de413a6cbe8f136bfeab8e4457",
+          "sha256": "2cd3a93f7c641e629a849a75a0725b25753fcb51c1f3372cbd6e9be957364571"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneFilePoseNetCodec.cs",
+          "model": "SceneFilePose",
+          "codec": "net",
+          "fingerprint": "sha256:402f32a52f8fc3be9f23697a032122f72f48b9bf8256c2a743e73d5777aa6544",
+          "sha256": "92fbddc36532a50d17c4881591f70ebdea1ab9c182481ce3e54551072dc38a3e"
+        }
+      ]
+    },
+    "FomoxaSystemModels/SceneLoad.cs": {
+      "models": [
+        "SceneLoad",
+        "SceneRef"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneLoadNetCodec.cs",
+          "model": "SceneLoad",
+          "codec": "net",
+          "fingerprint": "sha256:758cad5cb719fd5944a0f4d06b7c70911441d4e624072ec13ba216d77ad201b9",
+          "sha256": "877bfd2a9b51130e4594d82225beec11445425d59b5cfcd4860092093e0b004e"
+        },
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneRefNetCodec.cs",
+          "model": "SceneRef",
+          "codec": "net",
+          "fingerprint": "sha256:1e64f55467f3fcf1b04c9f49864be204a5f689ccde4b45cf77f206e2faba6d2e",
+          "sha256": "06404eb9a93dd1b2cec51ee21799728cec0ffff4e2ba10e73424b612522844ef"
+        }
+      ]
+    },
+    "FomoxaSystemModels/SceneLoaded.cs": {
+      "models": [
+        "SceneLoaded"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneLoadedNetCodec.cs",
+          "model": "SceneLoaded",
+          "codec": "net",
+          "fingerprint": "sha256:d4ba7fc5758aa40087fe6b0295e7db10bed28c47436c5790a3fd222998f23e8a",
+          "sha256": "c55e332e2406da7e1e0d670d8a1fbb454b84ef57ca2100ec0c66908aee46d239"
+        }
+      ]
+    },
+    "FomoxaSystemModels/SceneUnload.cs": {
+      "models": [
+        "SceneUnload"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SceneUnloadNetCodec.cs",
+          "model": "SceneUnload",
+          "codec": "net",
+          "fingerprint": "sha256:4e7375e4e9dc5e6887ad0d0601a1be72e7692932474e4ee4b264147bc980beb7",
+          "sha256": "c485cc7759de4d1c629ac4e73e58907c6f7512b8da4207c57eac5ac5b1094f5b"
+        }
+      ]
+    },
+    "FomoxaSystemModels/SessionClose.cs": {
+      "models": [
+        "SessionClose"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/SessionCloseNetCodec.cs",
+          "model": "SessionClose",
+          "codec": "net",
+          "fingerprint": "sha256:7f93f00ac7a7a60ac302363432c20eb6cb122cb188282d58dd8774864227c097",
+          "sha256": "7f344f84df3d8e1e5232705e0bc7bee98db0e281929b61093864e12a9fee1e9e"
+        }
+      ]
+    },
+    "FomoxaSystemModels/StateDelta.cs": {
+      "models": [
+        "StateDelta"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/StateDeltaNetCodec.cs",
+          "model": "StateDelta",
+          "codec": "net",
+          "fingerprint": "sha256:c709753ce0caedb5e7670451807766fa1dac85f57da87f3a52dfad1227ae165c",
+          "sha256": "ed962c08e066fc4e2541a7cab1ae5cc03f9b8764b83fe95c6ec5ab1b72678265"
+        }
+      ]
+    },
+    "FomoxaSystemModels/StateResync.cs": {
+      "models": [
+        "StateResync"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/StateResyncNetCodec.cs",
+          "model": "StateResync",
+          "codec": "net",
+          "fingerprint": "sha256:036db9745ffc78fa23426f2ef3ef2280dc5cd08dbbbf8d29833d2aa7aa72f3dd",
+          "sha256": "ce8efeed4b9d2d1bfa0b7d45bff46e448ff28cbafe0c5f65e2dacbbbe7e61e3b"
+        }
+      ]
+    },
+    "FomoxaSystemModels/TickPing.cs": {
+      "models": [
+        "TickPing"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/TickPingNetCodec.cs",
+          "model": "TickPing",
+          "codec": "net",
+          "fingerprint": "sha256:1d6e28cf0d4b9ab361b7f95524b592406c50d5e9707de7a756d9ddfc70c9d02d",
+          "sha256": "5825c6ae8757d85f721bda4be1d1ae94915a4a32ed43714a0d63f6e4bda6e444"
+        }
+      ]
+    },
+    "FomoxaSystemModels/TickPong.cs": {
+      "models": [
+        "TickPong"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/TickPongNetCodec.cs",
+          "model": "TickPong",
+          "codec": "net",
+          "fingerprint": "sha256:89fef9f4fb791b95a7bd49fea7f4561222387be3f66218ad068f92f6efcf9981",
+          "sha256": "5271e860f5d41e19e6b3fa8e1d5b4c7e938579b9733add4a54f75e1f121d776f"
+        }
+      ]
+    },
+    "FomoxaSystemModels/TransferTicket.cs": {
+      "models": [
+        "TransferTicket"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/TransferTicketNetCodec.cs",
+          "model": "TransferTicket",
+          "codec": "net",
+          "fingerprint": "sha256:bb195202f6e6b69b11a124639486150c9e5f744bade77b8f67fb7c93570d4b13",
+          "sha256": "e200a5bfa864a3f980d5958150f3dea362bbdef458c8fdd186e9a420eb1b2450"
+        }
+      ]
+    },
+    "FomoxaSystemModels/TransformAuthority.cs": {
+      "models": [
+        "TransformAuthority"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/TransformAuthorityNetCodec.cs",
+          "model": "TransformAuthority",
+          "codec": "net",
+          "fingerprint": "sha256:2e6aca390d4c220fd221f2730a9b70f6ef2ebabceda06cfb19cc87cc95227d9e",
+          "sha256": "dad049702fdf4bab65c7634e8bb5ef1a8a6290a0577be71d56143904fb623167"
+        }
+      ]
+    },
+    "FomoxaSystemModels/TransformFrame.cs": {
+      "models": [
+        "TransformFrame"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/TransformFrameNetCodec.cs",
+          "model": "TransformFrame",
+          "codec": "net",
+          "fingerprint": "sha256:ad0672be554870461817388ab96a10718381f1b2d19d00fbd460fb9415906bf8",
+          "sha256": "57a66d499abf9d3e1b1290ab5de5707bd3842022b88469411f8082e35fcd37b5"
+        }
+      ]
+    },
+    "FomoxaSystemModels/TransformSettle.cs": {
+      "models": [
+        "TransformSettle"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/TransformSettleNetCodec.cs",
+          "model": "TransformSettle",
+          "codec": "net",
+          "fingerprint": "sha256:671368cb7bbe68d822b56311a3ed8cc74db12fcf9406f2798f6ad42f092f28f5",
+          "sha256": "8c9799f242091aee44fc4b01975defe7fb2bef5cb4d701dce677940f5ac0b6fe"
+        }
+      ]
+    }
+  },
+  "shared": [
+    {
+      "path": "Assets/_Benchmark/Network/Generated/Runtime.cs",
+      "kind": "runtime",
+      "sha256": "ee1abec709cc3a0d26ff760611ee6277d6e3cff94ca7f7843e255030011dcd56"
+    },
+    {
+      "path": "Assets/_Benchmark/Network/Generated/Handshake.cs",
+      "kind": "handshake",
+      "sha256": "f5e4e5e052730764bc8a19ba6bec27b600668891ffade478e62c25216b8f450e"
+    },
+    {
+      "path": "Assets/_Benchmark/Network/Generated/NetSchema.cs",
+      "kind": "net_schema",
+      "sha256": "96c6310af4de77bac304d0a67ced256ecfd36318563a5f4288e0d6774ce5e88d"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 # Unity netcode benchmark
 
-The same five stress scenarios built for PurrNet, FishNet, Mirror, Netcode for GameObjects and
-Photon Fusion 2, run headless by GitHub Actions at 10 and 100 connections and at 20 and 60 Hz
+The same five stress scenarios built for PurrNet, FishNet, Mirror, Netcode for GameObjects,
+Photon Fusion 2 and Fomoxa, run headless by GitHub Actions at 10 and 100 connections and at 20 and 60 Hz
 on a dedicated server, with bandwidth, CPU, frame time and memory compared side by side.
 
 ## Results
@@ -29,6 +29,7 @@ unavailable; the bundle is replaced together so it never mixes runs. Dated chart
 | `mirror/` | Mirror | KCP |
 | `ngo/` | Netcode for GameObjects | Unity Transport |
 | `fusion/` | Photon Fusion 2 | Photon Cloud relay, dedicated server mode |
+| `fomoxa/` | Fomoxa (`com.fomoxa.networking`) | UDP (Fomoxa.Net) |
 
 All projects use Unity `6000.5.4f1`, the same tick rate (set per session with `-tickRate`), a
 60 fps frame cap and the same scenes and prefabs (from [StinkySteak's benchmark](https://github.com/StinkySteak/unity-netcode-benchmark)).
@@ -47,12 +48,12 @@ The server spawns `N` objects (100 by default) and replicates them to every clie
 | SyncVars | one of four synced fields (`float`, `float`, `float`, `Vector3`) changed per tick |
 
 **Visibility** hides objects through each netcode's own interest system (PurrNet visibility rules,
-FishNet observer conditions, Mirror interest management, NGO `CheckObjectVisibility`), all asking the
+FishNet observer conditions, Mirror interest management, NGO `CheckObjectVisibility`, Fomoxa `ObserverRule`), all asking the
 same hash of (object, client), so every client sees a different quarter and almost no object is seen
 by everyone. The set is fixed for the test: it measures replicating to partial audiences.
 **VisibilityChurn** adds objects entering and leaving view: round-robin, every object is drawn a new
 audience once per 10 seconds and re-evaluated with the netcode's own call (PurrNet
-`EvaluateVisibility`, FishNet and Mirror `RebuildObservers`, NGO `NetworkShow` / `NetworkHide`), so
+`EvaluateVisibility`, FishNet, Mirror and Fomoxa `RebuildObservers`, NGO `NetworkShow` / `NetworkHide`), so
 about 3.75% of all (object, client) pairs change per second. Fusion sits both out, because per-player
 interest there needs the project-wide replication mode switched, which would change every other test.
 Both are shown per test and are not part of the category scores.

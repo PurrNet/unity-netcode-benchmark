@@ -19,8 +19,8 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-ORDER = ["purrnet", "fishnet", "mirror", "ngo", "fusion"]
-NAMES = {"purrnet": "PurrNet", "fishnet": "FishNet", "mirror": "Mirror", "ngo": "NGO", "fusion": "Fusion"}
+ORDER = ["purrnet", "fishnet", "mirror", "ngo", "fusion", "fomoxa"]
+NAMES = {"purrnet": "PurrNet", "fishnet": "FishNet", "mirror": "Mirror", "ngo": "NGO", "fusion": "Fusion", "fomoxa": "Fomoxa"}
 # Tests that carry real load; Idle and Static sit at the noise floor.
 SCORE_TESTS = ["MoveY", "MoveWander", "SyncVars", "SendRPC", "ClientInput", "SpawnChurn"]
 CATEGORIES = [
@@ -30,8 +30,8 @@ CATEGORIES = [
 ]
 
 SERIES = {
-    "light": {"purrnet": "#eb6834", "fishnet": "#2a78d6", "mirror": "#1baf7a", "ngo": "#eda100", "fusion": "#e87ba4"},
-    "dark": {"purrnet": "#d95926", "fishnet": "#3987e5", "mirror": "#199e70", "ngo": "#c98500", "fusion": "#d55181"},
+    "light": {"purrnet": "#eb6834", "fishnet": "#2a78d6", "mirror": "#1baf7a", "ngo": "#eda100", "fusion": "#e87ba4", "fomoxa": "#7c5cd6"},
+    "dark": {"purrnet": "#d95926", "fishnet": "#3987e5", "mirror": "#199e70", "ngo": "#c98500", "fusion": "#d55181", "fomoxa": "#8f72e8"},
 }
 THEME = {
     "light": {"ink": "#1f2328", "muted": "#656d76", "grid": "#d0d7de", "best_fill": "#dafbe1", "best_ink": "#1a7f37"},

@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddca454d13fabea428964b76c54c5c80, type: 3}
+  m_Name: FomoxaPrefabList
+  m_EditorClassIdentifier: Fomoxa.Unity::Fomoxa.Unity.NetworkPrefabList
+  prefabs:
+  - {fileID: 3704944618286255428, guid: a4f436fa88b861b4fa09a90b1036bba2, type: 3}
+  - {fileID: 9022783177871875952, guid: a7278693f35741148b381178a112e24d, type: 3}
+  - {fileID: 3805720739892284756, guid: 9925ea7d66c38ac48a88a572a9236cbe, type: 3}
+  - {fileID: 7710270081501229098, guid: 296e7798207e69a40a871087348da0c3, type: 3}

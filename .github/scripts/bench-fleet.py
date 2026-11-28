@@ -17,7 +17,7 @@ from urllib.request import Request, urlopen
 
 import bench_resources as resources
 
-NETCODES = ('purrnet', 'fishnet', 'mirror', 'ngo', 'fusion')
+NETCODES = ('purrnet', 'fishnet', 'mirror', 'ngo', 'fusion', 'fomoxa')
 # Cover the existing 15-minute process watchdog, its kill grace and delayed client startup.
 # This is a coordination ceiling, not a shorter cutoff on a player's own measurement window.
 CASE_EXIT_BUDGET = 900 + 10 + 180
