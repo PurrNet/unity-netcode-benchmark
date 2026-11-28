@@ -1,6 +1,6 @@
 name: Build player
 
-# Builds one netcode project (fishnet / fomoxa / fusion / mirror / ngo / purrnet) as a StandaloneLinux64
+# Builds one netcode project (fishnet / fusion / mirror / ngo / purrnet) as a StandaloneLinux64
 # IL2CPP player and uploads it as `player-<netcode>`. Called by scaling.yml once per netcode; the
 # benchmark runs then reuse the same artifact for every connection count.
 

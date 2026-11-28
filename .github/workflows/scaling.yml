@@ -15,7 +15,7 @@ on:
       netcodes:
         description: "Comma-separated netcodes to run"
         required: true
-        default: "purrnet,fishnet,mirror,ngo,fusion,fomoxa"
+        default: "purrnet,fishnet,mirror,ngo,fusion"
       sessions:
         description: "Comma-separated sessions as connections@tickHz (a bare number means 20 Hz); xN overrides bench_objects for that session"
         required: true

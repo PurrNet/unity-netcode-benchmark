@@ -10,7 +10,7 @@ on:
       netcodes:
         description: "Comma-separated netcodes (Fusion runs last in each session)"
         required: true
-        default: "purrnet,fishnet,mirror,ngo,fusion,fomoxa"
+        default: "purrnet,fishnet,mirror,ngo,fusion"
       sessions:
         description: "Sequential connections@tickHz sessions, optionally xObjects (100@30x2000); empty uses size and tick_rate"
         default: ""
