@@ -28,6 +28,7 @@ LOGO = ROOT / "docs/promo/assets/purrnet-logo-orange.png"
 spec = importlib.util.spec_from_file_location("summary", Path(__file__).with_name("render-summary.py"))
 summary = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(summary)
+NETCODES = ("purrnet", "fishnet", "mirror", "ngo", "fusion")
 
 BG = "#111417"
 INK = "#f5f2ea"
@@ -156,7 +157,7 @@ def run_index(data):
 def required_runs(by, sessions, tests, field, *, full_suite=False):
     runs = []
     for session in sessions:
-        for netcode in summary.ORDER:
+        for netcode in NETCODES:
             label = f"{summary.NAMES[netcode]} at {session[0]} connections / {session[1]} Hz"
             run = by.get((netcode, session))
             failure = summary.run_failure(run) if full_suite else summary.category_failure(run, tests)
@@ -282,7 +283,7 @@ def build_cards(data, selected=None, *, ci=False, skipped=None):
                     raise ChartUnavailable("GC allocation methods are missing or mixed between heap estimates and profiler counters")
                 allocation_estimated = modes[0]
             rows = []
-            for netcode in summary.ORDER:
+            for netcode in NETCODES:
                 cases = [r for r in runs if r["netcode"] == netcode]
                 if scaling:
                     # Same arithmetic mean as the report, without inspecting unrelated metrics.
@@ -356,7 +357,7 @@ def parse_metadata(raw, markdown, revision):
     date, versions, unity = header.groups()
     version_parts = versions.split(" · ")
     netcode_versions = {netcode: next((part[len(name) + 1:] for part in version_parts if part.startswith(name + " ")), "version unknown")
-                        for netcode, name in summary.NAMES.items()}
+                        for netcode, name in ((n, summary.NAMES[n]) for n in NETCODES)}
     return dict(date=date, run_url=run.group(), run_id=run.group().rsplit("/", 1)[1],
         versions=versions, netcode_versions=netcode_versions, unity_version=unity,
         source_revision=revision, source_sha256=hashlib.sha256(raw).hexdigest(),

@@ -283,6 +283,7 @@ assert.ok(METRICS.every(m => m.hint.split(/\s+/).length <= 15));
                     'fishnet/Assets/FishNet/package.json': '{"version":"test"}',
                     'mirror/Assets/Mirror/version.txt': 'test',
                     'ngo/Packages/manifest.json': '{"dependencies":{"com.unity.netcode.gameobjects":"test"}}',
+                    'fomoxa/Packages/manifest.json': '{"dependencies":{"com.fomoxa.networking":"https://example.com/fomoxa.git#test"}}',
                     'fusion/Assets/Photon/Fusion/build_info.txt': 'build: test',
                     'purrnet/ProjectSettings/ProjectVersion.txt': 'm_EditorVersion: test',
                 }.items():
