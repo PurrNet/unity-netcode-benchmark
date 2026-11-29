@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "com.fomoxa.networking": {
-      "version": "https://github.com/fomoxa/com.fomoxa.networking.git#0.6.0",
+      "version": "https://github.com/fomoxa/com.fomoxa.networking.git#0.7.0",
       "depth": 0,
       "source": "git",
       "dependencies": {
@@ -10,7 +10,7 @@
         "com.unity.modules.physics": "1.0.0",
         "com.unity.modules.physics2d": "1.0.0"
       },
-      "hash": "934ca9bd4aa2b17fcfd30cf7f6b38f6812f55c32"
+      "hash": "8994d12775b96aabed4901cf1af8da26cbe365d0"
     },
     "com.purrnet.netbench": {
       "version": "file:../../Shared/com.purrnet.netbench",

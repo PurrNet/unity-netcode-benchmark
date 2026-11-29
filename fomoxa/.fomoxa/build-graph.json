@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generator": "fomoxac 0.2.3",
-  "schema_fingerprint": "sha256:32b0eb7caaf22311439cd7fc3eb96f51841d180562c55551a0e74c474761fac2",
+  "schema_fingerprint": "sha256:3ff48b2aa91e02ad47740517b66ed3689a68a81a29099c87fe78242eefc4efe6",
   "sha256_of": "each file with its `// generated-at:` line emptied, so an unchanged schema keeps an unchanged digest",
   "sources": {
     "Assets/_Benchmark/Network/Generated/RpcModels/SendRPCBehaviourServerInput.cs": {
@@ -343,6 +343,20 @@
           "codec": "net",
           "fingerprint": "sha256:dda307de04ef42963af9d005df6c7c526963d968a3bd55d8fa62d9e0119732f4",
           "sha256": "7d49185102a77e4c6a16c10c45656c8242098eaf4708db6c81fa9ca3ffadf732"
+        }
+      ]
+    },
+    "FomoxaSystemModels/ObjectFrame.cs": {
+      "models": [
+        "ObjectFrame"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/ObjectFrameNetCodec.cs",
+          "model": "ObjectFrame",
+          "codec": "net",
+          "fingerprint": "sha256:8d9b85b3f4cc9f7cf2df545bd3e8feaf40267221f3086fc63fde1cbcf3003314",
+          "sha256": "15783111caeab5228e3ad139cbd187812dcbbd3c35e5e11be6dabf274737c3ae"
         }
       ]
     },
@@ -709,8 +723,8 @@
           "path": "Assets/_Benchmark/Network/Generated/TransformFrameNetCodec.cs",
           "model": "TransformFrame",
           "codec": "net",
-          "fingerprint": "sha256:ad0672be554870461817388ab96a10718381f1b2d19d00fbd460fb9415906bf8",
-          "sha256": "57a66d499abf9d3e1b1290ab5de5707bd3842022b88469411f8082e35fcd37b5"
+          "fingerprint": "sha256:690ba202ea6d1d31962c80c385c90b15f253d6bf94121a806304145dcc1acc52",
+          "sha256": "b19f80669df951e42bcf33a53682f5c64db96a865238a04ea960d1732ae861d9"
         }
       ]
     },
@@ -738,12 +752,12 @@
     {
       "path": "Assets/_Benchmark/Network/Generated/Handshake.cs",
       "kind": "handshake",
-      "sha256": "f5e4e5e052730764bc8a19ba6bec27b600668891ffade478e62c25216b8f450e"
+      "sha256": "03c8f8138512f064657b2ae718e54c6580c217c7ad87b11fb779eba2869efa1a"
     },
     {
       "path": "Assets/_Benchmark/Network/Generated/NetSchema.cs",
       "kind": "net_schema",
-      "sha256": "96c6310af4de77bac304d0a67ced256ecfd36318563a5f4288e0d6774ce5e88d"
+      "sha256": "4d0ab6a453ce4287bf766ad777f8bc90345037056bcb3505df5fde0fe233a604"
     }
   ]
 }

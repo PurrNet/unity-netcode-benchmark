@@ -20,6 +20,7 @@ namespace Generated
             registry.SetCodec(StateDeltaNetAdapter.Instance);
             registry.SetCodec(StateResyncNetAdapter.Instance);
             registry.SetCodec(TransformFrameNetAdapter.Instance);
+            registry.SetCodec(ObjectFrameNetAdapter.Instance);
             registry.SetCodec(TransformSettleNetAdapter.Instance);
             registry.SetCodec(TransformAuthorityNetAdapter.Instance);
             registry.SetCodec(AnimatorStateNetAdapter.Instance);
