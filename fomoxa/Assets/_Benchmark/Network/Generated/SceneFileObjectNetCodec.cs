@@ -4,9 +4,9 @@
 // source: FomoxaSystemModels/SceneFile.cs
 // model: SceneFileObject
 // codec: net
-// fingerprint: sha256:8bd7a5e83890af02b1bf1cc0498b1b5c7a1c37de413a6cbe8f136bfeab8e4457
+// fingerprint: sha256:80cb3a05a6fdfc7cc661b3197a3f034a8536701fbc5d3c1a96bf8163c46c62a7
 // fomoxac-version: 0.2.3
-// generated-at: 2026-11-28T09:19:46Z
+// generated-at: 2026-12-05T05:30:45Z
 
 namespace Generated
 {
@@ -25,6 +25,7 @@ namespace Generated
 /// <item><description><c>ChildBodies2D</c>: <c>Array&lt;SceneFileChildBody2D&gt;</c></description></item>
 /// <item><description><c>BehaviourBodies</c>: <c>Array&lt;i32&gt;</c></description></item>
 /// <item><description><c>BehaviourBodies2D</c>: <c>Array&lt;i32&gt;</c></description></item>
+/// <item><description><c>ParentSceneObjectId</c>: <c>u64</c></description></item>
 /// </list>
 /// </remarks>
 public static class SceneFileObjectNetCodec
@@ -37,7 +38,7 @@ public static class SceneFileObjectNetCodec
 
     /// <summary>This message's wire-contract fingerprint - the same value
     /// <c>Handshake.cs</c> publishes, and the one a peer compares against.</summary>
-    public const ulong Fingerprint = 0x8BD7A5E83890AF02;
+    public const ulong Fingerprint = 0x80CB3A05A6FDFC7C;
 
     /// <summary>Writes the <c>net</c> fields of <paramref name="value"/>, in declaration order.</summary>
     public static void Encode(Writer writer, Fomoxa.Networking.Messaging.SceneFileObject value)
@@ -72,6 +73,7 @@ public static class SceneFileObjectNetCodec
         {
             writer.WriteI32(element);
         }
+        writer.WriteU64(value.ParentSceneObjectId);
     }
 
     /// <summary>Reads the <c>net</c> fields into <paramref name="value"/>, in declaration order.</summary>
@@ -179,6 +181,7 @@ public static class SceneFileObjectNetCodec
         }
         ArrayField.Trim(behaviourBodies2DValueList, behaviourBodies2DValueCount);
         value.BehaviourBodies2D = behaviourBodies2DValueList;
+        value.ParentSceneObjectId = reader.FieldAbsent() ? 0 : reader.ReadU64();
     }
 }
 

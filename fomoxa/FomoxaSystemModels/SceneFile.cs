@@ -80,6 +80,10 @@ namespace Fomoxa.Networking.Messaging
         [Network("Array<i32>")]
         [Codec("net")]
         public List<int> BehaviourBodies2D { get; set; } = new List<int>();
+
+        [Network("u64")]
+        [Codec("net")]
+        public ulong ParentSceneObjectId { get; set; }
     }
 
     [Network]

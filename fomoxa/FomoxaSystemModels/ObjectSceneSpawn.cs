@@ -45,5 +45,9 @@ namespace Fomoxa.Networking.Messaging
         [Network("Array<bytes>")]
         [Codec("net")]
         public List<ReadOnlyMemory<byte>> Collections { get; set; } = new List<ReadOnlyMemory<byte>>();
+
+        [Network("u32")]
+        [Codec("net")]
+        public uint ParentId { get; set; }
     }
 }

@@ -4,9 +4,9 @@
 // source: FomoxaSystemModels/ObjectFrame.cs
 // model: ObjectFrame
 // codec: net
-// fingerprint: sha256:8d9b85b3f4cc9f7cf2df545bd3e8feaf40267221f3086fc63fde1cbcf3003314
+// fingerprint: sha256:61114d4c33a1f7c7b75c5284d477be85f522aba7fb346140ba8b30d11224f063
 // fomoxac-version: 0.2.3
-// generated-at: 2026-11-29T12:03:51Z
+// generated-at: 2026-12-05T05:30:45Z
 
 namespace Generated
 {
@@ -17,7 +17,7 @@ namespace Generated
 /// <list type="number">
 /// <item><description><c>MessageId</c>: <c>u32</c></description></item>
 /// <item><description><c>BodyLength</c>: <c>u16</c></description></item>
-/// <item><description><c>Data</c>: <c>bytes</c></description></item>
+/// <item><description><c>Items</c>: <c>bytes</c></description></item>
 /// </list>
 /// </remarks>
 public static class ObjectFrameNetCodec
@@ -30,14 +30,14 @@ public static class ObjectFrameNetCodec
 
     /// <summary>This message's wire-contract fingerprint - the same value
     /// <c>Handshake.cs</c> publishes, and the one a peer compares against.</summary>
-    public const ulong Fingerprint = 0x8D9B85B3F4CC9F7C;
+    public const ulong Fingerprint = 0x61114D4C33A1F7C7;
 
     /// <summary>Writes the <c>net</c> fields of <paramref name="value"/>, in declaration order.</summary>
     public static void Encode(Writer writer, Fomoxa.Networking.Messaging.ObjectFrame value)
     {
         writer.WriteU32(value.MessageId);
         writer.WriteU16(value.BodyLength);
-        writer.WriteBytes(value.Data);
+        writer.WriteBytes(value.Items);
     }
 
     /// <summary>Reads the <c>net</c> fields into <paramref name="value"/>, in declaration order.</summary>
@@ -53,16 +53,16 @@ public static class ObjectFrameNetCodec
     {
         value.MessageId = reader.FieldAbsent() ? 0 : reader.ReadU32();
         value.BodyLength = reader.FieldAbsent() ? (ushort)0 : reader.ReadU16();
-        var dataValue = value.Data;
+        var itemsValue = value.Items;
         if (reader.FieldAbsent())
         {
-            dataValue = System.Array.Empty<byte>();
+            itemsValue = System.Array.Empty<byte>();
         }
         else
         {
-            reader.ReadBytes(ref dataValue);
+            reader.ReadBytes(ref itemsValue);
         }
-        value.Data = dataValue;
+        value.Items = itemsValue;
     }
 }
 

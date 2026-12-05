@@ -15,12 +15,5 @@ namespace Fomoxa.Networking.Messaging
         [Network("bytes")]
         [Codec("net")]
         public ReadOnlyMemory<byte> Items { get; set; }
-
-        [Obsolete("Renamed to Items in 0.7.0. Regenerate the project's code; generated code no longer uses this property.")]
-        public ReadOnlyMemory<byte> Data
-        {
-            get => Items;
-            set => Items = value;
-        }
     }
 }

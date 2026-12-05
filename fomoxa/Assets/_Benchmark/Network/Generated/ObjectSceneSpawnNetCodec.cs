@@ -4,9 +4,9 @@
 // source: FomoxaSystemModels/ObjectSceneSpawn.cs
 // model: ObjectSceneSpawn
 // codec: net
-// fingerprint: sha256:816fc7cd147b9b2c508fcbc85ac1f3e8d4ec5a6903496b07089f9a6c5f216bbb
+// fingerprint: sha256:f5b99139b33cbb23409e3190d03f0ffdfad549647a5b42870667b8f8dbef5c55
 // fomoxac-version: 0.2.3
-// generated-at: 2026-11-28T09:19:46Z
+// generated-at: 2026-12-05T05:30:45Z
 
 namespace Generated
 {
@@ -24,6 +24,7 @@ namespace Generated
 /// <item><description><c>Values</c>: <c>Array&lt;f32&gt;</c></description></item>
 /// <item><description><c>States</c>: <c>Array&lt;bytes&gt;</c></description></item>
 /// <item><description><c>Collections</c>: <c>Array&lt;bytes&gt;</c></description></item>
+/// <item><description><c>ParentId</c>: <c>u32</c></description></item>
 /// </list>
 /// </remarks>
 public static class ObjectSceneSpawnNetCodec
@@ -36,7 +37,7 @@ public static class ObjectSceneSpawnNetCodec
 
     /// <summary>This message's wire-contract fingerprint - the same value
     /// <c>Handshake.cs</c> publishes, and the one a peer compares against.</summary>
-    public const ulong Fingerprint = 0x816FC7CD147B9B2C;
+    public const ulong Fingerprint = 0xF5B99139B33CBB23;
 
     /// <summary>Writes the <c>net</c> fields of <paramref name="value"/>, in declaration order.</summary>
     public static void Encode(Writer writer, Fomoxa.Networking.Messaging.ObjectSceneSpawn value)
@@ -62,6 +63,7 @@ public static class ObjectSceneSpawnNetCodec
         {
             writer.WriteBytes(element);
         }
+        writer.WriteU32(value.ParentId);
     }
 
     /// <summary>Reads the <c>net</c> fields into <paramref name="value"/>, in declaration order.</summary>
@@ -131,6 +133,7 @@ public static class ObjectSceneSpawnNetCodec
         }
         ArrayField.Trim(collectionsValueList, collectionsValueCount);
         value.Collections = collectionsValueList;
+        value.ParentId = reader.FieldAbsent() ? 0 : reader.ReadU32();
     }
 }
 

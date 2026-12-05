@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generator": "fomoxac 0.2.3",
-  "schema_fingerprint": "sha256:3ff48b2aa91e02ad47740517b66ed3689a68a81a29099c87fe78242eefc4efe6",
+  "schema_fingerprint": "sha256:68ecf898dd90ec8ed8cfb4102fcf4aee16badb1e33ed38c7f11898aa8d3314f7",
   "sha256_of": "each file with its `// generated-at:` line emptied, so an unchanged schema keeps an unchanged digest",
   "sources": {
     "Assets/_Benchmark/Network/Generated/RpcModels/SendRPCBehaviourServerInput.cs": {
@@ -43,6 +43,20 @@
           "codec": "net",
           "fingerprint": "sha256:fd405a1996aacd909988a9a81dff1e1e17841e07b6dac06516f38b4e7d863347",
           "sha256": "7260fbde82008d8caf92e4ae829fa3604b6f4463b15f3a024210f474e6c3f01c"
+        }
+      ]
+    },
+    "FomoxaSystemModels/AnimatorAuthority.cs": {
+      "models": [
+        "AnimatorAuthority"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/AnimatorAuthorityNetCodec.cs",
+          "model": "AnimatorAuthority",
+          "codec": "net",
+          "fingerprint": "sha256:c56a81c7d8beff7c729ccdb449dbd2308ea5602bc9e1590e39044200b4481375",
+          "sha256": "25e2b8b984c76386279f8d3e60cf2e10b2edb31f96413bb85e8c37a6ca245287"
         }
       ]
     },
@@ -355,8 +369,22 @@
           "path": "Assets/_Benchmark/Network/Generated/ObjectFrameNetCodec.cs",
           "model": "ObjectFrame",
           "codec": "net",
-          "fingerprint": "sha256:8d9b85b3f4cc9f7cf2df545bd3e8feaf40267221f3086fc63fde1cbcf3003314",
-          "sha256": "15783111caeab5228e3ad139cbd187812dcbbd3c35e5e11be6dabf274737c3ae"
+          "fingerprint": "sha256:61114d4c33a1f7c7b75c5284d477be85f522aba7fb346140ba8b30d11224f063",
+          "sha256": "93bbb1c76ed190ee44ff90a975c7666f137ee3c25d9b32e335541545cacec7ef"
+        }
+      ]
+    },
+    "FomoxaSystemModels/ObjectNestedSpawn.cs": {
+      "models": [
+        "ObjectNestedSpawn"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/ObjectNestedSpawnNetCodec.cs",
+          "model": "ObjectNestedSpawn",
+          "codec": "net",
+          "fingerprint": "sha256:6321054379aa8f45017a204871c3d137d91aff485e4258746111ce57fdc179ac",
+          "sha256": "511d5649c78ce71facdd07778da849eb5e0bd856dccb739d6961253b0175ac91"
         }
       ]
     },
@@ -371,6 +399,20 @@
           "codec": "net",
           "fingerprint": "sha256:6969477015076f2070dcb0d332dc0aae89d969b5c577d6b142d8b026020ccdb2",
           "sha256": "871318a836dd98ee94ed2659e0348d8a4c8edfc687181bd373c193268201d62e"
+        }
+      ]
+    },
+    "FomoxaSystemModels/ObjectParentChange.cs": {
+      "models": [
+        "ObjectParentChange"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/ObjectParentChangeNetCodec.cs",
+          "model": "ObjectParentChange",
+          "codec": "net",
+          "fingerprint": "sha256:64074fd00a3f75d8f8ba0e0acf4405a498cc7beeb4ce2520cfcc48b6c9b7cbd0",
+          "sha256": "aa89bfffd86bcab27e8b0d83e562129a4b220377803c6c27e129c52fce32dc61"
         }
       ]
     },
@@ -397,8 +439,8 @@
           "path": "Assets/_Benchmark/Network/Generated/ObjectSceneSpawnNetCodec.cs",
           "model": "ObjectSceneSpawn",
           "codec": "net",
-          "fingerprint": "sha256:816fc7cd147b9b2c508fcbc85ac1f3e8d4ec5a6903496b07089f9a6c5f216bbb",
-          "sha256": "13b5f77ec7d937b49da81442aadee011ac9bd9b831c79f0f4193aaf0b5819c1f"
+          "fingerprint": "sha256:f5b99139b33cbb23409e3190d03f0ffdfad549647a5b42870667b8f8dbef5c55",
+          "sha256": "514f0627e890fbd7a5051ec8af5b0c24551d03835ca9c5d0adeaa7256f1677ef"
         }
       ]
     },
@@ -411,8 +453,8 @@
           "path": "Assets/_Benchmark/Network/Generated/ObjectSpawnNetCodec.cs",
           "model": "ObjectSpawn",
           "codec": "net",
-          "fingerprint": "sha256:b13fa001f40ffc12fcd8a1177c0325bef4c0a62efa223dccf0245382929d367f",
-          "sha256": "cbb3f3ba73869704b5ff943f9006333b157c31e5a7e134c9210fc0defd42d8e6"
+          "fingerprint": "sha256:96033e55160e453db72b79fc303a415dac74fcbdeac3baf8a28972ede251ea42",
+          "sha256": "76a35fed544791eeb942fa609656f919338d067562972a96ccc91f34484804ed"
         }
       ]
     },
@@ -472,6 +514,20 @@
         }
       ]
     },
+    "FomoxaSystemModels/ReliableObjectFrame.cs": {
+      "models": [
+        "ReliableObjectFrame"
+      ],
+      "outputs": [
+        {
+          "path": "Assets/_Benchmark/Network/Generated/ReliableObjectFrameNetCodec.cs",
+          "model": "ReliableObjectFrame",
+          "codec": "net",
+          "fingerprint": "sha256:c65332f12de5ddb1c50f4cb5f54f53e6a98a8c68d22f46b2e62425923ff5cbdc",
+          "sha256": "077ab0b29491e4dd6fc9faadd6e4dee8a2c288b900db608d3b180e98e283c89d"
+        }
+      ]
+    },
     "FomoxaSystemModels/SceneFile.cs": {
       "models": [
         "SceneFile",
@@ -491,8 +547,8 @@
           "path": "Assets/_Benchmark/Network/Generated/SceneFileNetCodec.cs",
           "model": "SceneFile",
           "codec": "net",
-          "fingerprint": "sha256:8deb75043bc97ec277e3521d073aa5c90be1cfd4754e17b3d78e79e3616fb671",
-          "sha256": "54e6806ad387d36304b0a8f5a779377fccad11fa49956452d4510f8ab3f9b2c4"
+          "fingerprint": "sha256:b81959f8bf2113231984adf88d28bca55a1c8a8b6c8910bc8b04b04a7d5e6b7b",
+          "sha256": "4fcdaea98c6ef40981c0429c7f56fcc39c7e4fa486094f0de96b63afb62f67ca"
         },
         {
           "path": "Assets/_Benchmark/Network/Generated/SceneFileBodyNetCodec.cs",
@@ -554,8 +610,8 @@
           "path": "Assets/_Benchmark/Network/Generated/SceneFileObjectNetCodec.cs",
           "model": "SceneFileObject",
           "codec": "net",
-          "fingerprint": "sha256:8bd7a5e83890af02b1bf1cc0498b1b5c7a1c37de413a6cbe8f136bfeab8e4457",
-          "sha256": "2cd3a93f7c641e629a849a75a0725b25753fcb51c1f3372cbd6e9be957364571"
+          "fingerprint": "sha256:80cb3a05a6fdfc7cc661b3197a3f034a8536701fbc5d3c1a96bf8163c46c62a7",
+          "sha256": "ff4d56567c3d9cdeb6b1370624730bebec4d074659ab3f348bf1020001bbf3f6"
         },
         {
           "path": "Assets/_Benchmark/Network/Generated/SceneFilePoseNetCodec.cs",
@@ -752,12 +808,12 @@
     {
       "path": "Assets/_Benchmark/Network/Generated/Handshake.cs",
       "kind": "handshake",
-      "sha256": "03c8f8138512f064657b2ae718e54c6580c217c7ad87b11fb779eba2869efa1a"
+      "sha256": "75318b15bb3ee842421eeb6abba375bd9e1f87c7d9974c6d492f947cb696846c"
     },
     {
       "path": "Assets/_Benchmark/Network/Generated/NetSchema.cs",
       "kind": "net_schema",
-      "sha256": "4d0ab6a453ce4287bf766ad777f8bc90345037056bcb3505df5fde0fe233a604"
+      "sha256": "30e43ae08d769454befd6beacedbf92900d111689e29fbcaf03b6d973690749c"
     }
   ]
 }
