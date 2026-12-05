@@ -30,7 +30,7 @@ on:
         description: "Project folder to build"
         type: choice
         required: true
-        options: [purrnet, fishnet, mirror, ngo, fusion]
+        options: [purrnet, fishnet, mirror, ngo, fusion, fomoxa]
       profiling:
         type: boolean
         required: false

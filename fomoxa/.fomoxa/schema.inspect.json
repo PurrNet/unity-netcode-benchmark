@@ -1,0 +1,5008 @@
+{
+  "schema_version": 1,
+  "generator": "fomoxac 0.2.3",
+  "fingerprint": "sha256:68ecf898dd90ec8ed8cfb4102fcf4aee16badb1e33ed38c7f11898aa8d3314f7",
+  "fingerprint_u64": "0x68ECF898DD90EC8E",
+  "models": {
+    "AnimatorAuthority": {
+      "source": "FomoxaSystemModels/AnimatorAuthority.cs",
+      "fingerprint": "sha256:ca27f10f448e3fcb31983e59d1e82244ba8204e09125add9c47cba719ed7da23",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Enabled",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x2DDE6557",
+          "fingerprint": "sha256:c56a81c7d8beff7c729ccdb449dbd2308ea5602bc9e1590e39044200b4481375",
+          "fingerprint_u64": "0xC56A81C7D8BEFF7C",
+          "prefixes": [
+            "sha256:c56a81c7d8beff7c729ccdb449dbd2308ea5602bc9e1590e39044200b4481375"
+          ],
+          "prefixes_u64": [
+            "0xC56A81C7D8BEFF7C"
+          ],
+          "fields": [
+            {
+              "name": "Enabled",
+              "type": "bool"
+            }
+          ]
+        }
+      }
+    },
+    "AnimatorState": {
+      "source": "FomoxaSystemModels/AnimatorState.cs",
+      "fingerprint": "sha256:994eaa2d09aa79148559694359042f6234d52c68c7efc0b0c2c2eaea56ee54a2",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Layout",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Speed",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Floats",
+          "type": "Array<f32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Ints",
+          "type": "Array<i32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Bools",
+          "type": "Array<bool>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Triggers",
+          "type": "Array<u8>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "LayerWeights",
+          "type": "Array<f32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "LayerStates",
+          "type": "Array<i32>",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x2CD9DD17",
+          "fingerprint": "sha256:946dea7480b40eb311c883b63d50dfe5b44739433bfe17780a05bbf5102edc27",
+          "fingerprint_u64": "0x946DEA7480B40EB3",
+          "prefixes": [
+            "sha256:9826703d9c9bbc16e6f879d5e04bce9760f439d855ff190fbdc6c892165a0350",
+            "sha256:20ef0fbac83667d566ea9fa30cbe7c2cc4e22d2d7683723cac102601410a85e2",
+            "sha256:c437ac7ccbf71331aa3a9886b8e552cb7db3ddf22844cac4727b0d473ec1581b",
+            "sha256:ee87ce024c9be9c2c4035009a6139d5d7b845cd257db5f9256d89ce419b16764",
+            "sha256:e88740426c6688e338bb01e1c2dfcb8b01b6cc358ff72b6fc942794b5519c767",
+            "sha256:8c6d5efba2d77d6a483909299f2530998a4c45071885d56c7967a4719e655c8b",
+            "sha256:fd8aa11eac526fbde95db014db6be6289129470c6457397f846bca0df4091e55",
+            "sha256:946dea7480b40eb311c883b63d50dfe5b44739433bfe17780a05bbf5102edc27"
+          ],
+          "prefixes_u64": [
+            "0x9826703D9C9BBC16",
+            "0x20EF0FBAC83667D5",
+            "0xC437AC7CCBF71331",
+            "0xEE87CE024C9BE9C2",
+            "0xE88740426C6688E3",
+            "0x8C6D5EFBA2D77D6A",
+            "0xFD8AA11EAC526FBD",
+            "0x946DEA7480B40EB3"
+          ],
+          "fields": [
+            {
+              "name": "Layout",
+              "type": "u32"
+            },
+            {
+              "name": "Speed",
+              "type": "f32"
+            },
+            {
+              "name": "Floats",
+              "type": "Array<f32>"
+            },
+            {
+              "name": "Ints",
+              "type": "Array<i32>"
+            },
+            {
+              "name": "Bools",
+              "type": "Array<bool>"
+            },
+            {
+              "name": "Triggers",
+              "type": "Array<u8>"
+            },
+            {
+              "name": "LayerWeights",
+              "type": "Array<f32>"
+            },
+            {
+              "name": "LayerStates",
+              "type": "Array<i32>"
+            }
+          ]
+        }
+      }
+    },
+    "BoolValue": {
+      "source": "FomoxaSystemModels/CollectionValues.cs",
+      "fingerprint": "sha256:9390c649af8fdfc7aa376ad8f62a42f3202c6f2b2ceadad917bb57bd0ec715be",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Value",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x0B3985FC",
+          "fingerprint": "sha256:f6751f5012cb8ec6a6f3d6fef90ff79652a6c3c6e68337d95a8c2de60eaad3f4",
+          "fingerprint_u64": "0xF6751F5012CB8EC6",
+          "prefixes": [
+            "sha256:f6751f5012cb8ec6a6f3d6fef90ff79652a6c3c6e68337d95a8c2de60eaad3f4"
+          ],
+          "prefixes_u64": [
+            "0xF6751F5012CB8EC6"
+          ],
+          "fields": [
+            {
+              "name": "Value",
+              "type": "bool"
+            }
+          ]
+        }
+      }
+    },
+    "BundleEntry": {
+      "source": "FomoxaSystemModels/MessageBundle.cs",
+      "fingerprint": "sha256:cf6a3d54e00296e4f7bca37c72089a10f4fe1bfad3a1cb267dc3f3cec96b3d6d",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "MessageId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Data",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xEB3D601A",
+          "fingerprint": "sha256:9adca46177a3570704e3f058abe3ca6e851391cbc460bb7ffa402ec69b68ba34",
+          "fingerprint_u64": "0x9ADCA46177A35707",
+          "prefixes": [
+            "sha256:f39bdc7517fb08a1472cdf23148def623b1c6c51172060831921d23a0e9d5e65",
+            "sha256:9adca46177a3570704e3f058abe3ca6e851391cbc460bb7ffa402ec69b68ba34"
+          ],
+          "prefixes_u64": [
+            "0xF39BDC7517FB08A1",
+            "0x9ADCA46177A35707"
+          ],
+          "fields": [
+            {
+              "name": "MessageId",
+              "type": "u32"
+            },
+            {
+              "name": "Data",
+              "type": "bytes"
+            }
+          ]
+        }
+      }
+    },
+    "CollectionChanges": {
+      "source": "FomoxaSystemModels/CollectionChanges.cs",
+      "fingerprint": "sha256:13ae94340ead41350bb3fd9fb066d19cc2ac011d6e18a520d5ca51837302ee0e",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Collection",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "First",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Kinds",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Indexes",
+          "type": "Array<u32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Keys",
+          "type": "Array<bytes>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Values",
+          "type": "Array<bytes>",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xFA9FC9E3",
+          "fingerprint": "sha256:778cc5b9ff4b77392641fd2814d7460b9b1d74dd8688bff019bf3c140a2d395c",
+          "fingerprint_u64": "0x778CC5B9FF4B7739",
+          "prefixes": [
+            "sha256:2bde1225609ae104a9b28f8bec5452638e48425fd154e12c0709487b9c433da7",
+            "sha256:bae441a864723942b1273b756b78258648d225686d10ff56f06df3dfd9504878",
+            "sha256:279db7640b4c364de45382f96f966785a390b68df908a2f0c91ee87c4b469063",
+            "sha256:737692fd791f70586e8f36035b682aef13697e701185126f2bbf66e2e2f30585",
+            "sha256:258a8ca90178e9acc9d0944bd7ad2d64220578cd151169f0cf1de0827ebedae2",
+            "sha256:778cc5b9ff4b77392641fd2814d7460b9b1d74dd8688bff019bf3c140a2d395c"
+          ],
+          "prefixes_u64": [
+            "0x2BDE1225609AE104",
+            "0xBAE441A864723942",
+            "0x279DB7640B4C364D",
+            "0x737692FD791F7058",
+            "0x258A8CA90178E9AC",
+            "0x778CC5B9FF4B7739"
+          ],
+          "fields": [
+            {
+              "name": "Collection",
+              "type": "u8"
+            },
+            {
+              "name": "First",
+              "type": "u32"
+            },
+            {
+              "name": "Kinds",
+              "type": "bytes"
+            },
+            {
+              "name": "Indexes",
+              "type": "Array<u32>"
+            },
+            {
+              "name": "Keys",
+              "type": "Array<bytes>"
+            },
+            {
+              "name": "Values",
+              "type": "Array<bytes>"
+            }
+          ]
+        }
+      }
+    },
+    "CollectionContent": {
+      "source": "FomoxaSystemModels/CollectionContent.cs",
+      "fingerprint": "sha256:0ad1077f09bf046fd6719092d7b38a83436be3950d1aadd5d57d250f85c495a1",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Collection",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Kind",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "KeyId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ValueId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Sequence",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Keys",
+          "type": "Array<bytes>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Values",
+          "type": "Array<bytes>",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x7E91A9F9",
+          "fingerprint": "sha256:5034597a0ca7acad2b6d7c70d2fb928b789990af6b74f8dc7b48d03d50b80822",
+          "fingerprint_u64": "0x5034597A0CA7ACAD",
+          "prefixes": [
+            "sha256:5a4895b3765e94b7e76363990482386f226335fd627f529bfddd561dd7cc85c8",
+            "sha256:45a343a358be17082bcd5b69784c06718a10a41516af4c7fbb669c1f97de299d",
+            "sha256:c33f1e948950cad7e8c3e5e12f32209fbc647b6575a6c351fb14a047a5daaa49",
+            "sha256:c46b5a4188ff8c2108d7b4a37f84610003d8cee960e8b5419bdd181a50a2ce5c",
+            "sha256:67e3449ece289ca952cdfe7c01aa23c06dca64eb033715910908763d95b54714",
+            "sha256:0cc51080ae36212b2568fecbd4aab6bb12f918f294469980422f282959b707e7",
+            "sha256:5034597a0ca7acad2b6d7c70d2fb928b789990af6b74f8dc7b48d03d50b80822"
+          ],
+          "prefixes_u64": [
+            "0x5A4895B3765E94B7",
+            "0x45A343A358BE1708",
+            "0xC33F1E948950CAD7",
+            "0xC46B5A4188FF8C21",
+            "0x67E3449ECE289CA9",
+            "0x0CC51080AE36212B",
+            "0x5034597A0CA7ACAD"
+          ],
+          "fields": [
+            {
+              "name": "Collection",
+              "type": "u8"
+            },
+            {
+              "name": "Kind",
+              "type": "u8"
+            },
+            {
+              "name": "KeyId",
+              "type": "u32"
+            },
+            {
+              "name": "ValueId",
+              "type": "u32"
+            },
+            {
+              "name": "Sequence",
+              "type": "u32"
+            },
+            {
+              "name": "Keys",
+              "type": "Array<bytes>"
+            },
+            {
+              "name": "Values",
+              "type": "Array<bytes>"
+            }
+          ]
+        }
+      }
+    },
+    "CollectionContents": {
+      "source": "FomoxaSystemModels/CollectionContent.cs",
+      "fingerprint": "sha256:abdfe054630d44130cf6685022028d3d9fc36e5fb2b7837df61693180302c9f3",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Collections",
+          "type": "Array<CollectionContent>",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xD719C9FB",
+          "fingerprint": "sha256:00e656e9699ab4a788432b156a3c87eeeb546c4b3512d41a8b3a8a70a4a4300d",
+          "fingerprint_u64": "0x00E656E9699AB4A7",
+          "prefixes": [
+            "sha256:00e656e9699ab4a788432b156a3c87eeeb546c4b3512d41a8b3a8a70a4a4300d"
+          ],
+          "prefixes_u64": [
+            "0x00E656E9699AB4A7"
+          ],
+          "fields": [
+            {
+              "name": "Collections",
+              "type": "Array<CollectionContent>"
+            }
+          ]
+        }
+      }
+    },
+    "CollectionResync": {
+      "source": "FomoxaSystemModels/CollectionResync.cs",
+      "fingerprint": "sha256:194462295ef995488b9c1f4a74b402b0e953827f00068761179965583e13caa9",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Collection",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x85FF3C8A",
+          "fingerprint": "sha256:92cd01c58ecea127454104b838be47780827bb1bb8afba2446305abd08557236",
+          "fingerprint_u64": "0x92CD01C58ECEA127",
+          "prefixes": [
+            "sha256:92cd01c58ecea127454104b838be47780827bb1bb8afba2446305abd08557236"
+          ],
+          "prefixes_u64": [
+            "0x92CD01C58ECEA127"
+          ],
+          "fields": [
+            {
+              "name": "Collection",
+              "type": "u8"
+            }
+          ]
+        }
+      }
+    },
+    "ConnectToken": {
+      "source": "FomoxaSystemModels/ConnectToken.cs",
+      "fingerprint": "sha256:4745c265e30c69302a9a10cb31aded0594ee4bc55e190b0785efaea43fed1471",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Version",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "SessionId",
+          "type": "u64",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Expires",
+          "type": "i64",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Nonce",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Sealed",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x42521C0A",
+          "fingerprint": "sha256:6f09034f66b2d8cc38188f647d5a5b8a626644b0093e835b4bd9fae5a992c1f9",
+          "fingerprint_u64": "0x6F09034F66B2D8CC",
+          "prefixes": [
+            "sha256:337586209aa6c899c33b1d79032679cb55ab3e8d519eaf5be2dcee740e734465",
+            "sha256:b9a3a5bf7e3a8a2b7e62d18cebfb46d666607df35790711e28c86ac4916a70d7",
+            "sha256:9ceb1ad731048a1ab6ed6bd946c540037cf39ea24e2bdefb49690f25048bba23",
+            "sha256:c7f056f8c8195b4b6d3069e3e50f5a5e72b8fbb1073ae95d097adfcb5dac75ed",
+            "sha256:6f09034f66b2d8cc38188f647d5a5b8a626644b0093e835b4bd9fae5a992c1f9"
+          ],
+          "prefixes_u64": [
+            "0x337586209AA6C899",
+            "0xB9A3A5BF7E3A8A2B",
+            "0x9CEB1AD731048A1A",
+            "0xC7F056F8C8195B4B",
+            "0x6F09034F66B2D8CC"
+          ],
+          "fields": [
+            {
+              "name": "Version",
+              "type": "u8"
+            },
+            {
+              "name": "SessionId",
+              "type": "u64"
+            },
+            {
+              "name": "Expires",
+              "type": "i64"
+            },
+            {
+              "name": "Nonce",
+              "type": "bytes"
+            },
+            {
+              "name": "Sealed",
+              "type": "bytes"
+            }
+          ]
+        }
+      }
+    },
+    "ConnectTokenSecret": {
+      "source": "FomoxaSystemModels/ConnectTokenSecret.cs",
+      "fingerprint": "sha256:ae4ce04ead441f2efbd30b8c5e4692ad595f6e23f20370d26b338e9769f936cc",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Target",
+          "type": "string",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ClientKey",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ServerKey",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Data",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x0D5C303F",
+          "fingerprint": "sha256:0c607b2e36c3881160b6c9a605b58b1ce927942706863fc88f5fdcc3cf6fb0ec",
+          "fingerprint_u64": "0x0C607B2E36C38811",
+          "prefixes": [
+            "sha256:00475c95bc57e469c4ed493fa9de6463231555ebb187583931baece91da56592",
+            "sha256:a067ce87c9a6210d3425f272902cd31fb054c827dbd2f3d6a773e6d62d8b71d2",
+            "sha256:f9b8186dfe32fce76aa90e270d8a0d47e5b08734fd3d600f02e355f064eaad07",
+            "sha256:0c607b2e36c3881160b6c9a605b58b1ce927942706863fc88f5fdcc3cf6fb0ec"
+          ],
+          "prefixes_u64": [
+            "0x00475C95BC57E469",
+            "0xA067CE87C9A6210D",
+            "0xF9B8186DFE32FCE7",
+            "0x0C607B2E36C38811"
+          ],
+          "fields": [
+            {
+              "name": "Target",
+              "type": "string"
+            },
+            {
+              "name": "ClientKey",
+              "type": "bytes"
+            },
+            {
+              "name": "ServerKey",
+              "type": "bytes"
+            },
+            {
+              "name": "Data",
+              "type": "bytes"
+            }
+          ]
+        }
+      }
+    },
+    "ConnectionGrant": {
+      "source": "FomoxaSystemModels/ConnectionGrant.cs",
+      "fingerprint": "sha256:de985f55b8d37c1750b0189d1c1fbe45950a6f95aede0f8013e382e1634cd880",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Token",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ClientKey",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ServerKey",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x1EFA8881",
+          "fingerprint": "sha256:04bcd6e8c0c4cdb2ba61b71da51ab2804f5d979073c6bed54c8cbd136029297f",
+          "fingerprint_u64": "0x04BCD6E8C0C4CDB2",
+          "prefixes": [
+            "sha256:8a6f2eeba98d42a1c8e6758a4241a4513f8cb7abc7fab7503e798273560b95d3",
+            "sha256:9157d832ced5f6f548503a838c8487f2824287179615e67e6b943f8cca7dfc0d",
+            "sha256:04bcd6e8c0c4cdb2ba61b71da51ab2804f5d979073c6bed54c8cbd136029297f"
+          ],
+          "prefixes_u64": [
+            "0x8A6F2EEBA98D42A1",
+            "0x9157D832CED5F6F5",
+            "0x04BCD6E8C0C4CDB2"
+          ],
+          "fields": [
+            {
+              "name": "Token",
+              "type": "bytes"
+            },
+            {
+              "name": "ClientKey",
+              "type": "bytes"
+            },
+            {
+              "name": "ServerKey",
+              "type": "bytes"
+            }
+          ]
+        }
+      }
+    },
+    "F32Value": {
+      "source": "FomoxaSystemModels/CollectionValues.cs",
+      "fingerprint": "sha256:9f8c198474d8d5f644fd3040d25e33a1d37f9b69de5b686ebd317f0229ad4a28",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Value",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x0EFC738A",
+          "fingerprint": "sha256:a5c2697936f8585b91db3ecb36c8a6893d8e41349a5ea9b9fafccb63f85e9dd4",
+          "fingerprint_u64": "0xA5C2697936F8585B",
+          "prefixes": [
+            "sha256:a5c2697936f8585b91db3ecb36c8a6893d8e41349a5ea9b9fafccb63f85e9dd4"
+          ],
+          "prefixes_u64": [
+            "0xA5C2697936F8585B"
+          ],
+          "fields": [
+            {
+              "name": "Value",
+              "type": "f32"
+            }
+          ]
+        }
+      }
+    },
+    "F64Value": {
+      "source": "FomoxaSystemModels/CollectionValues.cs",
+      "fingerprint": "sha256:0aa2e30bb16009ef5872e480990a25d7213294734a0e686cc158a97e6c86a51c",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Value",
+          "type": "f64",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xA022B585",
+          "fingerprint": "sha256:46bcb9a14ee05a47c1cab11c5a7dfd2598f3cdc4ac62bc876ab090101821e4af",
+          "fingerprint_u64": "0x46BCB9A14EE05A47",
+          "prefixes": [
+            "sha256:46bcb9a14ee05a47c1cab11c5a7dfd2598f3cdc4ac62bc876ab090101821e4af"
+          ],
+          "prefixes_u64": [
+            "0x46BCB9A14EE05A47"
+          ],
+          "fields": [
+            {
+              "name": "Value",
+              "type": "f64"
+            }
+          ]
+        }
+      }
+    },
+    "FragmentPart": {
+      "source": "FomoxaSystemModels/FragmentPart.cs",
+      "fingerprint": "sha256:d62ffd6f48e44a00a7d8ccc11e3cc319b2ef9e6dac097637cfe6c71cb5b503ca",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Data",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xA81E5B83",
+          "fingerprint": "sha256:b56c76e7e9461508d9857285adcdaafeb1368f34e9797e0436e4703c9f462b61",
+          "fingerprint_u64": "0xB56C76E7E9461508",
+          "prefixes": [
+            "sha256:b56c76e7e9461508d9857285adcdaafeb1368f34e9797e0436e4703c9f462b61"
+          ],
+          "prefixes_u64": [
+            "0xB56C76E7E9461508"
+          ],
+          "fields": [
+            {
+              "name": "Data",
+              "type": "bytes"
+            }
+          ]
+        }
+      }
+    },
+    "FragmentStart": {
+      "source": "FomoxaSystemModels/FragmentStart.cs",
+      "fingerprint": "sha256:85067cee10899e471abc264943a47bea689cff5c0a869dfd7bbd4d4e7861e2b8",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "MessageId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Length",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Data",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x0D00CAB1",
+          "fingerprint": "sha256:f3f3d65e5a07559896ff6837f6ad6f4319005e610a09edbb9340f8f8d50732b6",
+          "fingerprint_u64": "0xF3F3D65E5A075598",
+          "prefixes": [
+            "sha256:ffeb1d524e9ae0788c475d7b5fa92428d531ee76d6eaf7d733849d49d952fa3a",
+            "sha256:f6f88c41e1535c6bb9c1e5ba69e2dd9caf8a20087567bf453413466904daede3",
+            "sha256:f3f3d65e5a07559896ff6837f6ad6f4319005e610a09edbb9340f8f8d50732b6"
+          ],
+          "prefixes_u64": [
+            "0xFFEB1D524E9AE078",
+            "0xF6F88C41E1535C6B",
+            "0xF3F3D65E5A075598"
+          ],
+          "fields": [
+            {
+              "name": "MessageId",
+              "type": "u32"
+            },
+            {
+              "name": "Length",
+              "type": "u32"
+            },
+            {
+              "name": "Data",
+              "type": "bytes"
+            }
+          ]
+        }
+      }
+    },
+    "I16Value": {
+      "source": "FomoxaSystemModels/CollectionValues.cs",
+      "fingerprint": "sha256:d27af027842d8783b5e3d92e99640b0cd23a5a918eea78975f801f77296e3afc",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Value",
+          "type": "i16",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xFB95F7E3",
+          "fingerprint": "sha256:39e644fc448a1ec9b59fcba10263277096a4d758fa6ef06c4c2397328c9cf6c3",
+          "fingerprint_u64": "0x39E644FC448A1EC9",
+          "prefixes": [
+            "sha256:39e644fc448a1ec9b59fcba10263277096a4d758fa6ef06c4c2397328c9cf6c3"
+          ],
+          "prefixes_u64": [
+            "0x39E644FC448A1EC9"
+          ],
+          "fields": [
+            {
+              "name": "Value",
+              "type": "i16"
+            }
+          ]
+        }
+      }
+    },
+    "I32Value": {
+      "source": "FomoxaSystemModels/CollectionValues.cs",
+      "fingerprint": "sha256:5e70a948799f561877429424a36e9495f7788d92218662b54d828d5e9fdeb294",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Value",
+          "type": "i32",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x2E51DEC4",
+          "fingerprint": "sha256:34f409d3dda1ed14c17d3a0ef7f69ee8fae594a4880fb39d039981ae2006c953",
+          "fingerprint_u64": "0x34F409D3DDA1ED14",
+          "prefixes": [
+            "sha256:34f409d3dda1ed14c17d3a0ef7f69ee8fae594a4880fb39d039981ae2006c953"
+          ],
+          "prefixes_u64": [
+            "0x34F409D3DDA1ED14"
+          ],
+          "fields": [
+            {
+              "name": "Value",
+              "type": "i32"
+            }
+          ]
+        }
+      }
+    },
+    "I64Value": {
+      "source": "FomoxaSystemModels/CollectionValues.cs",
+      "fingerprint": "sha256:2b4be5a48fa6b922e1fe7cc89fa983f6882fdc765b76b14ee710db36a710ea75",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Value",
+          "type": "i64",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x9E338C23",
+          "fingerprint": "sha256:217656529e222e394f055b2df03e964bd6505d51d7f7bc59a9e73a156593e3ba",
+          "fingerprint_u64": "0x217656529E222E39",
+          "prefixes": [
+            "sha256:217656529e222e394f055b2df03e964bd6505d51d7f7bc59a9e73a156593e3ba"
+          ],
+          "prefixes_u64": [
+            "0x217656529E222E39"
+          ],
+          "fields": [
+            {
+              "name": "Value",
+              "type": "i64"
+            }
+          ]
+        }
+      }
+    },
+    "I8Value": {
+      "source": "FomoxaSystemModels/CollectionValues.cs",
+      "fingerprint": "sha256:fac7183cd057dffbe9fc61d42492d856e3842c9ac56af584afb555fe2abb084e",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Value",
+          "type": "i8",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x748ED806",
+          "fingerprint": "sha256:83826193fa462004b2d995d77e772d366399eb6f03403d78029e1130fab1d5c3",
+          "fingerprint_u64": "0x83826193FA462004",
+          "prefixes": [
+            "sha256:83826193fa462004b2d995d77e772d366399eb6f03403d78029e1130fab1d5c3"
+          ],
+          "prefixes_u64": [
+            "0x83826193FA462004"
+          ],
+          "fields": [
+            {
+              "name": "Value",
+              "type": "i8"
+            }
+          ]
+        }
+      }
+    },
+    "InputFrames": {
+      "source": "FomoxaSystemModels/InputFrames.cs",
+      "fingerprint": "sha256:b0c40ec29f5fc7faa8bc0645e0bb123ec6e0b0fad4db312eb429bc96aa9de0d0",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Tick",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Frames",
+          "type": "Array<bytes>",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x5D0051BA",
+          "fingerprint": "sha256:0ff27abfb43d4c62327a56de5389c6b43bc9fc74a24bc97c3711b8790e3bb2ce",
+          "fingerprint_u64": "0x0FF27ABFB43D4C62",
+          "prefixes": [
+            "sha256:9191c5fe7594aa4da0d06f13d8b5dc05ecae05cf77e6a02a6fd491eeda0f6814",
+            "sha256:0ff27abfb43d4c62327a56de5389c6b43bc9fc74a24bc97c3711b8790e3bb2ce"
+          ],
+          "prefixes_u64": [
+            "0x9191C5FE7594AA4D",
+            "0x0FF27ABFB43D4C62"
+          ],
+          "fields": [
+            {
+              "name": "Tick",
+              "type": "u32"
+            },
+            {
+              "name": "Frames",
+              "type": "Array<bytes>"
+            }
+          ]
+        }
+      }
+    },
+    "LocalPeer": {
+      "source": "FomoxaSystemModels/LocalPeer.cs",
+      "fingerprint": "sha256:6b3d297716473a2143336b8fecb4afb64b8755bf114e13f82e40555cd7bfc508",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "PeerId",
+          "type": "u64",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "TickRate",
+          "type": "u16",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "PhysicsBackend",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x90528974",
+          "fingerprint": "sha256:a5d4734ef76f4dfcd539619779903f7f48d2208ba688bd33f635827c3134aa6b",
+          "fingerprint_u64": "0xA5D4734EF76F4DFC",
+          "prefixes": [
+            "sha256:2a67334548101c9f33dde2b33e397a10c3e515f6ec99a4aeaf2082d6d94cc624",
+            "sha256:b8e85b1bcb88d1af7149f005ec6a5aa89fd5869a88abc1479f980e46c897cabb",
+            "sha256:a5d4734ef76f4dfcd539619779903f7f48d2208ba688bd33f635827c3134aa6b"
+          ],
+          "prefixes_u64": [
+            "0x2A67334548101C9F",
+            "0xB8E85B1BCB88D1AF",
+            "0xA5D4734EF76F4DFC"
+          ],
+          "fields": [
+            {
+              "name": "PeerId",
+              "type": "u64"
+            },
+            {
+              "name": "TickRate",
+              "type": "u16"
+            },
+            {
+              "name": "PhysicsBackend",
+              "type": "u8"
+            }
+          ]
+        }
+      }
+    },
+    "MessageBundle": {
+      "source": "FomoxaSystemModels/MessageBundle.cs",
+      "fingerprint": "sha256:22ff508d0530e79a8acb1aa0b041997c410d6c37be65876ee549a8c5ee46a2a3",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Entries",
+          "type": "Array<BundleEntry>",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xA3EC30B8",
+          "fingerprint": "sha256:50cb0322cc54be41084fafb314ee2f3967b6d8b73cf2b231e61afbd04e5a1483",
+          "fingerprint_u64": "0x50CB0322CC54BE41",
+          "prefixes": [
+            "sha256:50cb0322cc54be41084fafb314ee2f3967b6d8b73cf2b231e61afbd04e5a1483"
+          ],
+          "prefixes_u64": [
+            "0x50CB0322CC54BE41"
+          ],
+          "fields": [
+            {
+              "name": "Entries",
+              "type": "Array<BundleEntry>"
+            }
+          ]
+        }
+      }
+    },
+    "ObjectDespawn": {
+      "source": "FomoxaSystemModels/ObjectDespawn.cs",
+      "fingerprint": "sha256:78802deaca99e5c6059a6bfae35e5c571bc7cbfb3af80ded9e40c328157f9100",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "ObjectId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x517BFA7D",
+          "fingerprint": "sha256:dda307de04ef42963af9d005df6c7c526963d968a3bd55d8fa62d9e0119732f4",
+          "fingerprint_u64": "0xDDA307DE04EF4296",
+          "prefixes": [
+            "sha256:dda307de04ef42963af9d005df6c7c526963d968a3bd55d8fa62d9e0119732f4"
+          ],
+          "prefixes_u64": [
+            "0xDDA307DE04EF4296"
+          ],
+          "fields": [
+            {
+              "name": "ObjectId",
+              "type": "u32"
+            }
+          ]
+        }
+      }
+    },
+    "ObjectFrame": {
+      "source": "FomoxaSystemModels/ObjectFrame.cs",
+      "fingerprint": "sha256:fbf0f8b0720df650bdb31bf4024d88c56cbb1e977cd47c5f00b94a03e65edb3d",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "MessageId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "BodyLength",
+          "type": "u16",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Items",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x29324C71",
+          "fingerprint": "sha256:61114d4c33a1f7c7b75c5284d477be85f522aba7fb346140ba8b30d11224f063",
+          "fingerprint_u64": "0x61114D4C33A1F7C7",
+          "prefixes": [
+            "sha256:d51ff38aef99d89e72a93e000dac762aa79ffc12d8d2b61f37950be6306a29a0",
+            "sha256:e137536ca1aee6b58a54a82c3bc5c86d7dae63b72a277d76d092e07785382d63",
+            "sha256:61114d4c33a1f7c7b75c5284d477be85f522aba7fb346140ba8b30d11224f063"
+          ],
+          "prefixes_u64": [
+            "0xD51FF38AEF99D89E",
+            "0xE137536CA1AEE6B5",
+            "0x61114D4C33A1F7C7"
+          ],
+          "fields": [
+            {
+              "name": "MessageId",
+              "type": "u32"
+            },
+            {
+              "name": "BodyLength",
+              "type": "u16"
+            },
+            {
+              "name": "Items",
+              "type": "bytes"
+            }
+          ]
+        }
+      }
+    },
+    "ObjectNestedSpawn": {
+      "source": "FomoxaSystemModels/ObjectNestedSpawn.cs",
+      "fingerprint": "sha256:b33641af7435bea088755fdd93e4e30684ac24348cede027ce39faaf69cf5227",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "ObjectId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ParentId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Index",
+          "type": "u16",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "OwnerId",
+          "type": "u64",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Mask",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Values",
+          "type": "Array<f32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "States",
+          "type": "Array<bytes>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Collections",
+          "type": "Array<bytes>",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x556FA6C6",
+          "fingerprint": "sha256:6321054379aa8f45017a204871c3d137d91aff485e4258746111ce57fdc179ac",
+          "fingerprint_u64": "0x6321054379AA8F45",
+          "prefixes": [
+            "sha256:94eb263404f895d15040149d677e65e2ec46fb97611f91a34a531e6136ebd868",
+            "sha256:aa903e0e840647af88026f0159e501165298de46125a5f13770e91b5395a51ab",
+            "sha256:9db69d9662c24094cf0a84ab22c1d6e6c1dffe8b163bb48fc1065b0665112fdd",
+            "sha256:096b7d1fa14404f625b029613f513a0b78e1c5091865149608ea51200a6a3a6d",
+            "sha256:142fc4407e8760ef14f0fc0d0f081e0a2aee02c9dd44d77902f9eca991c33867",
+            "sha256:1664c20b5bf73fdbbb77142a85ac6f909d95ac2fd4381b26a961c732e6e768fa",
+            "sha256:36535403d1b2d02306a05f01c1b6a686bab8b0f4f31980c13bb68ea8dbe1cf9b",
+            "sha256:6321054379aa8f45017a204871c3d137d91aff485e4258746111ce57fdc179ac"
+          ],
+          "prefixes_u64": [
+            "0x94EB263404F895D1",
+            "0xAA903E0E840647AF",
+            "0x9DB69D9662C24094",
+            "0x096B7D1FA14404F6",
+            "0x142FC4407E8760EF",
+            "0x1664C20B5BF73FDB",
+            "0x36535403D1B2D023",
+            "0x6321054379AA8F45"
+          ],
+          "fields": [
+            {
+              "name": "ObjectId",
+              "type": "u32"
+            },
+            {
+              "name": "ParentId",
+              "type": "u32"
+            },
+            {
+              "name": "Index",
+              "type": "u16"
+            },
+            {
+              "name": "OwnerId",
+              "type": "u64"
+            },
+            {
+              "name": "Mask",
+              "type": "u8"
+            },
+            {
+              "name": "Values",
+              "type": "Array<f32>"
+            },
+            {
+              "name": "States",
+              "type": "Array<bytes>"
+            },
+            {
+              "name": "Collections",
+              "type": "Array<bytes>"
+            }
+          ]
+        }
+      }
+    },
+    "ObjectOwnerChange": {
+      "source": "FomoxaSystemModels/ObjectOwnerChange.cs",
+      "fingerprint": "sha256:9436bfa5d7c31b1c5e2724972c40d29565ee25daabb835d91dd68d9326087d1d",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "ObjectId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "OwnerId",
+          "type": "u64",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x22F1F1F7",
+          "fingerprint": "sha256:6969477015076f2070dcb0d332dc0aae89d969b5c577d6b142d8b026020ccdb2",
+          "fingerprint_u64": "0x6969477015076F20",
+          "prefixes": [
+            "sha256:e30690e3caa86413fc44fe6184e6c3f406add68281ab2236d274c9ad263e9a36",
+            "sha256:6969477015076f2070dcb0d332dc0aae89d969b5c577d6b142d8b026020ccdb2"
+          ],
+          "prefixes_u64": [
+            "0xE30690E3CAA86413",
+            "0x6969477015076F20"
+          ],
+          "fields": [
+            {
+              "name": "ObjectId",
+              "type": "u32"
+            },
+            {
+              "name": "OwnerId",
+              "type": "u64"
+            }
+          ]
+        }
+      }
+    },
+    "ObjectParentChange": {
+      "source": "FomoxaSystemModels/ObjectParentChange.cs",
+      "fingerprint": "sha256:a18752af029efff43503f02f1872f80aec7c2b177b9d086f867da823d1b52152",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "ObjectId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ParentId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Tick",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x258EDD67",
+          "fingerprint": "sha256:64074fd00a3f75d8f8ba0e0acf4405a498cc7beeb4ce2520cfcc48b6c9b7cbd0",
+          "fingerprint_u64": "0x64074FD00A3F75D8",
+          "prefixes": [
+            "sha256:f00009c3ef0ed92555b9df3a593f910b90c4ba3afc8709f23b06f3abb122d7c7",
+            "sha256:60769b501191e228fc4b51fb5d08de2cd4c11cd803e7e3876b2634b1bd39dac8",
+            "sha256:64074fd00a3f75d8f8ba0e0acf4405a498cc7beeb4ce2520cfcc48b6c9b7cbd0"
+          ],
+          "prefixes_u64": [
+            "0xF00009C3EF0ED925",
+            "0x60769B501191E228",
+            "0x64074FD00A3F75D8"
+          ],
+          "fields": [
+            {
+              "name": "ObjectId",
+              "type": "u32"
+            },
+            {
+              "name": "ParentId",
+              "type": "u32"
+            },
+            {
+              "name": "Tick",
+              "type": "u32"
+            }
+          ]
+        }
+      }
+    },
+    "ObjectSceneMove": {
+      "source": "FomoxaSystemModels/ObjectSceneMove.cs",
+      "fingerprint": "sha256:902ef2353220990032022030ee4e2396e3f9fb86bd91e46ef86f03c42a0e1e10",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "ObjectId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Scene",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Tick",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xC068FD56",
+          "fingerprint": "sha256:8948d8ee1bae70db403c5ca940e01fa517b9ca5fe49dd65ff6a7c8a5ab16ee11",
+          "fingerprint_u64": "0x8948D8EE1BAE70DB",
+          "prefixes": [
+            "sha256:f90309f742a6af451029b94ab0a27f21963a9324adb406fc3f7f5fdf0ff465c8",
+            "sha256:839bebd646368866d68c7de9e1708e60775d5d62e8f5fb045b5e3bcb1010fb11",
+            "sha256:8948d8ee1bae70db403c5ca940e01fa517b9ca5fe49dd65ff6a7c8a5ab16ee11"
+          ],
+          "prefixes_u64": [
+            "0xF90309F742A6AF45",
+            "0x839BEBD646368866",
+            "0x8948D8EE1BAE70DB"
+          ],
+          "fields": [
+            {
+              "name": "ObjectId",
+              "type": "u32"
+            },
+            {
+              "name": "Scene",
+              "type": "u32"
+            },
+            {
+              "name": "Tick",
+              "type": "u32"
+            }
+          ]
+        }
+      }
+    },
+    "ObjectSceneSpawn": {
+      "source": "FomoxaSystemModels/ObjectSceneSpawn.cs",
+      "fingerprint": "sha256:6ecfa4c88fd7674b38d24bf72358aec2a7ab179a9e96815911a4b5be54232669",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "ObjectId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Scene",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "SceneObjectId",
+          "type": "u64",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Fingerprint",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "OwnerId",
+          "type": "u64",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Mask",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Values",
+          "type": "Array<f32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "States",
+          "type": "Array<bytes>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Collections",
+          "type": "Array<bytes>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ParentId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x756E5838",
+          "fingerprint": "sha256:f5b99139b33cbb23409e3190d03f0ffdfad549647a5b42870667b8f8dbef5c55",
+          "fingerprint_u64": "0xF5B99139B33CBB23",
+          "prefixes": [
+            "sha256:443e996d2b6904abdc5a1afcb215f2ed3dc6bc3a5905296da36a6fdd40206be2",
+            "sha256:05be2f30edf34766773cd09a84f4b4b4590c22246d26b9066c583a6e2e63087d",
+            "sha256:5747daf17460ad4b7d6008ef0e4a62d98dd99407fa62c5e9ad216a240e5f5328",
+            "sha256:72c6eea87b7a09302c9c1c041bd3757d161c33821069caa4186edd5a73adee8e",
+            "sha256:708d0a5c81bd76ae0afb3376f35e303a5e9c7e869e8df0eb78529777db4ebb90",
+            "sha256:db100f59e79451002f05bfb61319d3cb3db07d1a50e5484c70cedbde9be7b58c",
+            "sha256:c4d8875dac6573be339e0d2e8b9bfe406b2edc1b5f946cccc3f9d1c44f0533d8",
+            "sha256:f95ff2a573e245ed3d69eb79cde92509e9111b7edffebdfe9f83e15e0f434c45",
+            "sha256:816fc7cd147b9b2c508fcbc85ac1f3e8d4ec5a6903496b07089f9a6c5f216bbb",
+            "sha256:f5b99139b33cbb23409e3190d03f0ffdfad549647a5b42870667b8f8dbef5c55"
+          ],
+          "prefixes_u64": [
+            "0x443E996D2B6904AB",
+            "0x05BE2F30EDF34766",
+            "0x5747DAF17460AD4B",
+            "0x72C6EEA87B7A0930",
+            "0x708D0A5C81BD76AE",
+            "0xDB100F59E7945100",
+            "0xC4D8875DAC6573BE",
+            "0xF95FF2A573E245ED",
+            "0x816FC7CD147B9B2C",
+            "0xF5B99139B33CBB23"
+          ],
+          "fields": [
+            {
+              "name": "ObjectId",
+              "type": "u32"
+            },
+            {
+              "name": "Scene",
+              "type": "u32"
+            },
+            {
+              "name": "SceneObjectId",
+              "type": "u64"
+            },
+            {
+              "name": "Fingerprint",
+              "type": "u32"
+            },
+            {
+              "name": "OwnerId",
+              "type": "u64"
+            },
+            {
+              "name": "Mask",
+              "type": "u8"
+            },
+            {
+              "name": "Values",
+              "type": "Array<f32>"
+            },
+            {
+              "name": "States",
+              "type": "Array<bytes>"
+            },
+            {
+              "name": "Collections",
+              "type": "Array<bytes>"
+            },
+            {
+              "name": "ParentId",
+              "type": "u32"
+            }
+          ]
+        }
+      }
+    },
+    "ObjectSpawn": {
+      "source": "FomoxaSystemModels/ObjectSpawn.cs",
+      "fingerprint": "sha256:59fdd4eddbe3879b59d879cf07adefec51474c7364259b560f582afc65a21c23",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "ObjectId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "PrefabId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "PrefabFingerprint",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "OwnerId",
+          "type": "u64",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Mask",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Values",
+          "type": "Array<f32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "States",
+          "type": "Array<bytes>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Scene",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Collections",
+          "type": "Array<bytes>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ParentId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x56998979",
+          "fingerprint": "sha256:96033e55160e453db72b79fc303a415dac74fcbdeac3baf8a28972ede251ea42",
+          "fingerprint_u64": "0x96033E55160E453D",
+          "prefixes": [
+            "sha256:84cd3e16afd4c6ca8d52e028c6731231c041b3a491b7e0ac1d8fbf789ce2b7e3",
+            "sha256:361b548b5ae13383b744a2e488b01e1038e53f39f92ca77286743331f8aa2ee3",
+            "sha256:3c4652a3bf8faa78353f92cec2b9a97b34154e0c8b30f401f7ef30bf5d149f5c",
+            "sha256:7db7168d4627eeb09cd35cc848b59519629e5ca7f8cc5d7b43e72901b9bb3b60",
+            "sha256:40688222090004f8e52d05d489e15f694f3801d136b30ac89591ca38c97cfea2",
+            "sha256:df8db46a701ba821ca79805f78f7e9bb5eb88a0042d204ced65a4483ccad0572",
+            "sha256:8e942f7f27ed986ac9ac39643ba7715216d6bc4d8354ccd6d11b369ab89a91ab",
+            "sha256:1b3cb38ba9fd91eac985d6152a4c23afe415f30de98f0618601d40cc752fbc0c",
+            "sha256:b13fa001f40ffc12fcd8a1177c0325bef4c0a62efa223dccf0245382929d367f",
+            "sha256:96033e55160e453db72b79fc303a415dac74fcbdeac3baf8a28972ede251ea42"
+          ],
+          "prefixes_u64": [
+            "0x84CD3E16AFD4C6CA",
+            "0x361B548B5AE13383",
+            "0x3C4652A3BF8FAA78",
+            "0x7DB7168D4627EEB0",
+            "0x40688222090004F8",
+            "0xDF8DB46A701BA821",
+            "0x8E942F7F27ED986A",
+            "0x1B3CB38BA9FD91EA",
+            "0xB13FA001F40FFC12",
+            "0x96033E55160E453D"
+          ],
+          "fields": [
+            {
+              "name": "ObjectId",
+              "type": "u32"
+            },
+            {
+              "name": "PrefabId",
+              "type": "u32"
+            },
+            {
+              "name": "PrefabFingerprint",
+              "type": "u32"
+            },
+            {
+              "name": "OwnerId",
+              "type": "u64"
+            },
+            {
+              "name": "Mask",
+              "type": "u8"
+            },
+            {
+              "name": "Values",
+              "type": "Array<f32>"
+            },
+            {
+              "name": "States",
+              "type": "Array<bytes>"
+            },
+            {
+              "name": "Scene",
+              "type": "u32"
+            },
+            {
+              "name": "Collections",
+              "type": "Array<bytes>"
+            },
+            {
+              "name": "ParentId",
+              "type": "u32"
+            }
+          ]
+        }
+      }
+    },
+    "PeerLeave": {
+      "source": "FomoxaSystemModels/PeerLeave.cs",
+      "fingerprint": "sha256:b00cdd65e7121331c6beae119edde05cd74ced007dc39953e8483b5b1ea92bb5",
+      "codecs": [
+        "net"
+      ],
+      "fields": [],
+      "messages": {
+        "net": {
+          "id": "0xC524CDA7",
+          "fingerprint": "sha256:2ac3087c85a8996638d23e01aa4bc0349c93b0d498a76b5d2a8c69ce0a1324f8",
+          "fingerprint_u64": "0x2AC3087C85A89966",
+          "prefixes": [],
+          "prefixes_u64": [],
+          "fields": []
+        }
+      }
+    },
+    "PeerTransfer": {
+      "source": "FomoxaSystemModels/PeerTransfer.cs",
+      "fingerprint": "sha256:c49f741471d325102791ba6b3df3975279f193989e231ab3e5906e7d3a3251a8",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Address",
+          "type": "string",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Port",
+          "type": "u16",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Ticket",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Connection",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x9800B46B",
+          "fingerprint": "sha256:389f08ce5ffd51b9fdaac4e519f14a40ec775c375482efeebb7b8b8fafe9bc3d",
+          "fingerprint_u64": "0x389F08CE5FFD51B9",
+          "prefixes": [
+            "sha256:a90d7c0cece48cf1b0f58b8bb84b83c951271392ca7c98e9086f305794721f5a",
+            "sha256:1ec889c3f14659eacff3ff60a46e27c725afe18ef4eb271fd8bcefbb0e68f1de",
+            "sha256:7ec90e78362176cfd030695ffba7687839d50f9eaba8f90fdbeeb0477cc5cb63",
+            "sha256:389f08ce5ffd51b9fdaac4e519f14a40ec775c375482efeebb7b8b8fafe9bc3d"
+          ],
+          "prefixes_u64": [
+            "0xA90D7C0CECE48CF1",
+            "0x1EC889C3F14659EA",
+            "0x7EC90E78362176CF",
+            "0x389F08CE5FFD51B9"
+          ],
+          "fields": [
+            {
+              "name": "Address",
+              "type": "string"
+            },
+            {
+              "name": "Port",
+              "type": "u16"
+            },
+            {
+              "name": "Ticket",
+              "type": "bytes"
+            },
+            {
+              "name": "Connection",
+              "type": "bytes"
+            }
+          ]
+        }
+      }
+    },
+    "ReconcileState": {
+      "source": "FomoxaSystemModels/ReconcileState.cs",
+      "fingerprint": "sha256:0d37aa9d4229f6281e0f8219c21df8612804708fd46cde48c65b269cb1c74b06",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Tick",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Data",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x3DC88FCE",
+          "fingerprint": "sha256:3d41c0db5e4f6cc28df831a63e1cf59ab9a5ac37062319cbba04161a5928232a",
+          "fingerprint_u64": "0x3D41C0DB5E4F6CC2",
+          "prefixes": [
+            "sha256:9609d09fe623613e5a6e1513be879760a55d40fb98dea11b07d0b05da865d324",
+            "sha256:3d41c0db5e4f6cc28df831a63e1cf59ab9a5ac37062319cbba04161a5928232a"
+          ],
+          "prefixes_u64": [
+            "0x9609D09FE623613E",
+            "0x3D41C0DB5E4F6CC2"
+          ],
+          "fields": [
+            {
+              "name": "Tick",
+              "type": "u32"
+            },
+            {
+              "name": "Data",
+              "type": "bytes"
+            }
+          ]
+        }
+      }
+    },
+    "ReliableAck": {
+      "source": "FomoxaSystemModels/ReliableAck.cs",
+      "fingerprint": "sha256:1545ed016649ea6011cc358f807e410ff2212b6c7ce9a4ddd050c1ac08582a81",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Next",
+          "type": "u16",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Received",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x5FE1C726",
+          "fingerprint": "sha256:2919cb926d7c0b4b18846f376bddf5fa7fa83924f45afd0b470f3d237a3b6282",
+          "fingerprint_u64": "0x2919CB926D7C0B4B",
+          "prefixes": [
+            "sha256:c99fec249e9b8675febf8b82e0ccfb4d625370ec9ee08a2770842c094af1fba1",
+            "sha256:2919cb926d7c0b4b18846f376bddf5fa7fa83924f45afd0b470f3d237a3b6282"
+          ],
+          "prefixes_u64": [
+            "0xC99FEC249E9B8675",
+            "0x2919CB926D7C0B4B"
+          ],
+          "fields": [
+            {
+              "name": "Next",
+              "type": "u16"
+            },
+            {
+              "name": "Received",
+              "type": "u32"
+            }
+          ]
+        }
+      }
+    },
+    "ReliableObjectFrame": {
+      "source": "FomoxaSystemModels/ReliableObjectFrame.cs",
+      "fingerprint": "sha256:52704b09ab6638dbcbf0b8c0474f30c7de42953b3983bbc97259f4425383dca8",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "MessageId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "BodyLength",
+          "type": "u16",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Items",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x461DE5C3",
+          "fingerprint": "sha256:c65332f12de5ddb1c50f4cb5f54f53e6a98a8c68d22f46b2e62425923ff5cbdc",
+          "fingerprint_u64": "0xC65332F12DE5DDB1",
+          "prefixes": [
+            "sha256:dafaac10fbec1441f5cea618aac8474c314c4aa7a6bb0829b1651e5b37e5793d",
+            "sha256:e2ce6a61eaeaa23fd3edb8fef9088b4f759cdd1b80d110fcf28aa9469760b961",
+            "sha256:c65332f12de5ddb1c50f4cb5f54f53e6a98a8c68d22f46b2e62425923ff5cbdc"
+          ],
+          "prefixes_u64": [
+            "0xDAFAAC10FBEC1441",
+            "0xE2CE6A61EAEAA23F",
+            "0xC65332F12DE5DDB1"
+          ],
+          "fields": [
+            {
+              "name": "MessageId",
+              "type": "u32"
+            },
+            {
+              "name": "BodyLength",
+              "type": "u16"
+            },
+            {
+              "name": "Items",
+              "type": "bytes"
+            }
+          ]
+        }
+      }
+    },
+    "SceneFile": {
+      "source": "FomoxaSystemModels/SceneFile.cs",
+      "fingerprint": "sha256:4918c5914e06756c6846a801f2b22bc84053e71dfe8773406a553f7f29888e93",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "SceneId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Objects",
+          "type": "Array<SceneFileObject>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Colliders",
+          "type": "Array<SceneFileCollider>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Colliders2D",
+          "type": "Array<SceneFileCollider2D>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "LayerCollisions",
+          "type": "Array<u32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "LayerCollisions2D",
+          "type": "Array<u32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Effectors2D",
+          "type": "Array<SceneFileEffector2D>",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xB4F8C111",
+          "fingerprint": "sha256:b81959f8bf2113231984adf88d28bca55a1c8a8b6c8910bc8b04b04a7d5e6b7b",
+          "fingerprint_u64": "0xB81959F8BF211323",
+          "prefixes": [
+            "sha256:5937d43bf2ea0e9599b053e09d8765c612d0bbf55fb984fbfd6e65409078bc70",
+            "sha256:3d8e9368ff6bc266c4e93029f7b7555e95b38b7bffb315257e5aa482b3146578",
+            "sha256:736afbf368a0ef83ee80975785bf179530910eda9c10cf2657a783e765229ef4",
+            "sha256:045a5bb77af1acddb95a0861b835bc29f862d8d95e9767e936ab043245b875da",
+            "sha256:ad20abf3841609152b526d175b0d96a3defd478ebee8364bb955261b16a8fe98",
+            "sha256:87a98332f9548a9b255b4e158a7705a696191d04e69517ff04587c4a04346320",
+            "sha256:b81959f8bf2113231984adf88d28bca55a1c8a8b6c8910bc8b04b04a7d5e6b7b"
+          ],
+          "prefixes_u64": [
+            "0x5937D43BF2EA0E95",
+            "0x3D8E9368FF6BC266",
+            "0x736AFBF368A0EF83",
+            "0x045A5BB77AF1ACDD",
+            "0xAD20ABF384160915",
+            "0x87A98332F9548A9B",
+            "0xB81959F8BF211323"
+          ],
+          "fields": [
+            {
+              "name": "SceneId",
+              "type": "u32"
+            },
+            {
+              "name": "Objects",
+              "type": "Array<SceneFileObject>"
+            },
+            {
+              "name": "Colliders",
+              "type": "Array<SceneFileCollider>"
+            },
+            {
+              "name": "Colliders2D",
+              "type": "Array<SceneFileCollider2D>"
+            },
+            {
+              "name": "LayerCollisions",
+              "type": "Array<u32>"
+            },
+            {
+              "name": "LayerCollisions2D",
+              "type": "Array<u32>"
+            },
+            {
+              "name": "Effectors2D",
+              "type": "Array<SceneFileEffector2D>"
+            }
+          ]
+        }
+      }
+    },
+    "SceneFileBody": {
+      "source": "FomoxaSystemModels/SceneFile.cs",
+      "fingerprint": "sha256:d8a1a676dcb2d6132cb30dc48532ad84ce482f8ce25317f2513dab536d7cb3bb",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Kind",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Mass",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Colliders",
+          "type": "Array<SceneFileCollider>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Locks",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "UseGravity",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "LinearDamping",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "AngularDamping",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ContinuousCollision",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x8E2999CF",
+          "fingerprint": "sha256:0cbd5189c9f84622e8d64e780c82067754d97599d2427d6cf8c51eb95360dda1",
+          "fingerprint_u64": "0x0CBD5189C9F84622",
+          "prefixes": [
+            "sha256:17f6eac366147eb9f5ba95de3cd54f940ba3308a27b89b43744ab44febef3b1a",
+            "sha256:1536795ae9043869de6889af160c5c7382e72a8524f23a971cbcff2c0c888cff",
+            "sha256:89da94a05c0de9b08a37f5b084b835b565ca1cb7d8900efa9b1437872756ae0b",
+            "sha256:86abb568fb3c61746c117b440cf485c22face2d7aa61786e3111daea9da3779c",
+            "sha256:03c35b9afdd26bf42ea777a05f591ae525884cab7c62493fe10172d9a105ece8",
+            "sha256:4a707b937a12677ec757381db0466561f566d82838f4eef61ac3b87e2fd9a7a5",
+            "sha256:eb56fb3e68044912e842d329753062fa8cda610dcdb5f02f16ef8dbfdab81023",
+            "sha256:0cbd5189c9f84622e8d64e780c82067754d97599d2427d6cf8c51eb95360dda1"
+          ],
+          "prefixes_u64": [
+            "0x17F6EAC366147EB9",
+            "0x1536795AE9043869",
+            "0x89DA94A05C0DE9B0",
+            "0x86ABB568FB3C6174",
+            "0x03C35B9AFDD26BF4",
+            "0x4A707B937A12677E",
+            "0xEB56FB3E68044912",
+            "0x0CBD5189C9F84622"
+          ],
+          "fields": [
+            {
+              "name": "Kind",
+              "type": "u8"
+            },
+            {
+              "name": "Mass",
+              "type": "f32"
+            },
+            {
+              "name": "Colliders",
+              "type": "Array<SceneFileCollider>"
+            },
+            {
+              "name": "Locks",
+              "type": "u8"
+            },
+            {
+              "name": "UseGravity",
+              "type": "bool"
+            },
+            {
+              "name": "LinearDamping",
+              "type": "f32"
+            },
+            {
+              "name": "AngularDamping",
+              "type": "f32"
+            },
+            {
+              "name": "ContinuousCollision",
+              "type": "bool"
+            }
+          ]
+        }
+      }
+    },
+    "SceneFileBody2D": {
+      "source": "FomoxaSystemModels/SceneFile.cs",
+      "fingerprint": "sha256:52a0031270f3ed24bbed9768868befc9bbea9d37076a155f4b970aa8171ac7de",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Kind",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Mass",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Rotation",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Colliders",
+          "type": "Array<SceneFileCollider2D>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Locks",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "GravityScale",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "LinearDamping",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "AngularDamping",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ContinuousCollision",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x6B520AFA",
+          "fingerprint": "sha256:417651cb5ee051084858c8107598594368c72af1fadee5f2b7ee7d997a6f4ef9",
+          "fingerprint_u64": "0x417651CB5EE05108",
+          "prefixes": [
+            "sha256:5eab39396a0d2044ebf8d0d36262e38509f85c8ea86217c1ab962b9dc81d9e85",
+            "sha256:0000de96ddac112a6dc25d946f76443eab4f1565375e165673cb3d1745cfa54b",
+            "sha256:ccd27c5e2e56530b1d83ae209d56a6b9c109fe0222138bc2aa45109aa680202c",
+            "sha256:18d294e217ba1f633e71178f38bd446bce476f61f91e3fe00863cc55342ae832",
+            "sha256:4868533bdf71e38261739b92c5b65f8847520c365b917ecaa4678251af44af73",
+            "sha256:a459bdfc9b3d326dfa81d55370779259db1295e733a411d63a1a193b9a7e924b",
+            "sha256:4d334dd30b94b840f496f2a1709ca7dd8b9f214e90173b0e8f9277300e47ddcb",
+            "sha256:a9844e2123c96336b9d5c790f354d3f68164907e1bccf432eb1e9738ae366140",
+            "sha256:417651cb5ee051084858c8107598594368c72af1fadee5f2b7ee7d997a6f4ef9"
+          ],
+          "prefixes_u64": [
+            "0x5EAB39396A0D2044",
+            "0x0000DE96DDAC112A",
+            "0xCCD27C5E2E56530B",
+            "0x18D294E217BA1F63",
+            "0x4868533BDF71E382",
+            "0xA459BDFC9B3D326D",
+            "0x4D334DD30B94B840",
+            "0xA9844E2123C96336",
+            "0x417651CB5EE05108"
+          ],
+          "fields": [
+            {
+              "name": "Kind",
+              "type": "u8"
+            },
+            {
+              "name": "Mass",
+              "type": "f32"
+            },
+            {
+              "name": "Rotation",
+              "type": "f32"
+            },
+            {
+              "name": "Colliders",
+              "type": "Array<SceneFileCollider2D>"
+            },
+            {
+              "name": "Locks",
+              "type": "u8"
+            },
+            {
+              "name": "GravityScale",
+              "type": "f32"
+            },
+            {
+              "name": "LinearDamping",
+              "type": "f32"
+            },
+            {
+              "name": "AngularDamping",
+              "type": "f32"
+            },
+            {
+              "name": "ContinuousCollision",
+              "type": "bool"
+            }
+          ]
+        }
+      }
+    },
+    "SceneFileChildBody": {
+      "source": "FomoxaSystemModels/SceneFile.cs",
+      "fingerprint": "sha256:8fb4db66e37dc0d16d33f6ce9b268936c326caea03e33ba5de588fd1b8ddc0fd",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "PositionX",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "PositionY",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "PositionZ",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "RotationX",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "RotationY",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "RotationZ",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "RotationW",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Body",
+          "type": "SceneFileBody",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xD89F6BF0",
+          "fingerprint": "sha256:85f8f108a1a50d11eddb20783bef4e7e40de7e3455de3a673b309eaf33343888",
+          "fingerprint_u64": "0x85F8F108A1A50D11",
+          "prefixes": [
+            "sha256:76e22d2b825af187fb32e8452358dba4ae427c7b105ff471ea1355f501b3e691",
+            "sha256:8879b312dc2101fb339d872031c2b844b17adf92d17a051ae8580ab89b5b2e4b",
+            "sha256:03e9c1c48bd34e3e3c1bf81af8f72adc3afdeb1f56aa00aa51c659a6f45a0125",
+            "sha256:9618032aab69e0133c66665100d20e39944d58ef9d404b0228df97e8fc69cca5",
+            "sha256:fcd2c8d90ab3f0b01afbc219ac7352de2d5b9534b4d07d035da7922f8ee0b985",
+            "sha256:6cc699bbfbedcd2466a2dbaccafff10f0b00f0a9a6b6decf8f844e66d1c9d949",
+            "sha256:a2446ddcb25d8ca17553d2d5f36faffc90e240791eb05df2bfdf5d078752d5d6",
+            "sha256:85f8f108a1a50d11eddb20783bef4e7e40de7e3455de3a673b309eaf33343888"
+          ],
+          "prefixes_u64": [
+            "0x76E22D2B825AF187",
+            "0x8879B312DC2101FB",
+            "0x03E9C1C48BD34E3E",
+            "0x9618032AAB69E013",
+            "0xFCD2C8D90AB3F0B0",
+            "0x6CC699BBFBEDCD24",
+            "0xA2446DDCB25D8CA1",
+            "0x85F8F108A1A50D11"
+          ],
+          "fields": [
+            {
+              "name": "PositionX",
+              "type": "f32"
+            },
+            {
+              "name": "PositionY",
+              "type": "f32"
+            },
+            {
+              "name": "PositionZ",
+              "type": "f32"
+            },
+            {
+              "name": "RotationX",
+              "type": "f32"
+            },
+            {
+              "name": "RotationY",
+              "type": "f32"
+            },
+            {
+              "name": "RotationZ",
+              "type": "f32"
+            },
+            {
+              "name": "RotationW",
+              "type": "f32"
+            },
+            {
+              "name": "Body",
+              "type": "SceneFileBody"
+            }
+          ]
+        }
+      }
+    },
+    "SceneFileChildBody2D": {
+      "source": "FomoxaSystemModels/SceneFile.cs",
+      "fingerprint": "sha256:799a2c9856c2db884081175c07f7e2043eaad2f70de14b748b262604514fd39f",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "PositionX",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "PositionY",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Rotation",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Body",
+          "type": "SceneFileBody2D",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xE76D84C3",
+          "fingerprint": "sha256:9ec638646981c745c6e9423e799c0caa55a9d7733a9987daeb5465834b4ba37f",
+          "fingerprint_u64": "0x9EC638646981C745",
+          "prefixes": [
+            "sha256:b458666756f8f35cdb45b98582edbc9e9b367ae5a3890946dce610e888886d7b",
+            "sha256:91ae4fb1d0b6ad8b847bcad10a14c50772b97135b63b696d415f23225f032f16",
+            "sha256:b5de87d2842ca8d5d111d03223750e1bce05ae398daaa44f546773778eb20590",
+            "sha256:9ec638646981c745c6e9423e799c0caa55a9d7733a9987daeb5465834b4ba37f"
+          ],
+          "prefixes_u64": [
+            "0xB458666756F8F35C",
+            "0x91AE4FB1D0B6AD8B",
+            "0xB5DE87D2842CA8D5",
+            "0x9EC638646981C745"
+          ],
+          "fields": [
+            {
+              "name": "PositionX",
+              "type": "f32"
+            },
+            {
+              "name": "PositionY",
+              "type": "f32"
+            },
+            {
+              "name": "Rotation",
+              "type": "f32"
+            },
+            {
+              "name": "Body",
+              "type": "SceneFileBody2D"
+            }
+          ]
+        }
+      }
+    },
+    "SceneFileCollider": {
+      "source": "FomoxaSystemModels/SceneFile.cs",
+      "fingerprint": "sha256:835c08f78b4aa90792f08ec7e3407cfae091ddfc48a40b14a400dde8206332b1",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Kind",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "PositionX",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "PositionY",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "PositionZ",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "RotationX",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "RotationY",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "RotationZ",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "RotationW",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "HalfExtentsX",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "HalfExtentsY",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "HalfExtentsZ",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Radius",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "HalfHeight",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Points",
+          "type": "Array<f32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Triangles",
+          "type": "Array<u32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Material",
+          "type": "SceneFileMaterial",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Layer",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "IsTrigger",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x5E871785",
+          "fingerprint": "sha256:238cb95ef64c099aba9872a2facb0f50f5e96fd636795e4f74b28d08f1766355",
+          "fingerprint_u64": "0x238CB95EF64C099A",
+          "prefixes": [
+            "sha256:90dc185ed0fd26a48b19dab98bcb985d7d40b258510b1d15d8a2bca0e09234f4",
+            "sha256:498a222d04b730f07d35def56e27c439bec365df013f5dfbd25e2c3d74f1f9b9",
+            "sha256:0f0d03439262da13a4f0fd0c07b1a29110f8fef01452eb398805526a382a935d",
+            "sha256:1822d7882d713f7657ddf6a24fe591322d997e1b98b9e4f8907b52a022b759ad",
+            "sha256:f31f6e8d9367437f0986618d92475b93463546cca017b13db5f5a6fbbe5d380c",
+            "sha256:23fd8ec25e8fa6d9de266991715c883208d70523abd1e9dc24059e67e9ec0b57",
+            "sha256:86df906ec55afe11e168f18d9760160d3753880c2609035f0a2ada6f29c480cb",
+            "sha256:a2451ab8f9e7537e73f8786c1457eb3ed424162b5ce21164be696e02d52fef9d",
+            "sha256:5a869a68d40809f1002396f110cbfb697a4eaffbeda04776c03839805e6a39fa",
+            "sha256:c28d5394ff25a9d4c57dbbab7ff8b0d72933c13b7f54dc148e6b1f1b25d20bf5",
+            "sha256:7071cd49b1ee9b3ffddc2997fd31588034e113216d709e3dae9978d6240d4f4c",
+            "sha256:963bf51377328f3aea08c7b2cd5c06b200b9d72779a326e683211f0b951f7571",
+            "sha256:7ba553b0a0da041c12f4ab1018442c16e3943d6d1b2a3c1a7423f24abcd2fa8f",
+            "sha256:bb3a05c6e8e3f7332a0082b89e13d51f5656696ed1f3359c9a62af0a750c0992",
+            "sha256:27c374312e489e5c6bf7dd2def17b715eab52ce06e0eb5dcc193b96f75a0288a",
+            "sha256:65b7ea76485f7bf3e3030566bfd649517544035fda7019ed31b690355be9c36b",
+            "sha256:b98c64e0fbbac468acc7484abe0eb1c6323b1d2874762f4c6adec2acface8bef",
+            "sha256:238cb95ef64c099aba9872a2facb0f50f5e96fd636795e4f74b28d08f1766355"
+          ],
+          "prefixes_u64": [
+            "0x90DC185ED0FD26A4",
+            "0x498A222D04B730F0",
+            "0x0F0D03439262DA13",
+            "0x1822D7882D713F76",
+            "0xF31F6E8D9367437F",
+            "0x23FD8EC25E8FA6D9",
+            "0x86DF906EC55AFE11",
+            "0xA2451AB8F9E7537E",
+            "0x5A869A68D40809F1",
+            "0xC28D5394FF25A9D4",
+            "0x7071CD49B1EE9B3F",
+            "0x963BF51377328F3A",
+            "0x7BA553B0A0DA041C",
+            "0xBB3A05C6E8E3F733",
+            "0x27C374312E489E5C",
+            "0x65B7EA76485F7BF3",
+            "0xB98C64E0FBBAC468",
+            "0x238CB95EF64C099A"
+          ],
+          "fields": [
+            {
+              "name": "Kind",
+              "type": "u8"
+            },
+            {
+              "name": "PositionX",
+              "type": "f32"
+            },
+            {
+              "name": "PositionY",
+              "type": "f32"
+            },
+            {
+              "name": "PositionZ",
+              "type": "f32"
+            },
+            {
+              "name": "RotationX",
+              "type": "f32"
+            },
+            {
+              "name": "RotationY",
+              "type": "f32"
+            },
+            {
+              "name": "RotationZ",
+              "type": "f32"
+            },
+            {
+              "name": "RotationW",
+              "type": "f32"
+            },
+            {
+              "name": "HalfExtentsX",
+              "type": "f32"
+            },
+            {
+              "name": "HalfExtentsY",
+              "type": "f32"
+            },
+            {
+              "name": "HalfExtentsZ",
+              "type": "f32"
+            },
+            {
+              "name": "Radius",
+              "type": "f32"
+            },
+            {
+              "name": "HalfHeight",
+              "type": "f32"
+            },
+            {
+              "name": "Points",
+              "type": "Array<f32>"
+            },
+            {
+              "name": "Triangles",
+              "type": "Array<u32>"
+            },
+            {
+              "name": "Material",
+              "type": "SceneFileMaterial"
+            },
+            {
+              "name": "Layer",
+              "type": "u8"
+            },
+            {
+              "name": "IsTrigger",
+              "type": "bool"
+            }
+          ]
+        }
+      }
+    },
+    "SceneFileCollider2D": {
+      "source": "FomoxaSystemModels/SceneFile.cs",
+      "fingerprint": "sha256:261df46be985c8ba2364a5abc16f1cb971e8c728c48ad7374feb9fe72fe9fb07",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Kind",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "PositionX",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "PositionY",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Rotation",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "HalfExtentsX",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "HalfExtentsY",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Radius",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "HalfHeight",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Points",
+          "type": "Array<f32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Material",
+          "type": "SceneFileMaterial",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Layer",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "IsTrigger",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Effector",
+          "type": "u16",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x5E210AD5",
+          "fingerprint": "sha256:516e36597924113719c0134fa569c54a07ed5a67a49c79a777ae4af473025648",
+          "fingerprint_u64": "0x516E365979241137",
+          "prefixes": [
+            "sha256:35651cd08b858bff5c019736c063bc2e171bacd7728639d8f4ea7a7db69dc40b",
+            "sha256:c38207761d2356a926c79c16a9c12dbe2c898284103c431544701f2fbdf37744",
+            "sha256:ed8d363a3ef1bf3fcff04725e1d14e7b4603c6c3a55949ce3bbbd818503fc7c4",
+            "sha256:691dfd56cf4b80dafb263e22bb7fb710ba46295885d707f082e0b455df5b65cd",
+            "sha256:05ba56b644e9e21bc094ca92ebf3bf17564fafe0b23a26b94e8c15f1dff89f91",
+            "sha256:35f9d67f64a9ce4af2a86b068e6ff066fcf4195f6bd2f04376c3519ea54ad53a",
+            "sha256:1b8c3eef7c5b646f1095cd6203839ea61f413ced99847ab1dee9771b553c0369",
+            "sha256:3381c27ef38b9018c0f88cac1f9d96c8e2181c3f544f02fb6ad4ef13f6593d26",
+            "sha256:0ec7bdabbb88fdbe44eb69791361ab39b1f4fa3c902681ea7cac0afb395cc3c1",
+            "sha256:cdfe8fa97ff321730e8ecefc2cb1d0e0097810262ee0253fd41b115d09113239",
+            "sha256:331083bd2d4b4c675b30f2877756f3d85a69a18d9455bcedbc07fb361017c617",
+            "sha256:95e8d55e703fd8b46363c7719ac85efdfca870ccafe8276ef1072962327d28ec",
+            "sha256:516e36597924113719c0134fa569c54a07ed5a67a49c79a777ae4af473025648"
+          ],
+          "prefixes_u64": [
+            "0x35651CD08B858BFF",
+            "0xC38207761D2356A9",
+            "0xED8D363A3EF1BF3F",
+            "0x691DFD56CF4B80DA",
+            "0x05BA56B644E9E21B",
+            "0x35F9D67F64A9CE4A",
+            "0x1B8C3EEF7C5B646F",
+            "0x3381C27EF38B9018",
+            "0x0EC7BDABBB88FDBE",
+            "0xCDFE8FA97FF32173",
+            "0x331083BD2D4B4C67",
+            "0x95E8D55E703FD8B4",
+            "0x516E365979241137"
+          ],
+          "fields": [
+            {
+              "name": "Kind",
+              "type": "u8"
+            },
+            {
+              "name": "PositionX",
+              "type": "f32"
+            },
+            {
+              "name": "PositionY",
+              "type": "f32"
+            },
+            {
+              "name": "Rotation",
+              "type": "f32"
+            },
+            {
+              "name": "HalfExtentsX",
+              "type": "f32"
+            },
+            {
+              "name": "HalfExtentsY",
+              "type": "f32"
+            },
+            {
+              "name": "Radius",
+              "type": "f32"
+            },
+            {
+              "name": "HalfHeight",
+              "type": "f32"
+            },
+            {
+              "name": "Points",
+              "type": "Array<f32>"
+            },
+            {
+              "name": "Material",
+              "type": "SceneFileMaterial"
+            },
+            {
+              "name": "Layer",
+              "type": "u8"
+            },
+            {
+              "name": "IsTrigger",
+              "type": "bool"
+            },
+            {
+              "name": "Effector",
+              "type": "u16"
+            }
+          ]
+        }
+      }
+    },
+    "SceneFileEffector2D": {
+      "source": "FomoxaSystemModels/SceneFile.cs",
+      "fingerprint": "sha256:f274f8b22ec4341bece628bf91fbdde0f31edd79a44e4f5a6394c241df87d8e2",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Kind",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "UseColliderMask",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ColliderMask",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Rotation",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "OriginX",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "OriginY",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "OneWay",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "OneWayGrouping",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "RotationalOffset",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "SurfaceArc",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "SideFriction",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "SideBounce",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "SideArc",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Speed",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ForceScale",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ContactForce",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Friction",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Bounce",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ForceAngle",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "GlobalAngle",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ForceMagnitude",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ForceSource",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ForceTarget",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ForceMode",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "DistanceScale",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "LinearDamping",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "AngularDamping",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Density",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "SurfaceLevel",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "FlowAngle",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "FlowMagnitude",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x7F6EDA4E",
+          "fingerprint": "sha256:8e65ef010387a36758c24fc6251fc858b8ab399d1ea7c7cd359e72511f67da12",
+          "fingerprint_u64": "0x8E65EF010387A367",
+          "prefixes": [
+            "sha256:00fe26acbda4f45e5ef2919aeb7a6656d23113336c80288db25cad661732a517",
+            "sha256:3786dd02bae247fe718955c7ff652facb6266166a382154c36d29624fd1cde2e",
+            "sha256:5d518074064428315808afc12f6268d81621fc9aba7c94ebc2d07678b8c4c858",
+            "sha256:912b11c062a38f18ccbc8c42ca9560f4cc64530a243b157651e59404829712c3",
+            "sha256:a0ce5b01258d351e683ac09aec804529d52db30451d2a4781c51d49e7aac36ab",
+            "sha256:9a486d25edbb3a2a4cf6a8654a221506a2f03ee9616cbd2d5c102e8810278d0d",
+            "sha256:5137c76b12417f6ad1bb49962529c32431e30b19c5e9cd3511d0ff367bfe1c21",
+            "sha256:d9ed5e9280edac2e0731154ddfb7a80fdc3f72ba77bc2cf45f02d225d0682c87",
+            "sha256:cca9662f0dc851f86bca2ba5ad18a6febb7fbf8a77d651b5c4172200b0783b8a",
+            "sha256:4b6b5d5280b24dd186fa650089040103da9f935dec754158ba16d67c4b47f96a",
+            "sha256:736924e7445738b9a050ffb3aa14be34e31a0fa42f40e733da3fad51590d9fd2",
+            "sha256:c27a519c480a6cd1bc1261fc56dbbd032bfdf93d524bdb6332ebb8b4d2df2c42",
+            "sha256:aa745ffb5f014c6b0caf2581fa4ccd7db3ce6ad3baff728f50aa98ee4e5fda3e",
+            "sha256:1708c339e7d2f86a97cc3027d83e5a252bfd7e2c65a473ec170fa674c353efc6",
+            "sha256:a69dd49ad8b203bc1fe74079354430053183a079a19d33a0f9234538a8b6cd7c",
+            "sha256:47a8fd02863ce01c162923207b4a0aa25efd7b2e024c1b4fa862c232326a1212",
+            "sha256:503d67383e3466ef4903257133ce8eff2557cc1a813ef2b41bbb4cd39750c38d",
+            "sha256:43108c944d0489edcc3d5bd9db892d14d18574e0f13c1d9c388414d8f3afc205",
+            "sha256:d1af0f40f3d55b955456db3dff4137b4e8b5a810493788d7a8db3a4da61bbe03",
+            "sha256:c3f5a68e42d12291662371112e5df32c771f1f9d4c6300aa4cc437744b46a6f0",
+            "sha256:7aa67ed207193d95eeb583dead5e55ed82ccb5cdd6d7fe4d5399c2d4c5fddde5",
+            "sha256:246355730c9b514e7955fcb00f6ce508293b0ba78b5f57c68becf382fb0f9955",
+            "sha256:5e2d9ca5e05d79789d168367b801c7eee805a9d2a1cb311f9424a0b48bcbe973",
+            "sha256:892516089327f18de0bb28a337abad41f353bf19d937fae1d726c22811e8b01d",
+            "sha256:f3d74d19a9d7b2d11384bb7e0c016729022585fa2535d2cce8ccad55e13be60f",
+            "sha256:e8b2e8086fe12a34552b83381360efedcf470a77a4395f14fcf254567a387761",
+            "sha256:f401a907aaf04dcbfa9e27773ea0cc811a1c6b87f944b070fd92622256590889",
+            "sha256:fdb1644db882fd09285dee73ac71c4a95bb2b840f6ef3a836a3faad41a2df634",
+            "sha256:2347819e0e7c1d935de2405c0cdb6c81ce429ff1526f0024835eb037b9f97cd6",
+            "sha256:d327a2ad345923caf95191e3a80d5e4089a562d390293b2b02b6f1f86ec2fe1c",
+            "sha256:8e65ef010387a36758c24fc6251fc858b8ab399d1ea7c7cd359e72511f67da12"
+          ],
+          "prefixes_u64": [
+            "0x00FE26ACBDA4F45E",
+            "0x3786DD02BAE247FE",
+            "0x5D51807406442831",
+            "0x912B11C062A38F18",
+            "0xA0CE5B01258D351E",
+            "0x9A486D25EDBB3A2A",
+            "0x5137C76B12417F6A",
+            "0xD9ED5E9280EDAC2E",
+            "0xCCA9662F0DC851F8",
+            "0x4B6B5D5280B24DD1",
+            "0x736924E7445738B9",
+            "0xC27A519C480A6CD1",
+            "0xAA745FFB5F014C6B",
+            "0x1708C339E7D2F86A",
+            "0xA69DD49AD8B203BC",
+            "0x47A8FD02863CE01C",
+            "0x503D67383E3466EF",
+            "0x43108C944D0489ED",
+            "0xD1AF0F40F3D55B95",
+            "0xC3F5A68E42D12291",
+            "0x7AA67ED207193D95",
+            "0x246355730C9B514E",
+            "0x5E2D9CA5E05D7978",
+            "0x892516089327F18D",
+            "0xF3D74D19A9D7B2D1",
+            "0xE8B2E8086FE12A34",
+            "0xF401A907AAF04DCB",
+            "0xFDB1644DB882FD09",
+            "0x2347819E0E7C1D93",
+            "0xD327A2AD345923CA",
+            "0x8E65EF010387A367"
+          ],
+          "fields": [
+            {
+              "name": "Kind",
+              "type": "u8"
+            },
+            {
+              "name": "UseColliderMask",
+              "type": "bool"
+            },
+            {
+              "name": "ColliderMask",
+              "type": "u32"
+            },
+            {
+              "name": "Rotation",
+              "type": "f32"
+            },
+            {
+              "name": "OriginX",
+              "type": "f32"
+            },
+            {
+              "name": "OriginY",
+              "type": "f32"
+            },
+            {
+              "name": "OneWay",
+              "type": "bool"
+            },
+            {
+              "name": "OneWayGrouping",
+              "type": "bool"
+            },
+            {
+              "name": "RotationalOffset",
+              "type": "f32"
+            },
+            {
+              "name": "SurfaceArc",
+              "type": "f32"
+            },
+            {
+              "name": "SideFriction",
+              "type": "bool"
+            },
+            {
+              "name": "SideBounce",
+              "type": "bool"
+            },
+            {
+              "name": "SideArc",
+              "type": "f32"
+            },
+            {
+              "name": "Speed",
+              "type": "f32"
+            },
+            {
+              "name": "ForceScale",
+              "type": "f32"
+            },
+            {
+              "name": "ContactForce",
+              "type": "bool"
+            },
+            {
+              "name": "Friction",
+              "type": "bool"
+            },
+            {
+              "name": "Bounce",
+              "type": "bool"
+            },
+            {
+              "name": "ForceAngle",
+              "type": "f32"
+            },
+            {
+              "name": "GlobalAngle",
+              "type": "bool"
+            },
+            {
+              "name": "ForceMagnitude",
+              "type": "f32"
+            },
+            {
+              "name": "ForceSource",
+              "type": "u8"
+            },
+            {
+              "name": "ForceTarget",
+              "type": "u8"
+            },
+            {
+              "name": "ForceMode",
+              "type": "u8"
+            },
+            {
+              "name": "DistanceScale",
+              "type": "f32"
+            },
+            {
+              "name": "LinearDamping",
+              "type": "f32"
+            },
+            {
+              "name": "AngularDamping",
+              "type": "f32"
+            },
+            {
+              "name": "Density",
+              "type": "f32"
+            },
+            {
+              "name": "SurfaceLevel",
+              "type": "f32"
+            },
+            {
+              "name": "FlowAngle",
+              "type": "f32"
+            },
+            {
+              "name": "FlowMagnitude",
+              "type": "f32"
+            }
+          ]
+        }
+      }
+    },
+    "SceneFileMaterial": {
+      "source": "FomoxaSystemModels/SceneFile.cs",
+      "fingerprint": "sha256:85826fbd5f0944d05de494e019bfa030e815e8f9ba27bb74df5642784917602e",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Friction",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Restitution",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "FrictionCombine",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "RestitutionCombine",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xDF07827C",
+          "fingerprint": "sha256:18e04a1f8bc79a1691e7b8d8ef0950172e917a40debcb61ba9cdf68fc6ff69ba",
+          "fingerprint_u64": "0x18E04A1F8BC79A16",
+          "prefixes": [
+            "sha256:e34f77693e709b73a9ba11c55552c35c0337354a5ff1c9ed1623e289f0a3e695",
+            "sha256:c1beff9fdf1b0c7581d9714c3d37052390c0766edfe31dea3fc0f6b2a839e216",
+            "sha256:f01dc45611e91cfe62899ba1b7a64ed9aecaf2f9c1b20dc887bc1de69097ba12",
+            "sha256:18e04a1f8bc79a1691e7b8d8ef0950172e917a40debcb61ba9cdf68fc6ff69ba"
+          ],
+          "prefixes_u64": [
+            "0xE34F77693E709B73",
+            "0xC1BEFF9FDF1B0C75",
+            "0xF01DC45611E91CFE",
+            "0x18E04A1F8BC79A16"
+          ],
+          "fields": [
+            {
+              "name": "Friction",
+              "type": "f32"
+            },
+            {
+              "name": "Restitution",
+              "type": "f32"
+            },
+            {
+              "name": "FrictionCombine",
+              "type": "u8"
+            },
+            {
+              "name": "RestitutionCombine",
+              "type": "u8"
+            }
+          ]
+        }
+      }
+    },
+    "SceneFileObject": {
+      "source": "FomoxaSystemModels/SceneFile.cs",
+      "fingerprint": "sha256:6647e372820d8682788f043b9868f7d4bfff99a25dcd62d56cd4bab099a24728",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "SceneObjectId",
+          "type": "u64",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Fingerprint",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "BehaviourTypes",
+          "type": "Array<string>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Pose",
+          "type": "SceneFilePose",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Body",
+          "type": "SceneFileBody",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Body2D",
+          "type": "SceneFileBody2D",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ChildBodies",
+          "type": "Array<SceneFileChildBody>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ChildBodies2D",
+          "type": "Array<SceneFileChildBody2D>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "BehaviourBodies",
+          "type": "Array<i32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "BehaviourBodies2D",
+          "type": "Array<i32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ParentSceneObjectId",
+          "type": "u64",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xA8BBC53D",
+          "fingerprint": "sha256:80cb3a05a6fdfc7cc661b3197a3f034a8536701fbc5d3c1a96bf8163c46c62a7",
+          "fingerprint_u64": "0x80CB3A05A6FDFC7C",
+          "prefixes": [
+            "sha256:114c65a161787c67413c8304fb8f8f72167aa75426656f27e4e3a53defb73c15",
+            "sha256:e4a44ba42cacf205ea25390b3c90de000d29fb84e17296063b71435fc94c39c6",
+            "sha256:222d7a923c4159e6515480513046aaf2763ca28fd3dac921d2325f9948e505e9",
+            "sha256:59c69ba0955be7cdc8b6dc66f25786232b64ac879a97e288690d9ec030760b8b",
+            "sha256:a0fdce117ce45df198c019f5c9dfe9f68c4d86c2c06de4ddc51960bfd6d1f323",
+            "sha256:10d7d4308c87090105fa42f45e3da754006859f6b1c94244dfbc75ece3eb1a6b",
+            "sha256:992196104b962373007eba6375a16951754902cf29604d235de2b83b50796349",
+            "sha256:068176572169a47a5124311fcae3cacf126c5c40e616d4eaf49daa81fcc7ccf1",
+            "sha256:3bc2dc0a1569162cabecb38f3b81ad893d4acd609651fc2761829b529e21559f",
+            "sha256:8bd7a5e83890af02b1bf1cc0498b1b5c7a1c37de413a6cbe8f136bfeab8e4457",
+            "sha256:80cb3a05a6fdfc7cc661b3197a3f034a8536701fbc5d3c1a96bf8163c46c62a7"
+          ],
+          "prefixes_u64": [
+            "0x114C65A161787C67",
+            "0xE4A44BA42CACF205",
+            "0x222D7A923C4159E6",
+            "0x59C69BA0955BE7CD",
+            "0xA0FDCE117CE45DF1",
+            "0x10D7D4308C870901",
+            "0x992196104B962373",
+            "0x068176572169A47A",
+            "0x3BC2DC0A1569162C",
+            "0x8BD7A5E83890AF02",
+            "0x80CB3A05A6FDFC7C"
+          ],
+          "fields": [
+            {
+              "name": "SceneObjectId",
+              "type": "u64"
+            },
+            {
+              "name": "Fingerprint",
+              "type": "u32"
+            },
+            {
+              "name": "BehaviourTypes",
+              "type": "Array<string>"
+            },
+            {
+              "name": "Pose",
+              "type": "SceneFilePose"
+            },
+            {
+              "name": "Body",
+              "type": "SceneFileBody"
+            },
+            {
+              "name": "Body2D",
+              "type": "SceneFileBody2D"
+            },
+            {
+              "name": "ChildBodies",
+              "type": "Array<SceneFileChildBody>"
+            },
+            {
+              "name": "ChildBodies2D",
+              "type": "Array<SceneFileChildBody2D>"
+            },
+            {
+              "name": "BehaviourBodies",
+              "type": "Array<i32>"
+            },
+            {
+              "name": "BehaviourBodies2D",
+              "type": "Array<i32>"
+            },
+            {
+              "name": "ParentSceneObjectId",
+              "type": "u64"
+            }
+          ]
+        }
+      }
+    },
+    "SceneFilePose": {
+      "source": "FomoxaSystemModels/SceneFile.cs",
+      "fingerprint": "sha256:e4ffc266767b264576413ffa771b047d9e1746aa51fef70cbb6bdaf13836da6c",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "PositionX",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "PositionY",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "PositionZ",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "RotationX",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "RotationY",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "RotationZ",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "RotationW",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ScaleX",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ScaleY",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ScaleZ",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xA1C331C5",
+          "fingerprint": "sha256:402f32a52f8fc3be9f23697a032122f72f48b9bf8256c2a743e73d5777aa6544",
+          "fingerprint_u64": "0x402F32A52F8FC3BE",
+          "prefixes": [
+            "sha256:93ec6f2b8722348b817bf9980715f08d847681acdb9ee61649b74e91f547ea01",
+            "sha256:bad90437c20c99afbe7746a89ef682c6ad785a7f99efe0c0be2740d768a0b157",
+            "sha256:f42d782306b8349366519e7fb828a3698c1ab2ca537fcbc2466e086176710e41",
+            "sha256:489ee1d38172f89b5f2855bf1367a108ce8ff5438fe10dc21aa2e455d2696a80",
+            "sha256:2ab86457aea42b82dba4a809bbd5d663bc1309621ca7fdcfe67dba5109475a3b",
+            "sha256:0166d3b2dcb68a7270e0a00b6fea10075a408e14bf1849b0b483fe463004d055",
+            "sha256:c80d7c5986eb7f05ef2ebadd87225156e01ee4a637ec222ffea76e973ce03095",
+            "sha256:9ed9d0c81b8a337dc25748549efaba89acd8cbe3b8d96f6bd94fc4c3990a4752",
+            "sha256:32b530eec0f4ac97925c8f31888be45f39d7e4645782fa63683b7f07790a4ad5",
+            "sha256:402f32a52f8fc3be9f23697a032122f72f48b9bf8256c2a743e73d5777aa6544"
+          ],
+          "prefixes_u64": [
+            "0x93EC6F2B8722348B",
+            "0xBAD90437C20C99AF",
+            "0xF42D782306B83493",
+            "0x489EE1D38172F89B",
+            "0x2AB86457AEA42B82",
+            "0x0166D3B2DCB68A72",
+            "0xC80D7C5986EB7F05",
+            "0x9ED9D0C81B8A337D",
+            "0x32B530EEC0F4AC97",
+            "0x402F32A52F8FC3BE"
+          ],
+          "fields": [
+            {
+              "name": "PositionX",
+              "type": "f32"
+            },
+            {
+              "name": "PositionY",
+              "type": "f32"
+            },
+            {
+              "name": "PositionZ",
+              "type": "f32"
+            },
+            {
+              "name": "RotationX",
+              "type": "f32"
+            },
+            {
+              "name": "RotationY",
+              "type": "f32"
+            },
+            {
+              "name": "RotationZ",
+              "type": "f32"
+            },
+            {
+              "name": "RotationW",
+              "type": "f32"
+            },
+            {
+              "name": "ScaleX",
+              "type": "f32"
+            },
+            {
+              "name": "ScaleY",
+              "type": "f32"
+            },
+            {
+              "name": "ScaleZ",
+              "type": "f32"
+            }
+          ]
+        }
+      }
+    },
+    "SceneLoad": {
+      "source": "FomoxaSystemModels/SceneLoad.cs",
+      "fingerprint": "sha256:74cea719b44a707f27e0485a72d0ef4f1c4d283a274899c8168dcae6c93e1455",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Full",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Scenes",
+          "type": "Array<SceneRef>",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x4D3D43BA",
+          "fingerprint": "sha256:758cad5cb719fd5944a0f4d06b7c70911441d4e624072ec13ba216d77ad201b9",
+          "fingerprint_u64": "0x758CAD5CB719FD59",
+          "prefixes": [
+            "sha256:d1bd117560daa150d762948d5e660c1a0a41082768a82a57b9d1f64741dfc7ce",
+            "sha256:758cad5cb719fd5944a0f4d06b7c70911441d4e624072ec13ba216d77ad201b9"
+          ],
+          "prefixes_u64": [
+            "0xD1BD117560DAA150",
+            "0x758CAD5CB719FD59"
+          ],
+          "fields": [
+            {
+              "name": "Full",
+              "type": "bool"
+            },
+            {
+              "name": "Scenes",
+              "type": "Array<SceneRef>"
+            }
+          ]
+        }
+      }
+    },
+    "SceneLoaded": {
+      "source": "FomoxaSystemModels/SceneLoaded.cs",
+      "fingerprint": "sha256:29e34f1964791d66a7431b49fea155609722ba8e1d6f0cebc60777c1c2bedd42",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Scenes",
+          "type": "Array<u32>",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xDD70ED92",
+          "fingerprint": "sha256:d4ba7fc5758aa40087fe6b0295e7db10bed28c47436c5790a3fd222998f23e8a",
+          "fingerprint_u64": "0xD4BA7FC5758AA400",
+          "prefixes": [
+            "sha256:d4ba7fc5758aa40087fe6b0295e7db10bed28c47436c5790a3fd222998f23e8a"
+          ],
+          "prefixes_u64": [
+            "0xD4BA7FC5758AA400"
+          ],
+          "fields": [
+            {
+              "name": "Scenes",
+              "type": "Array<u32>"
+            }
+          ]
+        }
+      }
+    },
+    "SceneRef": {
+      "source": "FomoxaSystemModels/SceneLoad.cs",
+      "fingerprint": "sha256:04c914198ae4b38157f281e49a54733c473cdb55704e44aae99b7d08e4d59e29",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Scene",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "SceneId",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Physics",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x48F3DA33",
+          "fingerprint": "sha256:1e64f55467f3fcf1b04c9f49864be204a5f689ccde4b45cf77f206e2faba6d2e",
+          "fingerprint_u64": "0x1E64F55467F3FCF1",
+          "prefixes": [
+            "sha256:cc32942bf1044c13c69a310bace21aae99848c785e6c6024da5ba2e561c5347c",
+            "sha256:c9d1b2a36ca6bc65c4cb0dda5b2365560ae70ae8f897eb7949ebf59d0b225c4c",
+            "sha256:1e64f55467f3fcf1b04c9f49864be204a5f689ccde4b45cf77f206e2faba6d2e"
+          ],
+          "prefixes_u64": [
+            "0xCC32942BF1044C13",
+            "0xC9D1B2A36CA6BC65",
+            "0x1E64F55467F3FCF1"
+          ],
+          "fields": [
+            {
+              "name": "Scene",
+              "type": "u32"
+            },
+            {
+              "name": "SceneId",
+              "type": "u32"
+            },
+            {
+              "name": "Physics",
+              "type": "u8"
+            }
+          ]
+        }
+      }
+    },
+    "SceneUnload": {
+      "source": "FomoxaSystemModels/SceneUnload.cs",
+      "fingerprint": "sha256:13a970dc64104084b873e3c9dcee5d2dca57eb9fed89c1b5e06adafa5a7bb33f",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Scenes",
+          "type": "Array<u32>",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x5D92EA46",
+          "fingerprint": "sha256:4e7375e4e9dc5e6887ad0d0601a1be72e7692932474e4ee4b264147bc980beb7",
+          "fingerprint_u64": "0x4E7375E4E9DC5E68",
+          "prefixes": [
+            "sha256:4e7375e4e9dc5e6887ad0d0601a1be72e7692932474e4ee4b264147bc980beb7"
+          ],
+          "prefixes_u64": [
+            "0x4E7375E4E9DC5E68"
+          ],
+          "fields": [
+            {
+              "name": "Scenes",
+              "type": "Array<u32>"
+            }
+          ]
+        }
+      }
+    },
+    "SendRPCBehaviourServerInput": {
+      "source": "Assets/_Benchmark/Network/Generated/RpcModels/SendRPCBehaviourServerInput.cs",
+      "fingerprint": "sha256:e116b9fc98fbaf4f7fa7fca86dd0f1e5f7c96d809c45a44c0802bd33d676d06b",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Direction",
+          "type": "Vector3",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ClientTime",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xF03DD199",
+          "fingerprint": "sha256:0dd4ee1b0f0f00efe7c8f5f161abbd92afb55fc8c933c26bb6ffcce288a66bf8",
+          "fingerprint_u64": "0x0DD4EE1B0F0F00EF",
+          "prefixes": [
+            "sha256:bc51bb95dbed508b2ade1c1d6e8478b0ef52db7a8ace7ae906c13458363723a4",
+            "sha256:0dd4ee1b0f0f00efe7c8f5f161abbd92afb55fc8c933c26bb6ffcce288a66bf8"
+          ],
+          "prefixes_u64": [
+            "0xBC51BB95DBED508B",
+            "0x0DD4EE1B0F0F00EF"
+          ],
+          "fields": [
+            {
+              "name": "Direction",
+              "type": "Vector3"
+            },
+            {
+              "name": "ClientTime",
+              "type": "f32"
+            }
+          ]
+        }
+      }
+    },
+    "SendRPCBehaviourSomeData": {
+      "source": "Assets/_Benchmark/Network/Generated/RpcModels/SendRPCBehaviourSomeData.cs",
+      "fingerprint": "sha256:0cd9e8136d9c97fb3bc87c77e04c962c575b8b8d168d8b5f68f4e12344564896",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Data",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x26D5F142",
+          "fingerprint": "sha256:cefdf9369e97cae0dc56f09ac17314981a451102171eabd795d67843e054f517",
+          "fingerprint_u64": "0xCEFDF9369E97CAE0",
+          "prefixes": [
+            "sha256:cefdf9369e97cae0dc56f09ac17314981a451102171eabd795d67843e054f517"
+          ],
+          "prefixes_u64": [
+            "0xCEFDF9369E97CAE0"
+          ],
+          "fields": [
+            {
+              "name": "Data",
+              "type": "f32"
+            }
+          ]
+        }
+      }
+    },
+    "SendRPCBehaviourState": {
+      "source": "Assets/_Benchmark/Network/Generated/StateModels/SendRPCBehaviourState.cs",
+      "fingerprint": "sha256:77cae29d744f2d685bdcb0a9bb3774808cebf22d84be693312751fb996b6412e",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "SyncA",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "SyncB",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "SyncC",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "SyncD",
+          "type": "Vector3",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x8C9CAB73",
+          "fingerprint": "sha256:fd405a1996aacd909988a9a81dff1e1e17841e07b6dac06516f38b4e7d863347",
+          "fingerprint_u64": "0xFD405A1996AACD90",
+          "prefixes": [
+            "sha256:44171203485cbbf5509541659fd329c8360749455324cde2474c44de4794eb6a",
+            "sha256:4eafed5f3569052f62a63fcfd3300a5721c91b8a17c86efd6c97663166b74d99",
+            "sha256:007016d034d35d75c7b772a086314eea53b887a5884aa926a3d1f79b5c6155d3",
+            "sha256:fd405a1996aacd909988a9a81dff1e1e17841e07b6dac06516f38b4e7d863347"
+          ],
+          "prefixes_u64": [
+            "0x44171203485CBBF5",
+            "0x4EAFED5F3569052F",
+            "0x007016D034D35D75",
+            "0xFD405A1996AACD90"
+          ],
+          "fields": [
+            {
+              "name": "SyncA",
+              "type": "f32"
+            },
+            {
+              "name": "SyncB",
+              "type": "f32"
+            },
+            {
+              "name": "SyncC",
+              "type": "f32"
+            },
+            {
+              "name": "SyncD",
+              "type": "Vector3"
+            }
+          ]
+        }
+      }
+    },
+    "SessionClose": {
+      "source": "FomoxaSystemModels/SessionClose.cs",
+      "fingerprint": "sha256:591c1f7adf9441fae746e71e17225d871ac5492a5d34d11aa37a009f4f8a833a",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Reason",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xF8E55D94",
+          "fingerprint": "sha256:7f93f00ac7a7a60ac302363432c20eb6cb122cb188282d58dd8774864227c097",
+          "fingerprint_u64": "0x7F93F00AC7A7A60A",
+          "prefixes": [
+            "sha256:7f93f00ac7a7a60ac302363432c20eb6cb122cb188282d58dd8774864227c097"
+          ],
+          "prefixes_u64": [
+            "0x7F93F00AC7A7A60A"
+          ],
+          "fields": [
+            {
+              "name": "Reason",
+              "type": "u8"
+            }
+          ]
+        }
+      }
+    },
+    "StateDelta": {
+      "source": "FomoxaSystemModels/StateDelta.cs",
+      "fingerprint": "sha256:6892021e7eb6f979f61f9019bdf187b9deafcd21947b568e90d33114d0e23f98",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Data",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xEE8A1FC0",
+          "fingerprint": "sha256:c709753ce0caedb5e7670451807766fa1dac85f57da87f3a52dfad1227ae165c",
+          "fingerprint_u64": "0xC709753CE0CAEDB5",
+          "prefixes": [
+            "sha256:c709753ce0caedb5e7670451807766fa1dac85f57da87f3a52dfad1227ae165c"
+          ],
+          "prefixes_u64": [
+            "0xC709753CE0CAEDB5"
+          ],
+          "fields": [
+            {
+              "name": "Data",
+              "type": "bytes"
+            }
+          ]
+        }
+      }
+    },
+    "StateResync": {
+      "source": "FomoxaSystemModels/StateResync.cs",
+      "fingerprint": "sha256:6f90727c06a0f601d6cfd9b2c045817644f596ceab83393b390bacf625b7c36f",
+      "codecs": [
+        "net"
+      ],
+      "fields": [],
+      "messages": {
+        "net": {
+          "id": "0x1B21B0D1",
+          "fingerprint": "sha256:036db9745ffc78fa23426f2ef3ef2280dc5cd08dbbbf8d29833d2aa7aa72f3dd",
+          "fingerprint_u64": "0x036DB9745FFC78FA",
+          "prefixes": [],
+          "prefixes_u64": [],
+          "fields": []
+        }
+      }
+    },
+    "StringValue": {
+      "source": "FomoxaSystemModels/CollectionValues.cs",
+      "fingerprint": "sha256:88735259155a373ea1f400462ea7166bf72141e8ab6caa5cb6ce0f83c94afc51",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Value",
+          "type": "string",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x09555AAB",
+          "fingerprint": "sha256:b2f90c6b022a24b4a437eae2ab2747cab992abf7716fa17d76af57a6ddc8f656",
+          "fingerprint_u64": "0xB2F90C6B022A24B4",
+          "prefixes": [
+            "sha256:b2f90c6b022a24b4a437eae2ab2747cab992abf7716fa17d76af57a6ddc8f656"
+          ],
+          "prefixes_u64": [
+            "0xB2F90C6B022A24B4"
+          ],
+          "fields": [
+            {
+              "name": "Value",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    "TickPing": {
+      "source": "FomoxaSystemModels/TickPing.cs",
+      "fingerprint": "sha256:1dcfabfb297f7335ad61ce4dddc1475f9e3fa1bd16eaa29b5ac08df94363f8cd",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "ClientTime",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Rtt",
+          "type": "u16",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xC19D0BA9",
+          "fingerprint": "sha256:1d6e28cf0d4b9ab361b7f95524b592406c50d5e9707de7a756d9ddfc70c9d02d",
+          "fingerprint_u64": "0x1D6E28CF0D4B9AB3",
+          "prefixes": [
+            "sha256:bcfa438cb4947c10d0544ad4360bd537bcb3ce3e386783f3a262f3f48482991b",
+            "sha256:1d6e28cf0d4b9ab361b7f95524b592406c50d5e9707de7a756d9ddfc70c9d02d"
+          ],
+          "prefixes_u64": [
+            "0xBCFA438CB4947C10",
+            "0x1D6E28CF0D4B9AB3"
+          ],
+          "fields": [
+            {
+              "name": "ClientTime",
+              "type": "u32"
+            },
+            {
+              "name": "Rtt",
+              "type": "u16"
+            }
+          ]
+        }
+      }
+    },
+    "TickPong": {
+      "source": "FomoxaSystemModels/TickPong.cs",
+      "fingerprint": "sha256:b6689e9a0cfbe40b148b9a146869ca5f6d41e470c70c5eded66ee51d0d2fc6a6",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "ClientTime",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "ServerTick",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "InputLead",
+          "type": "i16",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xC9F14452",
+          "fingerprint": "sha256:89fef9f4fb791b95a7bd49fea7f4561222387be3f66218ad068f92f6efcf9981",
+          "fingerprint_u64": "0x89FEF9F4FB791B95",
+          "prefixes": [
+            "sha256:09fa50dd1d3595e266035102d387283f5d14980bdd4346d84a31c06bfce70e71",
+            "sha256:2e14998f2a5f5ace02e4ddb03bbee5602e023941e9195a8004c524620d065b5a",
+            "sha256:89fef9f4fb791b95a7bd49fea7f4561222387be3f66218ad068f92f6efcf9981"
+          ],
+          "prefixes_u64": [
+            "0x09FA50DD1D3595E2",
+            "0x2E14998F2A5F5ACE",
+            "0x89FEF9F4FB791B95"
+          ],
+          "fields": [
+            {
+              "name": "ClientTime",
+              "type": "u32"
+            },
+            {
+              "name": "ServerTick",
+              "type": "u32"
+            },
+            {
+              "name": "InputLead",
+              "type": "i16"
+            }
+          ]
+        }
+      }
+    },
+    "TransferTicket": {
+      "source": "FomoxaSystemModels/TransferTicket.cs",
+      "fingerprint": "sha256:8a0e8e781be67120e09b0c56da35ab5183150a73843e572e6f33ba8b60e71fb3",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Data",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Target",
+          "type": "string",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Expires",
+          "type": "i64",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Nonce",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Mac",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x65AE29FF",
+          "fingerprint": "sha256:bb195202f6e6b69b11a124639486150c9e5f744bade77b8f67fb7c93570d4b13",
+          "fingerprint_u64": "0xBB195202F6E6B69B",
+          "prefixes": [
+            "sha256:f574a61b363ed11451b07381135b3f0af4d22bdab8d3f1cf7e450d85f4c9b64b",
+            "sha256:059131bdf7b985395911029b4c2220870d10eeddbb5ce6dcb52a2c012fafea60",
+            "sha256:d541d60bab844216b62afcc9722e959ea3419f0ec33a8dd15bd641bbc3b71750",
+            "sha256:47496f08d7744a38e14f29f73f466ab9e3e5b7f2fdd03f78add20d6c21a91b7f",
+            "sha256:bb195202f6e6b69b11a124639486150c9e5f744bade77b8f67fb7c93570d4b13"
+          ],
+          "prefixes_u64": [
+            "0xF574A61B363ED114",
+            "0x059131BDF7B98539",
+            "0xD541D60BAB844216",
+            "0x47496F08D7744A38",
+            "0xBB195202F6E6B69B"
+          ],
+          "fields": [
+            {
+              "name": "Data",
+              "type": "bytes"
+            },
+            {
+              "name": "Target",
+              "type": "string"
+            },
+            {
+              "name": "Expires",
+              "type": "i64"
+            },
+            {
+              "name": "Nonce",
+              "type": "bytes"
+            },
+            {
+              "name": "Mac",
+              "type": "bytes"
+            }
+          ]
+        }
+      }
+    },
+    "TransformAuthority": {
+      "source": "FomoxaSystemModels/TransformAuthority.cs",
+      "fingerprint": "sha256:bcac574edec26be71d5eb230bd8d50fc7fd6d356df8d1b480123d3ad1c022768",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Generation",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Enabled",
+          "type": "bool",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x0DC92822",
+          "fingerprint": "sha256:2e6aca390d4c220fd221f2730a9b70f6ef2ebabceda06cfb19cc87cc95227d9e",
+          "fingerprint_u64": "0x2E6ACA390D4C220F",
+          "prefixes": [
+            "sha256:200899f1fe0f262d01a49ae4eec7aa48b2fd420b081349a57418f872ad0eb351",
+            "sha256:2e6aca390d4c220fd221f2730a9b70f6ef2ebabceda06cfb19cc87cc95227d9e"
+          ],
+          "prefixes_u64": [
+            "0x200899F1FE0F262D",
+            "0x2E6ACA390D4C220F"
+          ],
+          "fields": [
+            {
+              "name": "Generation",
+              "type": "u8"
+            },
+            {
+              "name": "Enabled",
+              "type": "bool"
+            }
+          ]
+        }
+      }
+    },
+    "TransformFrame": {
+      "source": "FomoxaSystemModels/TransformFrame.cs",
+      "fingerprint": "sha256:20bd0e668cf4b111a4c1a6d5d150f8275a01f08496bb326b63339cbc6199009e",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Tick",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Items",
+          "type": "bytes",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x5FB0B873",
+          "fingerprint": "sha256:690ba202ea6d1d31962c80c385c90b15f253d6bf94121a806304145dcc1acc52",
+          "fingerprint_u64": "0x690BA202EA6D1D31",
+          "prefixes": [
+            "sha256:6a87d5501cae4ae8f7269eee3ef6321fe38f008524f4ebdc4301d13b9af59e96",
+            "sha256:690ba202ea6d1d31962c80c385c90b15f253d6bf94121a806304145dcc1acc52"
+          ],
+          "prefixes_u64": [
+            "0x6A87D5501CAE4AE8",
+            "0x690BA202EA6D1D31"
+          ],
+          "fields": [
+            {
+              "name": "Tick",
+              "type": "u32"
+            },
+            {
+              "name": "Items",
+              "type": "bytes"
+            }
+          ]
+        }
+      }
+    },
+    "TransformSettle": {
+      "source": "FomoxaSystemModels/TransformSettle.cs",
+      "fingerprint": "sha256:2ba7c587c19552a843bb3c076c7ea58d0f8c38479be0ccee067eb7d7485a9c40",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Tick",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Mask",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Values",
+          "type": "Array<f32>",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "Generation",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x62ADC0F1",
+          "fingerprint": "sha256:671368cb7bbe68d822b56311a3ed8cc74db12fcf9406f2798f6ad42f092f28f5",
+          "fingerprint_u64": "0x671368CB7BBE68D8",
+          "prefixes": [
+            "sha256:bfec5145e1a8978b47efbcdded9c41557b856138adce5bab19b09af140c1f47e",
+            "sha256:f58e0f1b0a192e6fe24b6f7b06eacad7072649baa7946b21ca42789785f93794",
+            "sha256:79fdc1d3329c245c8ca856c94978b935cb9e0cbfea8a164b205c13a02fd5bcc5",
+            "sha256:671368cb7bbe68d822b56311a3ed8cc74db12fcf9406f2798f6ad42f092f28f5"
+          ],
+          "prefixes_u64": [
+            "0xBFEC5145E1A8978B",
+            "0xF58E0F1B0A192E6F",
+            "0x79FDC1D3329C245C",
+            "0x671368CB7BBE68D8"
+          ],
+          "fields": [
+            {
+              "name": "Tick",
+              "type": "u32"
+            },
+            {
+              "name": "Mask",
+              "type": "u8"
+            },
+            {
+              "name": "Values",
+              "type": "Array<f32>"
+            },
+            {
+              "name": "Generation",
+              "type": "u8"
+            }
+          ]
+        }
+      }
+    },
+    "U16Value": {
+      "source": "FomoxaSystemModels/CollectionValues.cs",
+      "fingerprint": "sha256:9eac576e9d2a40f32994356ad25d0fc2da3dae891e573d0e6c478671e2b48c19",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Value",
+          "type": "u16",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x9DE3D44C",
+          "fingerprint": "sha256:249692c4d9afd5c73f1c60f4def5895961718b6bd95bfb285b4c8aa218b6758f",
+          "fingerprint_u64": "0x249692C4D9AFD5C7",
+          "prefixes": [
+            "sha256:249692c4d9afd5c73f1c60f4def5895961718b6bd95bfb285b4c8aa218b6758f"
+          ],
+          "prefixes_u64": [
+            "0x249692C4D9AFD5C7"
+          ],
+          "fields": [
+            {
+              "name": "Value",
+              "type": "u16"
+            }
+          ]
+        }
+      }
+    },
+    "U32Value": {
+      "source": "FomoxaSystemModels/CollectionValues.cs",
+      "fingerprint": "sha256:6d131165bf08ef93dc14f0e6c4e2e34a40f85b7e59275c63e498828908060baa",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Value",
+          "type": "u32",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0x16192ACF",
+          "fingerprint": "sha256:d9d0cc7362650f7dd609e8c8f9e598ee8156028c7e6e67e00da7b63b23792a68",
+          "fingerprint_u64": "0xD9D0CC7362650F7D",
+          "prefixes": [
+            "sha256:d9d0cc7362650f7dd609e8c8f9e598ee8156028c7e6e67e00da7b63b23792a68"
+          ],
+          "prefixes_u64": [
+            "0xD9D0CC7362650F7D"
+          ],
+          "fields": [
+            {
+              "name": "Value",
+              "type": "u32"
+            }
+          ]
+        }
+      }
+    },
+    "U64Value": {
+      "source": "FomoxaSystemModels/CollectionValues.cs",
+      "fingerprint": "sha256:6ee24b0fd1304410bd40e7cc8dfa1813270dd2f32dce00ebce345374aafea44f",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Value",
+          "type": "u64",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xA1F62327",
+          "fingerprint": "sha256:2c50b8b30317189e63b92f643e2bcfe586f36c8236c0b2e1a2633942bbed83dd",
+          "fingerprint_u64": "0x2C50B8B30317189E",
+          "prefixes": [
+            "sha256:2c50b8b30317189e63b92f643e2bcfe586f36c8236c0b2e1a2633942bbed83dd"
+          ],
+          "prefixes_u64": [
+            "0x2C50B8B30317189E"
+          ],
+          "fields": [
+            {
+              "name": "Value",
+              "type": "u64"
+            }
+          ]
+        }
+      }
+    },
+    "U8Value": {
+      "source": "FomoxaSystemModels/CollectionValues.cs",
+      "fingerprint": "sha256:ed31046a8c6eabe5c9b5746e2ccecbd07c4fe5b1a6c1a0fc57d24da84348749e",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "Value",
+          "type": "u8",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "id": "0xE67A67AE",
+          "fingerprint": "sha256:414ba260fe687b338166412dfef3f2fd86c1529ab85f0e6e850e73368cd7f65b",
+          "fingerprint_u64": "0x414BA260FE687B33",
+          "prefixes": [
+            "sha256:414ba260fe687b338166412dfef3f2fd86c1529ab85f0e6e850e73368cd7f65b"
+          ],
+          "prefixes_u64": [
+            "0x414BA260FE687B33"
+          ],
+          "fields": [
+            {
+              "name": "Value",
+              "type": "u8"
+            }
+          ]
+        }
+      }
+    },
+    "Vector3": {
+      "source": "com.fomoxa.networking (Unity type, for fomoxa-inspect only)",
+      "fingerprint": "sha256:825ff44167adddb0ddeea780444bf6344ab1ab083ad47dc3fc5f246b168074e3",
+      "codecs": [
+        "net"
+      ],
+      "fields": [
+        {
+          "name": "x",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "y",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        },
+        {
+          "name": "z",
+          "type": "f32",
+          "codecs": [
+            "net"
+          ]
+        }
+      ],
+      "messages": {
+        "net": {
+          "fingerprint": "sha256:c201b1a9e16b7180e1f191a3a97ea96c7e4631dcaa78780376989aae475e435b",
+          "prefixes": [],
+          "fields": [
+            {
+              "name": "x",
+              "type": "f32"
+            },
+            {
+              "name": "y",
+              "type": "f32"
+            },
+            {
+              "name": "z",
+              "type": "f32"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

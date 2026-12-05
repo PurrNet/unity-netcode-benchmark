@@ -29,7 +29,7 @@ from pathlib import Path
 DEFAULT_URL = "https://purrnet.dev/api/internal/benchmarks"
 REPO_URL = "https://github.com/PurrNet/unity-netcode-benchmark"
 ROOT = Path(__file__).resolve().parents[2]
-NAMES = {"PurrNet": "purrnet", "FishNet": "fishnet", "Mirror": "mirror", "NGO": "ngo", "Fusion": "fusion", "Unity": "unity"}
+NAMES = {"PurrNet": "purrnet", "FishNet": "fishnet", "Mirror": "mirror", "NGO": "ngo", "Fusion": "fusion", "Fomoxa": "fomoxa", "Unity": "unity"}
 RETRY_DELAYS = (5, 20, 60)
 
 

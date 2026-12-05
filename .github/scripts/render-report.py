@@ -52,6 +52,7 @@ TEMPLATE = r"""<meta charset="utf-8">
     --s-mirror: #1baf7a;
     --s-ngo: #eda100;
     --s-fusion: #e87ba4;
+    --s-fomoxa: #7c5cd6;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -77,6 +78,7 @@ TEMPLATE = r"""<meta charset="utf-8">
       --s-mirror: #199e70;
       --s-ngo: #c98500;
       --s-fusion: #d55181;
+      --s-fomoxa: #8f72e8;
     }
   }
   :root[data-theme="dark"] {
@@ -102,6 +104,7 @@ TEMPLATE = r"""<meta charset="utf-8">
     --s-mirror: #199e70;
     --s-ngo: #c98500;
     --s-fusion: #d55181;
+    --s-fomoxa: #8f72e8;
   }
 
   * { box-sizing: border-box; }
@@ -247,8 +250,8 @@ TEMPLATE = r"""<meta charset="utf-8">
 <script>
 const DATA = __DATA__;
 
-const ORDER = ["purrnet", "fishnet", "mirror", "ngo", "fusion"];
-const NAMES = { purrnet: "PurrNet", fishnet: "FishNet", mirror: "Mirror", ngo: "NGO", fusion: "Fusion" };
+const ORDER = ["purrnet", "fishnet", "mirror", "ngo", "fusion", "fomoxa"];
+const NAMES = { purrnet: "PurrNet", fishnet: "FishNet", mirror: "Mirror", ngo: "NGO", fusion: "Fusion", fomoxa: "Fomoxa" };
 const TESTS = ["Idle", "MoveY", "MoveWander", "Visibility", "VisibilityChurn", "SyncVars", "SendRPC", "ClientInput", "Static", "SpawnChurn"];
 // A netcode may sit these out (Fusion has no per-client visibility in this setup); they are never scored.
 const OPTIONAL_TESTS = ["Visibility", "VisibilityChurn"];

@@ -1,0 +1,97 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &6902534888765376181
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6902534888765376183}
+  - component: {fileID: 8727856227794690339}
+  - component: {fileID: 5584059795798905429}
+  m_Layer: 0
+  m_Name: NetworkManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6902534888765376183
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6902534888765376181}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8727856227794690339
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6902534888765376181}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 029f0eba211daf943ab594973cda91ec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fomoxa.Unity::Fomoxa.Unity.UdpNetworkTransport
+--- !u!114 &5584059795798905429
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6902534888765376181}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ad2912f0d0abba4fbfdcfd51ab4802f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fomoxa.Unity::Fomoxa.Unity.NetworkManager
+  transport: {fileID: 8727856227794690339}
+  tickRate: 20
+  timingMode: 0
+  maxTicksPerFrame: 3
+  messageCapacity: 1024
+  byteCapacity: 1048576
+  reliableWindow: 1024
+  closeTimeoutSeconds: 1
+  authenticationTimeoutSeconds: 30
+  authenticator: {fileID: 0}
+  logSendDropped: 1
+  logReceiveDropped: 1
+  collectStatistics: 0
+  stateMarkWarningSeconds: 2
+  maxReconnectRetries: -1
+  reconnectIntervalSeconds: 0.5
+  handshakeTimeoutSeconds: 5
+  heartbeatIntervalSeconds: 5
+  heartbeatTimeoutSeconds: 15
+  collectPrefabs: 1
+  collectedPrefabs: {fileID: 11400000, guid: 69201936de2c88e4a990e1b09626d9d4, type: 2}
+  collectedScenes: {fileID: 11400000, guid: 7020ead87e19c6e4c8072d2679ebc621, type: 2}
+  prefabs:
+  - {fileID: 7710270081501229098, guid: 296e7798207e69a40a871087348da0c3, type: 3}
+  - {fileID: 9022783177871875952, guid: a7278693f35741148b381178a112e24d, type: 3}
+  - {fileID: 3805720739892284756, guid: 9925ea7d66c38ac48a88a572a9236cbe, type: 3}
+  - {fileID: 3704944618286255428, guid: a4f436fa88b861b4fa09a90b1036bba2, type: 3}
+  observerRule: {fileID: 0}
+  observerInterval: 15
+  clockPingIntervalSeconds: 1
+  inputBuffer: 2
+  maxTickSpeedAdjust: 0.1
+  clockResetTicks: 10
+  inputRedundancy: 3
+  maxInputLead: 30
+  predictionHistory: 64
+  reconcileInterval: 1
+  physics: {fileID: 0}

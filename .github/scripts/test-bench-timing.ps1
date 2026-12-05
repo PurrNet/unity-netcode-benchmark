@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('purrnet', 'mirror', 'fishnet', 'ngo')][string]$Netcode,
+    [Parameter(Mandatory)][ValidateSet('purrnet', 'mirror', 'fishnet', 'ngo', 'fomoxa')][string]$Netcode,
     [int[]]$TickRates = @(20, 60),
     [int]$Port = 28770
 )

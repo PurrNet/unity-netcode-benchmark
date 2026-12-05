@@ -26,7 +26,7 @@ jq -s '.' "${FILES[@]}" > "$OUT_DIR/scaling.json"
 
 # Coverage: one row per session, one column per netcode, cell = clients connected at start.
 jq -r '
-  (["purrnet", "fishnet", "mirror", "ngo", "fusion"]) as $order
+  (["purrnet", "fishnet", "mirror", "ngo", "fusion", "fomoxa"]) as $order
   | (map(.netcode) | unique) as $present
   | [ $order[] | select(. as $n | $present | index($n)) ] as $netcodes
   | (group_by([.size, .tick]) | map({size: .[0].size, tick: .[0].tick, objects: ([.[].meta.benchObjects | values] | first)})
