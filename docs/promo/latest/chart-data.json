@@ -1,19 +1,19 @@
 {
   "metadata": {
-    "date": "2026-11-10",
-    "run_url": "https://github.com/PurrNet/unity-netcode-benchmark/actions/runs/42799932985",
-    "run_id": "42799932985",
-    "versions": "PurrNet 1.26.0-beta.13 · FishNet 4.7.3 · Mirror 96.0.1 · NGO 2.13.2 · Fusion 2.1.2 Stable 2279",
+    "date": "2026-12-09",
+    "run_url": "https://github.com/PurrNet/unity-netcode-benchmark/actions/runs/48338673912",
+    "run_id": "48338673912",
+    "versions": "PurrNet 1.26.1 · FishNet 4.7.3 · Mirror 96.0.1 · NGO 2.13.2 · Fusion 2.1.2 Stable 2279",
     "netcode_versions": {
-      "purrnet": "1.26.0-beta.13",
+      "purrnet": "1.26.1",
       "fishnet": "4.7.3",
       "mirror": "96.0.1",
       "ngo": "2.13.2",
       "fusion": "2.1.2 Stable 2279"
     },
     "unity_version": "6000.5.4f1",
-    "source_revision": "b12ecc98d3ded8b371438fdd6dd1d58941f6cb5d",
-    "source_sha256": "36ba6316c4b4843e9437980b1618a2e24855c18e805c52ea0a5d5adcfa102ef9",
+    "source_revision": "44276e544bc6bd6b4012cf6182a80b28df2251d5",
+    "source_sha256": "ac4af31f5b0b1c77239782d40e3daee86d9e64b82c106939db2606ad901193ca",
     "source_data": "source-data.json",
     "source_summary": "source-summary.md",
     "size": [
@@ -27,13 +27,13 @@
       "slug": "01-state-bandwidth",
       "number": 1,
       "chart_title": "State replication bandwidth",
-      "takeaway": "PurrNet’s downstream bandwidth was 41% lower than FishNet across the state replication workloads.",
+      "takeaway": "PurrNet’s downstream bandwidth was 40% lower than FishNet across the state replication workloads.",
       "kicker": "NetworkTransform + SyncVars, 100 connections, 20 Hz",
       "chart_subtitle": "Server downstream, MiB/s, lower is better",
       "rows": [
         {
           "netcode": "purrnet",
-          "value": 1.4947051004334828,
+          "value": 1.514628596943264,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -43,7 +43,7 @@
         },
         {
           "netcode": "fishnet",
-          "value": 2.526217451479287,
+          "value": 2.5226367508873504,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -53,7 +53,7 @@
         },
         {
           "netcode": "mirror",
-          "value": 4.117620559423572,
+          "value": 4.121873047961275,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -63,7 +63,7 @@
         },
         {
           "netcode": "ngo",
-          "value": 4.882412264515464,
+          "value": 4.908645029945434,
           "overloaded": 3,
           "tests": [
             "MoveY",
@@ -73,7 +73,7 @@
         },
         {
           "netcode": "fusion",
-          "value": 3.4996438721646044,
+          "value": 3.4613420570034683,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -90,23 +90,23 @@
       "figure_method": "Mean of three transform and synced-variable workloads. 100 objects, 10 s windows.",
       "method": "Arithmetic mean of server txBytesPerSec. Tests: MoveY, MoveWander, SyncVars. Sessions: 100 connections, 20 Hz. 10 s windows. No idle subtraction. Binary byte units (1 KiB = 1,024 bytes).",
       "caveat": "One published run. Overloaded rows describe saturated servers and are not used for comparative claims.",
-      "footer": "AMD Ryzen 5 3600, Unity 6000.5.4f1, release build, 60 fps cap",
+      "footer": "AMD EPYC 9R14, Unity 6000.5.4f1, release build, 60 fps cap",
       "allocation_estimated": null,
-      "reduction_percent": 40.832286644278284,
-      "reduction_percent_rounded": 41,
-      "alt": "State replication bandwidth. PurrNet’s downstream bandwidth was 41% lower than FishNet across the state replication workloads. NetworkTransform + SyncVars, 100 connections, 20 Hz."
+      "reduction_percent": 39.958513788777324,
+      "reduction_percent_rounded": 40,
+      "alt": "State replication bandwidth. PurrNet’s downstream bandwidth was 40% lower than FishNet across the state replication workloads. NetworkTransform + SyncVars, 100 connections, 20 Hz."
     },
     {
       "slug": "02-messaging-cpu",
       "number": 2,
       "chart_title": "Messaging server CPU",
-      "takeaway": "PurrNet’s server CPU usage was 44% lower than Mirror and 11% lower than FishNet in the messaging workloads.",
+      "takeaway": "PurrNet’s server CPU usage was 34% lower than Mirror and 6% lower than FishNet in the messaging workloads.",
       "kicker": "RPCs: server broadcasts + client inputs, 100 connections, 20 Hz",
       "chart_subtitle": "Whole-process CPU, % of one core, lower is better",
       "rows": [
         {
           "netcode": "purrnet",
-          "value": 6.633495583515755,
+          "value": 7.387375585857759,
           "overloaded": 0,
           "tests": [
             "SendRPC",
@@ -115,7 +115,7 @@
         },
         {
           "netcode": "fishnet",
-          "value": 7.476948555894147,
+          "value": 7.835937379954778,
           "overloaded": 0,
           "tests": [
             "SendRPC",
@@ -124,7 +124,7 @@
         },
         {
           "netcode": "mirror",
-          "value": 11.883046956187828,
+          "value": 11.178344195900452,
           "overloaded": 0,
           "tests": [
             "SendRPC",
@@ -133,7 +133,7 @@
         },
         {
           "netcode": "ngo",
-          "value": 38.490612168767804,
+          "value": 37.9486304322782,
           "overloaded": 1,
           "tests": [
             "SendRPC",
@@ -142,7 +142,7 @@
         },
         {
           "netcode": "fusion",
-          "value": 12.957383075566357,
+          "value": 14.249619803413122,
           "overloaded": 0,
           "tests": [
             "SendRPC",
@@ -158,11 +158,11 @@
       "figure_method": "Mean of two RPC workloads: broadcasts on 100 objects + client inputs. 10 s windows. No idle subtraction.",
       "method": "Arithmetic mean of server cpuPercent. Tests: SendRPC, ClientInput. Sessions: 100 connections, 20 Hz. 10 s windows. No idle subtraction. Binary byte units (1 KiB = 1,024 bytes).",
       "caveat": "One published run. Overloaded rows describe saturated servers and are not used for comparative claims.",
-      "footer": "AMD Ryzen 5 3600, Unity 6000.5.4f1, release build, 60 fps cap",
+      "footer": "AMD EPYC 9R14, Unity 6000.5.4f1, release build, 60 fps cap",
       "allocation_estimated": null,
-      "reduction_percent": 44.17681249621326,
-      "reduction_percent_rounded": 44,
-      "alt": "Messaging server CPU. PurrNet’s server CPU usage was 44% lower than Mirror and 11% lower than FishNet in the messaging workloads. RPCs: server broadcasts + client inputs, 100 connections, 20 Hz."
+      "reduction_percent": 33.91350761441926,
+      "reduction_percent_rounded": 34,
+      "alt": "Messaging server CPU. PurrNet’s server CPU usage was 34% lower than Mirror and 6% lower than FishNet in the messaging workloads. RPCs: server broadcasts + client inputs, 100 connections, 20 Hz."
     },
     {
       "slug": "03-general-gc",
@@ -174,7 +174,7 @@
       "rows": [
         {
           "netcode": "purrnet",
-          "value": 67.51018527678325,
+          "value": 62.908624362148124,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -187,7 +187,7 @@
         },
         {
           "netcode": "fishnet",
-          "value": 914.0117476615274,
+          "value": 873.0340611144612,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -200,7 +200,7 @@
         },
         {
           "netcode": "mirror",
-          "value": 3514.6360919515705,
+          "value": 3551.409679658853,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -213,7 +213,7 @@
         },
         {
           "netcode": "ngo",
-          "value": 193.0742658216154,
+          "value": 192.1150760976445,
           "overloaded": 4,
           "tests": [
             "MoveY",
@@ -226,7 +226,7 @@
         },
         {
           "netcode": "fusion",
-          "value": 909.3153544525461,
+          "value": 1272.5599465543344,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -246,9 +246,9 @@
       "figure_method": "Mean allocation rate across six active workloads, 10 s windows. Idle connections and static objects excluded.",
       "method": "Arithmetic mean of server gcAllocBytesPerSec. Tests: MoveY, MoveWander, SyncVars, SendRPC, ClientInput, SpawnChurn. Sessions: 100 connections, 20 Hz. 10 s windows. No idle subtraction. Binary byte units (1 KiB = 1,024 bytes).",
       "caveat": "One published run. Overloaded rows describe saturated servers and are not used for comparative claims. Allocation is estimated from frame-to-frame managed-heap growth, using a running average when collection shrinks the heap.",
-      "footer": "AMD Ryzen 5 3600, Unity 6000.5.4f1, release build, 60 fps cap",
+      "footer": "AMD EPYC 9R14, Unity 6000.5.4f1, release build, 60 fps cap",
       "allocation_estimated": true,
-      "reduction_percent": 92.6138602212164,
+      "reduction_percent": 92.79425314954575,
       "reduction_percent_rounded": 93,
       "alt": "GC allocation across workloads. PurrNet’s estimated GC allocation rate was 93% lower than FishNet across the active workloads. NetworkTransform + SyncVars + RPCs + spawn/despawn, 100 connections, 20 Hz."
     },
@@ -256,13 +256,13 @@
       "slug": "04-connection-scaling",
       "number": 4,
       "chart_title": "Bandwidth per added connection",
-      "takeaway": "PurrNet’s additional downstream bandwidth per connection was 32% lower than FishNet from 10 to 100 connections.",
+      "takeaway": "PurrNet’s additional downstream bandwidth per connection was 30% lower than FishNet from 10 to 100 connections.",
       "kicker": "NetworkTransform + SyncVars + RPCs + spawn/despawn, 10 → 100 connections, 20 Hz",
       "chart_subtitle": "Added server downstream, KiB/s per connection, lower is better",
       "rows": [
         {
           "netcode": "purrnet",
-          "value": 11.324619841728351,
+          "value": 11.529178079361117,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -275,7 +275,7 @@
         },
         {
           "netcode": "fishnet",
-          "value": 16.56730431325885,
+          "value": 16.547672766502814,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -288,7 +288,7 @@
         },
         {
           "netcode": "mirror",
-          "value": 28.17066785500722,
+          "value": 28.01120670284619,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -301,7 +301,7 @@
         },
         {
           "netcode": "ngo",
-          "value": 33.21382350364292,
+          "value": 32.97206841917567,
           "overloaded": 4,
           "tests": [
             "MoveY",
@@ -314,7 +314,7 @@
         },
         {
           "netcode": "fusion",
-          "value": 25.70539919480704,
+          "value": 25.677353488611928,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -334,11 +334,11 @@
       "figure_method": "Mean of six active workload deltas: (downstream at 100 connections − at 10) / 90. 10 s windows.",
       "method": "Mean of per-test (100-connection − 10-connection) server downstream / 90. Tests: MoveY, MoveWander, SyncVars, SendRPC, ClientInput, SpawnChurn. Sessions: 10 → 100 connections, 20 Hz. 10 s windows. No idle subtraction. Binary byte units (1 KiB = 1,024 bytes).",
       "caveat": "One published run. Overloaded rows describe saturated servers and are not used for comparative claims.",
-      "footer": "AMD Ryzen 5 3600, Unity 6000.5.4f1, release build, 60 fps cap",
+      "footer": "AMD EPYC 9R14, Unity 6000.5.4f1, release build, 60 fps cap",
       "allocation_estimated": null,
-      "reduction_percent": 31.644764726961437,
-      "reduction_percent_rounded": 32,
-      "alt": "Bandwidth per added connection. PurrNet’s additional downstream bandwidth per connection was 32% lower than FishNet from 10 to 100 connections. NetworkTransform + SyncVars + RPCs + spawn/despawn, 10 → 100 connections, 20 Hz."
+      "reduction_percent": 30.32749534001273,
+      "reduction_percent_rounded": 30,
+      "alt": "Bandwidth per added connection. PurrNet’s additional downstream bandwidth per connection was 30% lower than FishNet from 10 to 100 connections. NetworkTransform + SyncVars + RPCs + spawn/despawn, 10 → 100 connections, 20 Hz."
     }
   ],
   "skipped": {}

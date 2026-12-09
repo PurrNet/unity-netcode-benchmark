@@ -1,16 +1,16 @@
 # PurrNet promotional benchmark charts
 
-4 charts, with 1920 × 1080 PNG and matching SVG exports, from **2026-11-10**.
+4 charts, with 1920 × 1080 PNG and matching SVG exports, from **2026-12-09**.
 
-[PurrNet 1.26.0-beta.13 · FishNet 4.7.3 · Mirror 96.0.1 · NGO 2.13.2 · Fusion 2.1.2 Stable 2279](https://github.com/PurrNet/unity-netcode-benchmark/actions/runs/42799932985)
+[PurrNet 1.26.1 · FishNet 4.7.3 · Mirror 96.0.1 · NGO 2.13.2 · Fusion 2.1.2 Stable 2279](https://github.com/PurrNet/unity-netcode-benchmark/actions/runs/48338673912)
 
 These are selected resource comparisons, not an overall netcode ranking. Each chart includes all five netcodes on a linear scale starting at zero. Asterisks and hatching mark overload. Relative percentages use unrounded values and round to the nearest whole percent.
 
 ## State replication bandwidth
 
-State replication bandwidth. PurrNet’s downstream bandwidth was 41% lower than FishNet across the state replication workloads. NetworkTransform + SyncVars, 100 connections, 20 Hz.
+State replication bandwidth. PurrNet’s downstream bandwidth was 40% lower than FishNet across the state replication workloads. NetworkTransform + SyncVars, 100 connections, 20 Hz.
 
-![State replication bandwidth. PurrNet’s downstream bandwidth was 41% lower than FishNet across the state replication workloads. NetworkTransform + SyncVars, 100 connections, 20 Hz.](01-state-bandwidth.png)
+![State replication bandwidth. PurrNet’s downstream bandwidth was 40% lower than FishNet across the state replication workloads. NetworkTransform + SyncVars, 100 connections, 20 Hz.](01-state-bandwidth.png)
 
 [PNG](01-state-bandwidth.png) / [SVG](01-state-bandwidth.svg)
 
@@ -20,9 +20,9 @@ One published run. Overloaded rows describe saturated servers and are not used f
 
 ## Messaging server CPU
 
-Messaging server CPU. PurrNet’s server CPU usage was 44% lower than Mirror and 11% lower than FishNet in the messaging workloads. RPCs: server broadcasts + client inputs, 100 connections, 20 Hz.
+Messaging server CPU. PurrNet’s server CPU usage was 34% lower than Mirror and 6% lower than FishNet in the messaging workloads. RPCs: server broadcasts + client inputs, 100 connections, 20 Hz.
 
-![Messaging server CPU. PurrNet’s server CPU usage was 44% lower than Mirror and 11% lower than FishNet in the messaging workloads. RPCs: server broadcasts + client inputs, 100 connections, 20 Hz.](02-messaging-cpu.png)
+![Messaging server CPU. PurrNet’s server CPU usage was 34% lower than Mirror and 6% lower than FishNet in the messaging workloads. RPCs: server broadcasts + client inputs, 100 connections, 20 Hz.](02-messaging-cpu.png)
 
 [PNG](02-messaging-cpu.png) / [SVG](02-messaging-cpu.svg)
 
@@ -44,9 +44,9 @@ One published run. Overloaded rows describe saturated servers and are not used f
 
 ## Bandwidth per added connection
 
-Bandwidth per added connection. PurrNet’s additional downstream bandwidth per connection was 32% lower than FishNet from 10 to 100 connections. NetworkTransform + SyncVars + RPCs + spawn/despawn, 10 → 100 connections, 20 Hz.
+Bandwidth per added connection. PurrNet’s additional downstream bandwidth per connection was 30% lower than FishNet from 10 to 100 connections. NetworkTransform + SyncVars + RPCs + spawn/despawn, 10 → 100 connections, 20 Hz.
 
-![Bandwidth per added connection. PurrNet’s additional downstream bandwidth per connection was 32% lower than FishNet from 10 to 100 connections. NetworkTransform + SyncVars + RPCs + spawn/despawn, 10 → 100 connections, 20 Hz.](04-connection-scaling.png)
+![Bandwidth per added connection. PurrNet’s additional downstream bandwidth per connection was 30% lower than FishNet from 10 to 100 connections. NetworkTransform + SyncVars + RPCs + spawn/despawn, 10 → 100 connections, 20 Hz.](04-connection-scaling.png)
 
 [PNG](04-connection-scaling.png) / [SVG](04-connection-scaling.svg)
 
@@ -56,12 +56,12 @@ One published run. Overloaded rows describe saturated servers and are not used f
 
 ## Source and calculation
 
-- [Workflow run](https://github.com/PurrNet/unity-netcode-benchmark/actions/runs/42799932985)
+- [Workflow run](https://github.com/PurrNet/unity-netcode-benchmark/actions/runs/48338673912)
 - [Exact raw data used for these images](source-data.json)
 - [Run metadata and original summary](source-summary.md)
 - [Plotted values, claims and skipped charts](chart-data.json)
-- Raw data SHA-256: `36ba6316c4b4843e9437980b1618a2e24855c18e805c52ea0a5d5adcfa102ef9`
-- Renderer checkout revision: `b12ecc98d3ded8b371438fdd6dd1d58941f6cb5d`. This identifies the code checkout, not the data snapshot.
+- Raw data SHA-256: `ac4af31f5b0b1c77239782d40e3daee86d9e64b82c106939db2606ad901193ca`
+- Renderer checkout revision: `44276e544bc6bd6b4012cf6182a80b28df2251d5`. This identifies the code checkout, not the data snapshot.
 - Lower/higher comparisons use `100 × (PurrNet / named competitor − 1)`. Zero baselines and overloaded comparators receive neutral text.
 - Bandwidth and CPU categories use arithmetic means. General GC uses the six active workloads. Scaling averages their per-test `(100 connections − 10 connections) / 90` bandwidth deltas.
 - Idle and Static are excluded. Missing or incomplete workloads are not treated as zero.
