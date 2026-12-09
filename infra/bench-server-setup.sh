@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# One-shot setup for the dedicated benchmark server (Hetzner AX41, Ubuntu 24.04, run as root).
+# One-shot setup for the dedicated benchmark server (AWS EC2 c7a.2xlarge or bare metal, Ubuntu 24.04, run as root).
 #
 #   bash bench-server-setup.sh <runner-registration-token> [repo-url]
 #
 # Registration token (valid 1 hour):
 #   gh api -X POST repos/PurrNet/unity-netcode-benchmark/actions/runners/registration-token -q .token
 #
-# Layout on a 6-core Ryzen 5 3600:
-#   CPUs 0-1  housekeeping: runner agent, tailscaled, IRQs, Xvfb
+# Layout on an 8-core c7a.2xlarge (AMD EPYC 9R14, 1 vCPU = 1 physical core, no SMT) or 6-core bare metal:
+#   CPUs 0-1  housekeeping: runner agent, tailscaled, ssm-agent, IRQs, Xvfb
 #   CPUs 2-5  benchmark server player only (workflow pins it with taskset via BENCH_CPUS)
-# SMT off, turbo off, governor performance: every core runs a flat base clock.
+#   CPUs 6-7  unused spare cores on 8-core boxes (keeps 4-core server allocation consistent)
+# Bare metal: SMT off, turbo off, governor performance. EC2 c7a: hardware no-SMT + flat 3.7 GHz clock.
+# Set IDLE_SHUTDOWN_MINUTES=0 to disable auto-poweroff (default: 20 minutes idle for on-demand EC2).
 # Idempotent; re-run after changing anything. Reboots at the end when the kernel line changed.
 set -euo pipefail
 
@@ -21,6 +23,7 @@ RUNNER_USER=runner
 RUNNER_DIR=/opt/actions-runner
 HOOK_DIR=/opt/runner-hooks
 RUNNER_NAME=bench-server
+IDLE_SHUTDOWN_MINUTES=${IDLE_SHUTDOWN_MINUTES:-20}
 
 [ "$(id -u)" -eq 0 ] || { echo "run as root"; exit 1; }
 
@@ -37,6 +40,32 @@ if ! command -v tailscale >/dev/null; then
   curl -fsSL https://tailscale.com/install.sh | sh
 fi
 systemctl enable --now tailscaled >/dev/null
+
+echo "== disable noisy background services and swap"
+swapoff -a 2>/dev/null || true
+for unit in irqbalance.service unattended-upgrades.service \
+  apt-daily.timer apt-daily-upgrade.timer man-db.timer fstrim.timer \
+  fwupd-refresh.timer dpkg-db-backup.timer motd-news.timer; do
+  if systemctl list-unit-files "$unit" >/dev/null 2>&1; then
+    systemctl disable --now "$unit" >/dev/null 2>&1 || true
+  fi
+done
+
+echo "== pin housekeeping daemons to CPUs $HOUSEKEEPING"
+for svc in tailscaled.service snap.amazon-ssm-agent.amazon-ssm-agent.service; do
+  if systemctl list-unit-files "$svc" >/dev/null 2>&1; then
+    mkdir -p "/etc/systemd/system/$svc.d"
+    cat > "/etc/systemd/system/$svc.d/cpus.conf" <<CONF
+[Service]
+CPUAffinity=$HOUSEKEEPING
+CONF
+  fi
+done
+systemctl daemon-reload
+# Restart tailscaled now; ssm-agent picks up its drop-in on reboot (restarting it kills an active SSM session).
+if systemctl is-active --quiet tailscaled.service 2>/dev/null; then
+  systemctl restart tailscaled.service >/dev/null 2>&1 || true
+fi
 
 echo "== cpu tuning script"
 cat > /usr/local/sbin/bench-cpu-tune.sh <<'TUNE'
@@ -60,7 +89,7 @@ if [ "$BOOST_DONE" -eq 0 ] && command -v wrmsr >/dev/null; then
   for c in $(seq 0 $(( $(nproc --all) - 1 ))); do
     [ -e "/dev/cpu/$c/msr" ] || continue
     v=$(rdmsr -p "$c" 0xc0010015 2>/dev/null) || continue
-    wrmsr -p "$c" 0xc0010015 $(( 0x$v | (1 << 25) )) && BOOST_DONE=1
+    wrmsr -p "$c" 0xc0010015 $(( 0x$v | (1 << 25) )) 2>/dev/null && BOOST_DONE=1
   done
 fi
 echo "smt=$(cat /sys/devices/system/cpu/smt/control 2>/dev/null || echo n/a) boost_disabled=$BOOST_DONE governor=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo n/a) online_cpus=$(nproc --all)"
@@ -113,6 +142,7 @@ cat > "$HOOK_DIR/job-started.sh" <<'HOOK'
 #!/usr/bin/env bash
 # Runs before every job on this runner. Leaves the tailnet so the workflow's ephemeral auth key
 # can join fresh, kills anything left over from a previous run, and re-applies the CPU tuning.
+sudo touch /run/bench-last-active >/dev/null 2>&1 || true
 sudo tailscale logout >/dev/null 2>&1 || true
 pkill -f NetBench >/dev/null 2>&1 || true
 pkill -f "python3 -m http.server" >/dev/null 2>&1 || true
@@ -124,6 +154,7 @@ cat > "$HOOK_DIR/job-completed.sh" <<'HOOK'
 # Runs after every job. Drops the ephemeral tailnet node right away instead of waiting for it to expire.
 pkill -f NetBench >/dev/null 2>&1 || true
 sudo tailscale logout >/dev/null 2>&1 || true
+sudo touch /run/bench-last-active >/dev/null 2>&1 || true
 HOOK
 chmod +x "$HOOK_DIR"/*.sh
 
@@ -159,22 +190,80 @@ mkdir -p "/etc/systemd/system/$SVC.d"
 # MemoryMax caps the runner agent and anything else it spawns. The benchmark server player is not
 # under it: bench_resources.py moves each server case into its own root-level cgroup with an 8 GiB
 # ceiling, which is the limit that actually stops a runaway (NGO reached 50 GB at 60 Hz before it).
-# This one is the backstop for everything outside that private group on a 64 GB box.
+# This backstop leaves 4 GiB for the OS/kernel (e.g. 11-12G on a 16 GiB box, 60G on a 64 GiB box).
+MEM_TOTAL_G=$(awk '/MemTotal/ {print int($2/1024/1024)}' /proc/meminfo)
+RUNNER_MEM_MAX_G=$(( MEM_TOTAL_G > 8 ? MEM_TOTAL_G - 4 : 4 ))
 cat > "/etc/systemd/system/$SVC.d/cpus.conf" <<CONF
 [Service]
 CPUAffinity=$HOUSEKEEPING
-MemoryMax=48G
+MemoryMax=${RUNNER_MEM_MAX_G}G
 CONF
 systemctl daemon-reload
 (cd "$RUNNER_DIR" && ./svc.sh start >/dev/null)
 
+echo "== idle auto-shutdown safety net (${IDLE_SHUTDOWN_MINUTES}m)"
+cat > /usr/local/sbin/bench-idle-shutdown.sh <<'IDLE'
+#!/usr/bin/env bash
+set -eu
+MINUTES="${IDLE_SHUTDOWN_MINUTES:-20}"
+[ "$MINUTES" -gt 0 ] || exit 0
+[ ! -e /run/bench-keepalive ] || exit 0
+if pgrep -x Runner.Worker >/dev/null 2>&1; then
+  touch /run/bench-last-active
+  exit 0
+fi
+THRESHOLD=$(( MINUTES * 60 ))
+UPTIME=$(awk '{print int($1)}' /proc/uptime)
+[ "$UPTIME" -ge "$THRESHOLD" ] || exit 0
+if [ -e /run/bench-last-active ]; then
+  AGE=$(( $(date +%s) - $(stat -c %Y /run/bench-last-active) ))
+  [ "$AGE" -ge "$THRESHOLD" ] || exit 0
+fi
+logger -t bench-idle-shutdown "No benchmark job active for >= ${MINUTES}m; powering off"
+exec systemctl poweroff
+IDLE
+chmod +x /usr/local/sbin/bench-idle-shutdown.sh
+
+cat > /etc/systemd/system/bench-idle-shutdown.service <<UNIT
+[Unit]
+Description=Power off on-demand benchmark server when idle
+
+[Service]
+Type=oneshot
+Environment=IDLE_SHUTDOWN_MINUTES=$IDLE_SHUTDOWN_MINUTES
+ExecStart=/usr/local/sbin/bench-idle-shutdown.sh
+UNIT
+
+cat > /etc/systemd/system/bench-idle-shutdown.timer <<'TIMER'
+[Unit]
+Description=Check every 2 minutes whether benchmark server is idle
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target
+TIMER
+systemctl daemon-reload
+if [ "$IDLE_SHUTDOWN_MINUTES" -gt 0 ]; then
+  systemctl enable --now bench-idle-shutdown.timer >/dev/null
+else
+  systemctl disable --now bench-idle-shutdown.timer >/dev/null 2>&1 || true
+fi
+
+echo "== verify cgroup v2 memory guard prerequisites"
+if ! grep -qw memory /sys/fs/cgroup/cgroup.subtree_control 2>/dev/null; then
+  echo "WARNING: cgroup v2 memory controller is not enabled in /sys/fs/cgroup/cgroup.subtree_control" >&2
+fi
+
 echo
 echo "== done"
-echo "runner:   $RUNNER_NAME  label=$RUNNER_NAME  service=$SVC  cpus=$HOUSEKEEPING"
+echo "runner:   $RUNNER_NAME  label=$RUNNER_NAME  service=$SVC  cpus=$HOUSEKEEPING  memmax=${RUNNER_MEM_MAX_G}G"
 echo "player:   taskset -c $BENCH (BENCH_CPUS in $RUNNER_DIR/.env)"
+echo "idle-off: ${IDLE_SHUTDOWN_MINUTES}m (touch /run/bench-keepalive to pause)"
 echo "cpu:      $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs) online=$(nproc)"
 if [ "$NEED_REBOOT" -eq 1 ]; then
-  echo "kernel line changed (nosmt, irqaffinity). Rebooting in 10 s; the runner service comes back on its own."
-  sleep 10
-  reboot
+  echo "kernel line changed (nosmt, irqaffinity). Scheduling reboot in 10 s; the runner service comes back on its own."
+  systemd-run --on-active=10s /sbin/reboot >/dev/null 2>&1 || (sleep 10 && reboot) &
 fi

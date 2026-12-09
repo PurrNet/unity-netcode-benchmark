@@ -245,13 +245,16 @@ send intervals are retained except for the documented FishNet SyncVar override.
   relay hop and its traffic is measured on the public interface. The server still sends one stream
   per client, so its downstream is comparable. `fusion_max_clients` caps its client count to the
   Photon CCU plan.
-- **Hardware.** The server runs on a dedicated Hetzner AX41 (Ryzen 5 3600, Helsinki) registered
-  as the self-hosted `bench-server` runner: SMT and turbo off, performance governor, interrupts
-  and the runner agent pinned to two cores and the server player to the other four
-  (`infra/bench-server-setup.sh`). Server CPU is therefore comparable across netcodes, connection
-  counts and runs. The box takes one session at a time, which is why `max_parallel` defaults
-  to 1. Clients and load generators run on GitHub-hosted `ubuntu-latest` runners in the US, so the
-  raw RTT readings include that route and are not used for comparisons.
+- **Hardware.** The server runs on an on-demand AWS EC2 `c7a.2xlarge` (8 physical AMD EPYC 9R14
+  cores, hardware no-SMT, 3.7 GHz sustained clock, 16 GiB RAM, `eu-north-1` Stockholm) registered
+  as the self-hosted `bench-server` runner: `irqaffinity`, `tailscaled`, and the runner agent are
+  pinned to CPUs `0-1`, the server player is pinned to CPUs `2-5`, noisy background timers and
+  `irqbalance` are disabled (`infra/bench-server-setup.sh`), and the workflow starts/stops the same
+  persistent instance automatically via OIDC (with a 20-minute idle auto-poweroff backstop).
+  Server CPU is therefore comparable across netcodes, connection counts and runs. The box takes one
+  session at a time, which is why `max_parallel` defaults to 1. Clients and load generators run on
+  GitHub-hosted `ubuntu-latest` runners in the US, so the raw RTT readings include that route and
+  are not used for comparisons.
   Bandwidth, packets, GC and frame times do not depend on the machine. Every runner is a
   tailnet device (100 on Tailscale's Personal plan), which bounds `max_parallel` if you raise it
   with a different `server_runner`.

@@ -173,10 +173,42 @@ jobs:
       runner: ${{ inputs.runner }}
       purrnet_ref: ${{ inputs.purrnet_ref }}
 
+  start_server:
+    name: Start benchmark server
+    needs: [prep, build]
+    if: ${{ !cancelled() && needs.prep.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.prep.outputs.server_runner == 'bench-server' && vars.BENCH_EC2_INSTANCE_ID != '' && vars.BENCH_AWS_ROLE_ARN != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.BENCH_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.BENCH_EC2_REGION || 'eu-north-1' }}
+      - name: Start bench-server EC2 instance
+        env:
+          INSTANCE_ID: ${{ vars.BENCH_EC2_INSTANCE_ID }}
+        run: |
+          set -euo pipefail
+          state=$(aws ec2 describe-instances --instance-ids "$INSTANCE_ID" --query 'Reservations[0].Instances[0].State.Name' --output text)
+          echo "bench-server ($INSTANCE_ID) initial state: $state"
+          if [ "$state" = "stopping" ]; then
+            aws ec2 wait instance-stopped --instance-ids "$INSTANCE_ID"
+            state="stopped"
+          fi
+          if [ "$state" = "stopped" ]; then
+            aws ec2 start-instances --instance-ids "$INSTANCE_ID" >/dev/null
+          fi
+          aws ec2 wait instance-running --instance-ids "$INSTANCE_ID"
+          echo "bench-server ($INSTANCE_ID) is running"
+
   server:
     name: Server (all sessions)
-    needs: [prep, build]
-    if: ${{ !cancelled() && needs.prep.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    needs: [prep, build, start_server]
+    if: ${{ !cancelled() && needs.prep.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.start_server.result == 'success' || needs.start_server.result == 'skipped') }}
     runs-on: ${{ needs.prep.outputs.server_runner }}
     timeout-minutes: 360
     env:
@@ -240,8 +272,8 @@ jobs:
   workers:
     name: ${{ matrix.id }} (all sessions)
     # Matrix concurrency is the client/loadgen population of ONE benchmark, not parallel cases.
-    needs: [prep, build]
-    if: ${{ !cancelled() && needs.prep.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    needs: [prep, build, start_server]
+    if: ${{ !cancelled() && needs.prep.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.start_server.result == 'success' || needs.start_server.result == 'skipped') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 360
     strategy:
@@ -333,3 +365,31 @@ jobs:
           path: scaling/
           if-no-files-found: ignore
           retention-days: 14
+
+  stop_server:
+    name: Stop benchmark server
+    needs: [prep, start_server, server]
+    if: ${{ always() && needs.start_server.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.BENCH_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.BENCH_EC2_REGION || 'eu-north-1' }}
+      - name: Stop bench-server EC2 instance
+        env:
+          INSTANCE_ID: ${{ vars.BENCH_EC2_INSTANCE_ID }}
+        run: |
+          set -euo pipefail
+          state=$(aws ec2 describe-instances --instance-ids "$INSTANCE_ID" --query 'Reservations[0].Instances[0].State.Name' --output text)
+          echo "bench-server ($INSTANCE_ID) state before stop: $state"
+          if [ "$state" = "running" ] || [ "$state" = "pending" ]; then
+            aws ec2 stop-instances --instance-ids "$INSTANCE_ID" >/dev/null
+            aws ec2 wait instance-stopped --instance-ids "$INSTANCE_ID"
+          fi
+          echo "bench-server ($INSTANCE_ID) is stopped"

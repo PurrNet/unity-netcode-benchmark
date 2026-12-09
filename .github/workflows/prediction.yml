@@ -89,6 +89,7 @@ on:
 permissions:
   contents: read
   actions: read
+  id-token: write
 
 jobs:
   plan:
@@ -204,14 +205,43 @@ jobs:
             prediction-projects/${{ matrix.solution }}/Logs/
           retention-days: 14
 
+  start_server:
+    name: Start benchmark server
+    needs: [plan, build]
+    if: ${{ !cancelled() && inputs.runner == 'bench-server' && vars.BENCH_EC2_INSTANCE_ID != '' && vars.BENCH_AWS_ROLE_ARN != '' && (needs.plan.result == 'skipped' || (needs.plan.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.BENCH_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.BENCH_EC2_REGION || 'eu-north-1' }}
+      - name: Start bench-server EC2 instance
+        env:
+          INSTANCE_ID: ${{ vars.BENCH_EC2_INSTANCE_ID }}
+        run: |
+          set -euo pipefail
+          state=$(aws ec2 describe-instances --instance-ids "$INSTANCE_ID" --query 'Reservations[0].Instances[0].State.Name' --output text)
+          echo "bench-server ($INSTANCE_ID) initial state: $state"
+          if [ "$state" = "stopping" ]; then
+            aws ec2 wait instance-stopped --instance-ids "$INSTANCE_ID"
+            state="stopped"
+          fi
+          if [ "$state" = "stopped" ]; then
+            aws ec2 start-instances --instance-ids "$INSTANCE_ID" >/dev/null
+          fi
+          aws ec2 wait instance-running --instance-ids "$INSTANCE_ID"
+          echo "bench-server ($INSTANCE_ID) is running"
+
   benchmark:
     # Hosted loopback jobs have separate VMs; keep Fusion and custom runners serialized.
     concurrency:
       group: ${{ inputs.runner == 'ubuntu-latest' && !contains(inputs.solutions, 'fusion') && format('prediction-hosted-{0}', github.run_id) || 'netcode-scaling-bench' }}
       cancel-in-progress: false
       queue: max
-    needs: [plan, build]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.build.result == 'success' || inputs.reuse_run != '') }}
+    needs: [plan, build, start_server]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.build.result == 'success' || inputs.reuse_run != '') && (needs.start_server.result == 'success' || needs.start_server.result == 'skipped') }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 120
     steps:
@@ -272,7 +302,8 @@ jobs:
       group: ${{ inputs.runner == 'ubuntu-latest' && format('prediction-hosted-{0}', github.run_id) || 'netcode-scaling-bench' }}
       cancel-in-progress: false
       queue: max
-    if: inputs.baseline_run != '' && inputs.profile_run == ''
+    needs: [start_server]
+    if: ${{ !cancelled() && inputs.baseline_run != '' && inputs.profile_run == '' && (needs.start_server.result == 'success' || needs.start_server.result == 'skipped') }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 120
     steps:
@@ -335,7 +366,8 @@ jobs:
           retention-days: 30
 
   native_profile:
-    if: inputs.profile_run != ''
+    needs: [start_server]
+    if: ${{ !cancelled() && inputs.profile_run != '' && (needs.start_server.result == 'success' || needs.start_server.result == 'skipped') }}
     concurrency:
       group: ${{ inputs.runner == 'ubuntu-latest' && startsWith(inputs.solutions, 'purrdiction') && format('prediction-hosted-{0}', github.run_id) || 'netcode-scaling-bench' }}
       cancel-in-progress: false
@@ -401,3 +433,28 @@ jobs:
           path: prediction-native-profile/
           if-no-files-found: error
           retention-days: 14
+
+  stop_server:
+    name: Stop benchmark server
+    needs: [start_server, benchmark, revision_compare, native_profile]
+    if: ${{ always() && needs.start_server.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.BENCH_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.BENCH_EC2_REGION || 'eu-north-1' }}
+      - name: Stop bench-server EC2 instance
+        env:
+          INSTANCE_ID: ${{ vars.BENCH_EC2_INSTANCE_ID }}
+        run: |
+          set -euo pipefail
+          state=$(aws ec2 describe-instances --instance-ids "$INSTANCE_ID" --query 'Reservations[0].Instances[0].State.Name' --output text)
+          echo "bench-server ($INSTANCE_ID) state before stop: $state"
+          if [ "$state" = "running" ] || [ "$state" = "pending" ]; then
+            aws ec2 stop-instances --instance-ids "$INSTANCE_ID" >/dev/null
+            aws ec2 wait instance-stopped --instance-ids "$INSTANCE_ID"
+          fi
+          echo "bench-server ($INSTANCE_ID) is stopped"
