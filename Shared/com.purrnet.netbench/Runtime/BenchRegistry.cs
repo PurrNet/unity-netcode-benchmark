@@ -34,6 +34,9 @@ namespace PurrNet.NetBench
         /// <summary>Behaviour of the SendRPC-prefab scripts. Defaults keep the manual (button) behaviour.</summary>
         public static BenchMode Mode = BenchMode.Broadcast;
 
+        /// <summary>Optional headless SendRPC measurement without per-object text formatting or mesh updates.</summary>
+        public static bool SkipRpcText { get; internal set; }
+
         /// <summary>False during Static / SpawnChurn so the movement scripts leave their transforms alone.</summary>
         public static bool MovementEnabled = true;
 

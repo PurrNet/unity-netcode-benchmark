@@ -116,6 +116,7 @@ namespace PurrNet.NetBench
             var role = CommandLine.Get("-role", "server");
             _isServer = role.Equals("server", StringComparison.OrdinalIgnoreCase);
             _loadgen = CommandLine.Has("-loadgen");
+            BenchRegistry.SkipRpcText = Application.isBatchMode && CommandLine.Has("-skipRpcText");
             _expectedClients = CommandLine.GetInt("-count", 1);
             _objects = CommandLine.GetInt("-benchObjects", 100);
             _benchSeconds = CommandLine.GetFloat("-benchSeconds", 10f);
@@ -255,12 +256,13 @@ namespace PurrNet.NetBench
                 expectedClients = _expectedClients,
                 requestedTickRate = _opts.tickRate,
                 benchObjects = _objects,
+                skipRpcText = BenchRegistry.SkipRpcText,
                 benchSeconds = _benchSeconds,
                 warmupSeconds = _warmupSeconds
             };
 
             Debug.Log($"[NetBench] netcode={_run.netcode} role={_run.role} loadgen={_loadgen} clients={_expectedClients} objects={_objects} " +
-                      $"window={_benchSeconds}s warmup={_warmupSeconds}s tests={string.Join(",", _tests)} iface={_iface} fps={_fps} tickRate={_opts.tickRate} " +
+                      $"skipRpcText={_run.skipRpcText} window={_benchSeconds}s warmup={_warmupSeconds}s tests={string.Join(",", _tests)} iface={_iface} fps={_fps} tickRate={_opts.tickRate} " +
                       $"host={_opts.host}:{_opts.port} session={_opts.session} region={_opts.region} cpu={_run.cpuModel} x{_run.cpuCount}");
 
             if (!Try(() => _adapter.Configure(_opts), "Configure"))

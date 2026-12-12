@@ -66,7 +66,7 @@ public class SendRPCsBehaviour : NetworkBehaviour
                 BenchRegistry.RpcsSent++;
                 var v = Random.Range(-10000f, 10000f);
                 SomeDataClientRpc(v);
-                _text.SetText(v.ToString());
+                if (!BenchRegistry.SkipRpcText) _text.SetText(v.ToString());
                 break;
             case BenchMode.SyncVars:
                 MutateSyncVar();
@@ -90,7 +90,7 @@ public class SendRPCsBehaviour : NetworkBehaviour
     private void SomeDataClientRpc(float data)
     {
         if (!IsServer) BenchRegistry.RpcsReceived++;
-        _text.SetText(data.ToString());
+        if (!BenchRegistry.SkipRpcText) _text.SetText(data.ToString());
     }
 
     [ServerRpc(RequireOwnership = false)]

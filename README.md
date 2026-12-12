@@ -46,6 +46,12 @@ The server spawns `N` objects (100 by default) and replicates them to every clie
 | ClientInput | one hub object; every **client** sends one server RPC (`Vector3` + `float`) per tick |
 | SyncVars | one of four synced fields (`float`, `float`, `float`, `Vector3`) changed per tick |
 
+**SendRPC** updates text labels by default. To isolate networking in headless runs, enable
+`skip_rpc_text` in the Benchmark workflow or pass `-skipRpcText` to every batch-mode player.
+This skips float formatting and TextMeshPro label updates on servers and clients across all five
+netcodes. RPC payloads, scheduling and delivery checks stay the same. Compare runs with matching
+`meta.skipRpcText` values. Older runs without this field used the default label updates.
+
 **Visibility** hides objects through each netcode's own interest system (PurrNet visibility rules,
 FishNet observer conditions, Mirror interest management, NGO `CheckObjectVisibility`), all asking the
 same hash of (object, client), so every client sees a different quarter and almost no object is seen

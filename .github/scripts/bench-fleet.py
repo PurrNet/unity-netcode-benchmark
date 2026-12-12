@@ -249,6 +249,8 @@ def player_command(case, role, index, process, root, env):
             '-benchSeconds', env.get('BENCH_SECONDS', '10'), '-benchObjects', str(case.get('objects') or env.get('BENCH_OBJECTS', '100')),
             '-tickRate', str(case['tick']), '-connectTimeout', '180', '-maxRunSeconds', '780',
             '-results', str(result), '-logFile', str(log)]
+    if env.get('BENCH_SKIP_RPC_TEXT', '').lower() == 'true':
+        cmd += ['-skipRpcText']
     if selected_tests(env):
         cmd += ['-tests', selected_tests(env)]
     if role == 'server':
