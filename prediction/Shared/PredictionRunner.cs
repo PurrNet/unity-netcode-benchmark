@@ -13,7 +13,7 @@ namespace PredictionBench
     public class PredictionReport
     {
         public int schemaVersion = 1;
-        public string suite = "prediction", workload = "held-input-v2";
+        public string suite = "prediction", workload = "held-input-v3";
         public string solution, predictionScope, replayDefinition, unityVersion, peer, role, diagnosticJson, provenanceJson;
         public string workCountersJson, matchWindowJson;
         public bool success, restoresAvailable, serverIsObserver;

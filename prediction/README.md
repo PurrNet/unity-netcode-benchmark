@@ -85,12 +85,13 @@ share the replication scaling runner lock and queue without replacing one anothe
 
 ## Workload and adapters
 
-`held-input-v2` supplies a changing, 12-byte logical input (`sequence`, `x`, `z`) through
+`held-input-v3` supplies a changing, 12-byte logical input (`sequence`, `x`, `z`) through
 each solution's native client-input path. Eight integers form a 32-byte logical state: position,
 last sequence, applied command count, a hash of the commands, the held direction and the ticks
 moved. Each newer command counts once. Its direction is held in the state and moves the object on
-every tick until the next one, so predicting another player's object changes what a client shows,
-and every solution predicts a missing input the same way. The retained results from before it used
+every tick until the next one, at a speed of the object's own, so predicting another player's object changes what a client shows,
+and every solution predicts a missing input the same way. Without speeds of their own, one player's
+objects would be copies that compression sends for nothing. The retained results from before it used
 `sequenced-state-v1`, where a repeated command did nothing. Histories, native framing,
 compression and redundant input transmission are left to the solution. Logical payload size
 does not imply identical wire bytes.

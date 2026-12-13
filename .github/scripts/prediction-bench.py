@@ -32,7 +32,7 @@ CLOUD = ('fusion', 'fusion-owned', 'quantum')
 # Of those, the ones whose client can delay and drop its own datagrams, which it does up to the round trip asked for.
 CLOUD_LINK = ('quantum',)
 PORT = 17800
-WORKLOAD = 'held-input-v2'
+WORKLOAD = 'held-input-v3'
 WORK_COUNTER_NAMES = (
     'deltaFramesWrittenTotal', 'fullFramesSentTotal',
     'deltaSectionDeleteBitsTotal', 'deltaSectionHierarchyBitsTotal',

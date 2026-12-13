@@ -132,7 +132,7 @@ def render(source, output):
             'groups': aggregates, 'failures': failures, 'raw': raw}
     (output / 'latest.json').write_text(json.dumps(data, indent=2) + '\n')
     lines = ['# Prediction benchmark', '',
-        'Separate from the replication benchmark. Workload: **held-input-v2**, a 12-byte input and 32-byte integer state; the last command goes on moving its object every tick; no physics or graphics.', '',
+        'Separate from the replication benchmark. Workload: **held-input-v3**, a 12-byte input and 32-byte integer state; the last command goes on moving its object every tick; no physics or graphics.', '',
         'Cases run sequentially. Server and clients share one machine; this is a diagnostic baseline, not a ranking. Fusion and Quantum use Photon Cloud; the others use loopback. Quantum has no server that runs the game: the harness\'s server peer only watches its match, so it has no server rows. Cases with an RTT went through a link of the harness\'s own that delays, drops and counts each client\'s datagrams; `direct` ones had none. Quantum\'s client adds what Photon\'s own distance leaves of that round trip, and counts its own traffic. Traffic includes UDP and IPv4 headers.', '',
         'Client figures average peers within a run, then take the median across repeats. CPU is whole-process, all threads, as a percentage of one core. Frame time includes the 60 fps cap. RSS is the process-lifetime high-water mark. Estimated GC allocation is marked with `~`.', '',
         '**Native replay counts have different definitions and prediction scopes.** They explain work within an adapter; they are not interchangeable amounts of service.', '',

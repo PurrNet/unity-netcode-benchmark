@@ -330,7 +330,7 @@ class Matrix(unittest.TestCase):
         cases = bench.make_plan('purrdiction,fishnet,fusion', '1,2,4', '20,60', '32,128', 3, 10, 3)
         self.assertEqual(len(cases), 108)
         self.assertEqual({case['objects'] for case in cases}, {32, 128})
-        self.assertTrue(all(case['workload'] == 'held-input-v2' for case in cases))
+        self.assertTrue(all(case['workload'] == 'held-input-v3' for case in cases))
 
     def test_rejects_replication_netcode_names(self):
         with self.assertRaises(ValueError): bench.make_plan('purrnet', '1', '60', '32', 1, 10, 3)

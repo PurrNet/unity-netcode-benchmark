@@ -58,7 +58,7 @@ namespace PredictionBench
         public override void CreateReconcile() => Restore(new StateData { state = _state });
         [Replicate]
         private void RunInput(InputData input, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
-            => PredictionWorkload.Simulate(input.input, ref _state, state.ContainsReplayed(), IsOwner);
+            => PredictionWorkload.Simulate(input.input, ref _state, Index, state.ContainsReplayed(), IsOwner);
         [Reconcile]
         private void Restore(StateData state, Channel channel = Channel.Unreliable)
         {

@@ -38,7 +38,7 @@ namespace PredictionBench
         {
             var state = State.ToCommon();
             var input = GetInput(out FusionDriveInput value) ? value.ToCommon() : default;
-            PredictionWorkload.Simulate(input, ref state, Runner.IsResimulation, Object.HasInputAuthority);
+            PredictionWorkload.Simulate(input, ref state, Index, Runner.IsResimulation, Object.HasInputAuthority);
             State = FusionDriveState.From(state);
         }
     }

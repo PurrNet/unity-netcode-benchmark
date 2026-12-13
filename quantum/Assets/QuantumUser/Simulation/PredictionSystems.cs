@@ -38,11 +38,11 @@ namespace Quantum
                     pawn->HeldZ = input->Z;
                     pawn->LastSequence = input->Sequence;
                     pawn->AppliedInputs++;
-                    pawn->Hash = pawn->Hash * 31 + input->Sequence;
+                    pawn->Hash = pawn->Hash * 31 + input->Sequence * (2 * pawn->Index + 1);
                 }
                 if ((pawn->HeldX | pawn->HeldZ) == 0) return;
-                pawn->X += pawn->HeldX;
-                pawn->Z += pawn->HeldZ;
+                pawn->X += pawn->HeldX * (1 + pawn->Index % 31);
+                pawn->Z += pawn->HeldZ * (1 + pawn->Index % 37);
                 pawn->MovedTicks++;
             }
         }

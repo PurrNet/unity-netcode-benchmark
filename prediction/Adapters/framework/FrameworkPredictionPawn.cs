@@ -44,11 +44,11 @@ namespace PredictionBench
                 heldZ = input.z;
                 lastSequence = input.sequence;
                 appliedInputs++;
-                hash = hash * 31 + input.sequence;
+                hash = hash * 31 + input.sequence * (2 * index + 1);
             }
             if ((heldX | heldZ) == 0) return;
-            x += heldX;
-            z += heldZ;
+            x += heldX * (1 + index % 31);
+            z += heldZ * (1 + index % 37);
             movedTicks++;
         }
     }

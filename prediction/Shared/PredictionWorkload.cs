@@ -35,7 +35,7 @@ namespace PredictionBench
                 z = (sequence / 19 & 1) == 0 ? 1 : -1 };
         }
 
-        public static void Simulate(DriveInput input, ref DriveState state, bool replay, bool owned)
+        public static void Simulate(DriveInput input, ref DriveState state, int index, bool replay, bool owned)
         {
             if (Sampling)
             {
@@ -53,12 +53,14 @@ namespace PredictionBench
                     state.heldZ = input.z;
                     state.lastSequence = input.sequence;
                     state.appliedInputs++;
-                    state.hash = state.hash * 31 + input.sequence;
+                    state.hash = state.hash * 31 + input.sequence * (2 * index + 1);
                     if (Sampling) AppliedInputs++;
                 }
                 if ((state.heldX | state.heldZ) == 0) return;
-                state.x += state.heldX;
-                state.z += state.heldZ;
+                // Each pawn has a speed of its own. One player's pawns would be copies of each other without it, which
+                // compression sends for nothing and no game has.
+                state.x += state.heldX * (1 + index % 31);
+                state.z += state.heldZ * (1 + index % 37);
                 state.movedTicks++;
             }
         }
