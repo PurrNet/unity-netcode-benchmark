@@ -36,9 +36,17 @@ namespace PredictionBench
         public int Index => _index.Value;
 #if PREDICTION_OWNED_ONLY
         // Without state forwarding nothing is sent of a pawn to those who don't own it, so they get its state here.
-        private readonly SyncVar<DriveState> _forOthers = new SyncVar<DriveState>(
-            new SyncTypeSettings(WritePermission.ServerOnly, ReadPermission.ExcludeOwner, 0f, Channel.Unreliable));
-        public DriveState State => IsServerStarted || IsOwner ? _state : _forOthers.Value;
+        // Not a SyncVar: FishNet 4 writes each change reliably even where the SyncVar is unreliable (SyncBase.ResetDirty), and
+        // at 1,000 objects with a round trip a reliable channel's window falls seconds behind the match.
+        private DriveState _received;
+        public DriveState State => IsServerStarted || IsOwner ? _state : _received;
+        [ObserversRpc(ExcludeOwner = true)]
+        private void SendToOthers(DriveState state, Channel channel = Channel.Unreliable)
+        {
+            // Datagrams can arrive out of order, and neither count ever goes back.
+            if (state.lastSequence < _received.lastSequence || state.movedTicks < _received.movedTicks) return;
+            _received = state;
+        }
 #else
         public DriveState State => _state;
 #endif
@@ -52,7 +60,7 @@ namespace PredictionBench
         {
             CreateReconcile();
 #if PREDICTION_OWNED_ONLY
-            if (IsServerStarted) _forOthers.Value = _state;
+            if (IsServerStarted) SendToOthers(_state);
 #endif
         }
         public override void CreateReconcile() => Restore(new StateData { state = _state });

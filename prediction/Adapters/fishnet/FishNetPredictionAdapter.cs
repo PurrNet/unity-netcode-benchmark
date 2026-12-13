@@ -18,7 +18,7 @@ namespace PredictionBench
         public FishNetPredictionPawn prefab;
 #if PREDICTION_OWNED_ONLY
         public override string Solution => "fishnet-owned";
-        public override string PredictionScope => "state forwarding disabled: a client predicts its own objects; the others' state arrives in an unreliable SyncVar";
+        public override string PredictionScope => "state forwarding disabled: a client predicts its own objects; the others' state arrives every tick in an unreliable ObserversRpc";
 #else
         public override string Solution => "fishnet";
         public override string PredictionScope => "state forwarding enabled: a client simulates and replays every object";

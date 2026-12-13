@@ -109,8 +109,8 @@ Object populations are fixed independently of connection count.
 | PurrDiction | `PredictedIdentity<INPUT, STATE>`, `GetFinalInput`, `Simulate`; `FullPrediction` | Every object participates in world prediction/replay |
 | PurrDiction owned (optional `purrdiction-owned`) | Same API and source revision; existing `PredictedIfOwned` policy | Owned objects predict and replay; remote objects run verified `ServerRelay` ticks |
 | FishNet | `TickNetworkBehaviour`, `[Replicate]`, `[Reconcile]`; prediction and state forwarding enabled | Owned objects and spectators process forwarded state/input |
-| FishNet owned (`fishnet-owned`) | The same, state forwarding disabled; an unreliable `SyncVar` carries state to those who don't own the object | Owned objects only |
-| Fusion 2 | `INetworkInput`, `OnInput`, `[Networked]` state, `FixedUpdateNetwork`; dedicated `GameMode.Server`; `SetIsSimulated` on proxies | Every object |
+| FishNet owned (`fishnet-owned`) | The same, state forwarding disabled; an unreliable `ObserversRpc` carries state every tick to those who don't own the object | Owned objects only |
+| Fusion 2 | `INetworkInput`, `OnInput`, `[Networked]` state, `FixedUpdateNetwork`; dedicated `GameMode.Server`; a 128 MiB heap; `SetIsSimulated` on proxies | Every object |
 | Fusion 2 owned (`fusion-owned`) | The same without `SetIsSimulated`, which is Fusion's default | Objects with input authority; proxies receive networked state |
 
 Fusion's Shared Mode is deliberately excluded. It has a different authority model and does not

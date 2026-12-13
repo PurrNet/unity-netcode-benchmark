@@ -34,6 +34,10 @@ namespace PredictionBench
             selection.Client = Config.tickRate;
             selection.ClientSendInterval = selection.ServerTickInterval = selection.ServerSendInterval = 1;
             NetworkProjectConfig.Global.Simulation.TickRateSelection = selection;
+            // 128 MiB, the same on the server and every client. The project's own heap fills up with the snapshots of
+            // 1,000 objects at 60 Hz ("All buckets are full"), which ends the client's simulation.
+            NetworkProjectConfig.Global.Heap.PageShift = (PageSizes)18;
+            NetworkProjectConfig.Global.Heap.PageCount = 512;
             var settings = new FusionAppSettings();
             PhotonAppSettings.Global.AppSettings.CopyTo(settings);
             settings.FixedRegion = Config.region;
