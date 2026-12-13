@@ -37,7 +37,7 @@ on:
         type: boolean
         default: false
       solutions:
-        description: "Full prediction: purrdiction,quantum,fishnet,fusion. Owned objects only: purrdiction-owned,fishnet-owned,fusion-owned. framework builds locally only"
+        description: "Full prediction: framework,purrdiction,quantum,fishnet,fusion. Owned objects only: purrdiction-owned,fishnet-owned,fusion-owned"
         default: "purrdiction,fishnet,fusion"
         required: true
       client_counts:
@@ -79,6 +79,14 @@ on:
       purrdiction_ref:
         description: "PurrDiction source branch, tag or commit; pinned before building"
         default: "dev"
+        required: true
+      framework_release:
+        description: "PurrNet Framework release to build, a release framework-<this> of this repository"
+        default: "v0.14.0"
+        required: true
+      framework_purrnet:
+        description: "PurrNet package the Framework rides on"
+        default: "https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.26.1"
         required: true
       profiling:
         description: "Development build for allocation counters; record this when comparing runs"
@@ -177,17 +185,45 @@ jobs:
           repository: PurrNet/PurrDiction
           ref: ${{ needs.plan.outputs.prediction_sha }}
           path: prediction-source
+      - name: Framework player
+        if: matrix.solution == 'framework'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.framework_release }}
+          PURRNET_PACKAGE: ${{ inputs.framework_purrnet }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          gh release download "framework-$RELEASE" -p purr-linux-x64.zip -p dev.purrnet.simulation.zip -D framework-download
+          unzip -q framework-download/purr-linux-x64.zip -d framework-purr
+          unzip -q framework-download/dev.purrnet.simulation.zip -d framework-source
+          chmod -R a+rX,u+x framework-purr/bin
+          # The Unity version of the project it is generated from, which the other players are built with
+          editor=$(sed -nE 's/^m_EditorVersion: ([^ ]+).*/\1/p' purrnet/ProjectSettings/ProjectVersion.txt | tr -d '\r')
+          image="unityci/editor:ubuntu-$editor-linux-il2cpp-3"
+          for attempt in 1 2 3; do docker pull -q "$image" && break; sleep 20; done
+          docker run --rm --entrypoint bash -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE" \
+            -e UNITY_LICENSE -e UNITY_EMAIL -e UNITY_PASSWORD -e PURRNET_PACKAGE \
+            "$image" .github/scripts/prediction-framework.sh "$editor"
+          sudo chown -R "$(id -u):$(id -g)" prediction-projects prediction-players
+          mkdir -p build
+          mv prediction-players/framework build/StandaloneLinux64
       - name: Generate isolated project
+        if: matrix.solution != 'framework'
         env:
           SOLUTION: ${{ matrix.solution }}
         run: python3 .github/scripts/prediction-prepare.py "$SOLUTION" --output "prediction-projects/$SOLUTION" --prediction-source prediction-source
       - name: Restore prediction Library
+        if: matrix.solution != 'framework'
         uses: actions/cache@v6
         with:
           path: prediction-projects/${{ matrix.solution }}/Library
           key: Prediction-Library-${{ matrix.solution }}-${{ inputs.profiling && 'dev' || 'rel' }}-${{ hashFiles('prediction-projects/**/Assets/**', 'prediction-projects/**/Packages/**', 'prediction-projects/**/ProjectSettings/**', 'prediction/**', '.github/workflows/prediction.yml') }}
           restore-keys: Prediction-Library-${{ matrix.solution }}-${{ inputs.profiling && 'dev' || 'rel' }}-
       - name: Build dedicated prediction player
+        if: matrix.solution != 'framework'
         uses: game-ci/unity-builder@v5
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -219,6 +255,7 @@ jobs:
           path: |
             prediction-projects/${{ matrix.solution }}/prediction-provenance.json
             prediction-projects/${{ matrix.solution }}/Logs/
+            prediction-projects/${{ matrix.solution }}/build-*.log
           retention-days: 14
 
   start_server:

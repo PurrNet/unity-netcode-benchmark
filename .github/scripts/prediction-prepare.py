@@ -102,9 +102,15 @@ def prepare(solution, output, prediction_source=None, framework_source=None, edi
         shutil.copytree(package, output / 'Packages/dev.purrnet.simulation', ignore=shutil.ignore_patterns('Samples~', 'Release~'))
         manifest['dependencies']['dev.purrnet.purrnet'] = purrnet
         (output / 'ProjectSettings/PurrNetSettings.asset').write_text('{}\n', encoding='utf-8')
-        provenance.update(frameworkCommit=git(framework_source, 'rev-parse', 'HEAD'),
-                          frameworkDirty=bool(git(framework_source, 'status', '--porcelain')),
-                          purrnetDependency=purrnet, tickRate=tick_rate)
+        released = framework_source / 'framework-release.json'
+        if released.is_file():
+            # The files of a release, which are no checkout and say themselves what they were made from.
+            release = json.loads(released.read_text(encoding='utf-8'))
+            provenance.update(frameworkRelease=release['release'], frameworkCommit=release['commit'], frameworkDirty=False)
+        else:
+            provenance.update(frameworkCommit=git(framework_source, 'rev-parse', 'HEAD'),
+                              frameworkDirty=bool(git(framework_source, 'status', '--porcelain')))
+        provenance.update(purrnetDependency=purrnet, tickRate=tick_rate)
     else:
         provenance['vendoredSourceCommit'] = provenance['benchmarkCommit']
     if solution == 'quantum':

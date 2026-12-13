@@ -6,3 +6,6 @@ __pycache__/
 /prediction-results/
 /prediction-source/
 /prediction-native-profile/
+/framework-source/
+/framework-purr/
+/framework-download/

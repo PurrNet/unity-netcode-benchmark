@@ -16,7 +16,7 @@ as each owned one, rollbacks included (the Framework runs the world whole, so it
 its ticks). Framework and Quantum only predict the whole world here.
 
 Dispatch **Prediction Benchmark** (`.github/workflows/prediction.yml`) or build and run locally. The
-workflow builds isolated players for all but the Framework, whose source is private, and runs cases sequentially, and uploads
+workflow builds isolated players, runs cases sequentially, and uploads
 `prediction-benchmark-results` with raw peer JSON, logs, launch commands, a Markdown summary,
 and a standalone HTML report. It does not replace `docs/latest.*`, the replication scorecard,
 promotional charts, or the existing benchmark-history upload.
@@ -212,9 +212,10 @@ captures finish. Open the files in Unity's Memory Profiler; timing and heap figu
 report were recorded before capture. The launcher rejects missing captures and older
 players that ignore the request. Ordinary runs do not request snapshots.
 
-The Framework's source is private, so its player is built and measured by a workflow of its own
-repository, beside the players a run of this one built with `build_only`. Every player of one
-comparison uses the same Unity version and runs in the same job.
+The Framework's own repository is private. What its player is built from, its Unity package and its
+Linux compiler, is a release of this repository for each version measured (`framework-v0.14.0`), which
+the workflow's `framework_release` names. Every player of one comparison uses the same Unity version
+and runs in the same job.
 
 ## Round trips, loss and traffic
 
