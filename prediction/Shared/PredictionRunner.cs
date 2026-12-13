@@ -13,10 +13,10 @@ namespace PredictionBench
     public class PredictionReport
     {
         public int schemaVersion = 1;
-        public string suite = "prediction", workload = "sequenced-state-v1";
+        public string suite = "prediction", workload = "held-input-v2";
         public string solution, predictionScope, replayDefinition, unityVersion, peer, role, diagnosticJson, provenanceJson;
-        public string workCountersJson;
-        public bool success, restoresAvailable;
+        public string workCountersJson, matchWindowJson;
+        public bool success, restoresAvailable, serverIsObserver;
         public bool linuxMetricsAvailable, developmentBuild;
         public bool cpuMetricsAvailable;
         public bool detailedDiagnostics;
@@ -48,6 +48,7 @@ namespace PredictionBench
 
         private void Awake()
         {
+            WindowsTimers.Keep();
             Application.targetFrameRate = 60;
             Application.runInBackground = true;
             QualitySettings.vSyncCount = 0;
@@ -61,10 +62,12 @@ namespace PredictionBench
                 objects = int.Parse(Arg("-benchObjects", "32")), tickRate = int.Parse(Arg("-tickRate", "60")),
                 port = int.Parse(Arg("-port", "17800")), seconds = float.Parse(Arg("-benchSeconds", "10"), System.Globalization.CultureInfo.InvariantCulture),
                 warmupSeconds = float.Parse(Arg("-warmupSeconds", "3"), System.Globalization.CultureInfo.InvariantCulture),
-                detailedDiagnostics = bool.Parse(Arg("-predictionDiagnostics", Debug.isDebugBuild ? "true" : "false"))
+                detailedDiagnostics = bool.Parse(Arg("-predictionDiagnostics", Debug.isDebugBuild ? "true" : "false")),
+                cloudRttMs = float.Parse(Arg("-cloudRtt", "-1"), System.Globalization.CultureInfo.InvariantCulture),
+                cloudLossPercent = float.Parse(Arg("-cloudLoss", "0"), System.Globalization.CultureInfo.InvariantCulture)
             };
             _report = new PredictionReport { solution = adapter.Solution, predictionScope = adapter.PredictionScope,
-                replayDefinition = adapter.ReplayDefinition, restoresAvailable = adapter.RestoresAvailable,
+                replayDefinition = adapter.ReplayDefinition, restoresAvailable = adapter.RestoresAvailable, serverIsObserver = adapter.ServerIsObserver,
                 unityVersion = Application.unityVersion, peer = _config.peer, role = _config.role, config = _config,
                 detailedDiagnostics = _config.detailedDiagnostics };
             _report.provenanceJson = Resources.Load<TextAsset>("PredictionProvenance").text;
@@ -86,7 +89,7 @@ namespace PredictionBench
             float deadline = Time.realtimeSinceStartup + 120;
             while (!adapter.Connected)
             {
-                if (_error != null || Time.realtimeSinceStartup > deadline) { Finish(false, _error ?? "Connection timeout"); yield break; }
+                if (_error != null || Time.realtimeSinceStartup > deadline) { Finish(false, _error ?? "Connection timeout. " + adapter.Describe()); yield break; }
                 yield return null;
             }
             if (adapter.Server) Debug.Log("[PredictionBench] Server listening");
@@ -98,7 +101,7 @@ namespace PredictionBench
             if (adapter.Server) adapter.Spawn();
             while (adapter.Snapshot().Length != _config.objects)
             {
-                if (_error != null || Time.realtimeSinceStartup > deadline) { Finish(false, _error ?? "Spawn timeout"); yield break; }
+                if (_error != null || Time.realtimeSinceStartup > deadline) { Finish(false, _error ?? $"Spawn timeout: {adapter.Snapshot().Length} of {_config.objects} objects. {adapter.Describe()}"); yield break; }
                 yield return new WaitForSecondsRealtime(0.1f);
             }
             var observed = adapter.Snapshot();
@@ -145,6 +148,7 @@ namespace PredictionBench
             PredictionWorkload.Sampling = false;
             _report.diagnosticJson = adapter.EndDiagnostics();
             _report.workCountersJson = adapter.EndWorkCounters();
+            _report.matchWindowJson = adapter.MatchWindowJson();
             _report.memoryDiagnosticJson = adapter.MemoryDiagnostics();
             _report.forwardCalls = PredictionWorkload.ForwardCalls;
             _report.replayCalls = PredictionWorkload.ReplayCalls;

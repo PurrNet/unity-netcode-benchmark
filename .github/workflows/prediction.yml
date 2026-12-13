@@ -37,7 +37,7 @@ on:
         type: boolean
         default: false
       solutions:
-        description: "Prediction adapters: purrdiction,purrdiction-owned,fishnet,fusion (owned is optional)"
+        description: "Full prediction: purrdiction,quantum,fishnet,fusion. Owned objects only: purrdiction-owned,fishnet-owned,fusion-owned. framework builds locally only"
         default: "purrdiction,fishnet,fusion"
         required: true
       client_counts:
@@ -237,7 +237,7 @@ jobs:
   benchmark:
     # Hosted loopback jobs have separate VMs; keep Fusion and custom runners serialized.
     concurrency:
-      group: ${{ inputs.runner == 'ubuntu-latest' && !contains(inputs.solutions, 'fusion') && format('prediction-hosted-{0}', github.run_id) || 'netcode-scaling-bench' }}
+      group: ${{ inputs.runner == 'ubuntu-latest' && !contains(inputs.solutions, 'fusion') && !contains(inputs.solutions, 'quantum') && format('prediction-hosted-{0}', github.run_id) || 'netcode-scaling-bench' }}
       cancel-in-progress: false
       queue: max
     needs: [plan, build, start_server]
@@ -279,6 +279,7 @@ jobs:
           WARMUP: ${{ inputs.warmup_seconds }}
           REGION: ${{ inputs.region }}
           DIAGNOSTICS: ${{ inputs.diagnostics }}
+          PREDICTION_QUANTUM_APP_ID: ${{ secrets.PREDICTION_QUANTUM_APP_ID }}
         run: python3 .github/scripts/prediction-bench.py --solutions "$SOLUTIONS" --clients "$CLIENTS" --ticks "$TICKS" --objects "$OBJECTS" --seconds "$SECONDS" --repeats "$REPEATS" --warmup "$WARMUP" --region "$REGION" --diagnostics "$DIAGNOSTICS"
       - name: Render separate prediction report
         if: always()

@@ -243,7 +243,7 @@ def fixture():
                 'p99FrameMs': 18, 'managedHeapBytes': 1048576, 'peakRssBytes': 2097152,
                 'gcAllocBytes': 100, 'gcAllocEstimated': False},
             'finalState': [{'index': i, 'owned': role == 'client', 'state': dict(x=3, z=-2,
-                lastSequence=100, appliedInputs=100, hash=123, a=1, b=2, c=3)} for i in range(2)]}
+                lastSequence=100, appliedInputs=100, hash=123, heldX=0, heldZ=0, movedTicks=90)} for i in range(2)]}
     return case, reports
 
 
@@ -330,7 +330,7 @@ class Matrix(unittest.TestCase):
         cases = bench.make_plan('purrdiction,fishnet,fusion', '1,2,4', '20,60', '32,128', 3, 10, 3)
         self.assertEqual(len(cases), 108)
         self.assertEqual({case['objects'] for case in cases}, {32, 128})
-        self.assertTrue(all(case['workload'] == 'sequenced-state-v1' for case in cases))
+        self.assertTrue(all(case['workload'] == 'held-input-v2' for case in cases))
 
     def test_rejects_replication_netcode_names(self):
         with self.assertRaises(ValueError): bench.make_plan('purrnet', '1', '60', '32', 1, 10, 3)
@@ -460,7 +460,7 @@ class Validation(unittest.TestCase):
     def test_missing_ownership_and_inactive_inputs_rejected(self):
         case, reports = fixture()
         reports['client-1']['finalState'][1]['owned'] = False
-        reports['client-1']['ownedObjects'] = 1
+        reports['client-1'].update(ownedObjects=1, ownedForwardCalls=60)
         with self.assertRaisesRegex(ValueError, 'exactly one owner'): bench.validate_case(case, reports)
         case, reports = fixture()
         for data in reports.values(): data['finalState'][0]['state']['appliedInputs'] = 0
@@ -490,6 +490,7 @@ class Reports(unittest.TestCase):
                     role = report['role']
                     owned_index = 0 if report['peer'] == 'client-1' else 1
                     report['ownedObjects'] = 0 if role == 'server' else 1
+                    report['ownedForwardCalls'] = 0 if role == 'server' else 60
                     for pawn in report['finalState']:
                         pawn['owned'] = role == 'client' and pawn['index'] == owned_index
                     report.update(WorkCounters().report(work_window(amount)))
@@ -659,6 +660,108 @@ class Reports(unittest.TestCase):
         self.assertEqual(reporter.stable_machine(machine), machine)
 
 
+class Scopes(unittest.TestCase):
+    def full_case(self, remote_calls):
+        case, reports = fixture()
+        client = reports['client-1']
+        client.update(ownedObjects=1, forwardCalls=120 + remote_calls, replayCalls=0, ownedForwardCalls=120, ownedReplayCalls=0)
+        return case, client
+
+    def test_every_owned_variant_has_a_full_counterpart_and_its_own_scope(self):
+        for solution in bench.SOLUTIONS:
+            self.assertIn(solution.removesuffix('-owned'), bench.SOLUTIONS)
+            self.assertEqual(bench.scope(solution), 'owned' if solution.endswith('-owned') else 'full')
+        self.assertEqual(bench.SOLUTIONS, prepare.SOLUTIONS)
+
+    def test_full_prediction_that_leaves_remote_objects_to_snapshots_is_rejected(self):
+        case, client = self.full_case(remote_calls=0)
+        with self.assertRaisesRegex(ValueError, 'not full prediction'): bench.validate_scope(case, 'client-1', client)
+        bench.validate_scope({**case, 'solution': 'fishnet-owned'}, 'client-1', client)
+        case, client = self.full_case(remote_calls=120)
+        bench.validate_scope(case, 'client-1', client)
+
+    def render(self, solutions, edit=lambda solution, reports: None, link=None):
+        with tempfile.TemporaryDirectory() as directory:
+            root, cases = Path(directory), []
+            for number, solution in enumerate(solutions, 1):
+                case, reports = fixture()
+                case.update(id=number, solution=solution, link=link)
+                cases.append(case)
+                for peer, report in reports.items(): report['solution'] = solution
+                edit(solution, reports)
+                (root / f'case-{number:04d}').mkdir()
+                for peer, report in reports.items(): (root / f'case-{number:04d}/{peer}.json').write_text(json.dumps(report))
+            (root / 'manifest.json').write_text(json.dumps(dict(suite='prediction', schemaVersion=1, cases=cases, machine={}, players={})))
+            (root / 'failures.json').write_text('[]')
+            data = reporter.render(root, root / 'report')
+            return data, (root / 'report/latest.md').read_text(), (root / 'report/index.html').read_text()
+
+    def test_scopes_are_shown_in_tables_of_their_own(self):
+        data, markdown, page = self.render(['fishnet-owned', 'fishnet'])
+        self.assertFalse(data['failures'])
+        full, owned = markdown.index('## Full prediction'), markdown.index('## Owned objects only')
+        self.assertTrue(full < markdown.index('| fishnet |') < owned < markdown.index('| fishnet-owned |'))
+        self.assertEqual(markdown.count('| Solution | Clients |'), 2)
+        self.assertEqual(page.count('<table>'), 2)
+
+    def test_an_observer_has_no_server_row_and_its_clients_count_their_own_traffic(self):
+        def edit(solution, reports):
+            for report in reports.values():
+                report['serverIsObserver'] = True
+                report['matchWindowJson'] = json.dumps(dict(sentBytes=200, sentDatagrams=2, receivedBytes=400, receivedDatagrams=4, meanUnconfirmedTicks=3.5))
+        data, _, _ = self.render(['quantum'], edit, dict(rttMs=67.0, lossPercent=0.0))
+        self.assertFalse(data['failures'])
+        self.assertEqual([row['role'] for row in data['groups']], ['client'])
+        self.assertEqual(data['groups'][0]['uploadBytesPerSecond'], (200 + 28 * 2) / 2)
+        self.assertEqual(data['groups'][0]['unconfirmedTicks'], 3.5)
+
+    def test_replays_a_solution_cannot_count_are_not_zero(self):
+        def edit(solution, reports):
+            for report in reports.values(): report['replayDefinition'] = 'unavailable: not counted'
+        data, _, _ = self.render(['framework'], edit)
+        self.assertTrue(all(row['replayCallbacksPerSecond'] is None for row in data['groups']))
+
+    def test_a_round_trip_is_refused_where_nothing_can_make_one(self):
+        self.assertEqual(len(bench.make_plan('quantum,framework', '2', '60', '32', 1, 5, 1, '67')), 2)
+        with self.assertRaisesRegex(ValueError, 'fusion'): bench.make_plan('framework,fusion', '2', '60', '32', 1, 5, 1, '67')
+
+
+class QuietMachine(unittest.TestCase):
+    def test_others_are_what_the_players_did_not_use(self):
+        samples = [(0, 100), (1, 101), (2, 104), (3, 107), (4, 107)]
+        self.assertEqual(bench.other_cores(samples, 1.5, 2.5, 1), 2)
+        self.assertEqual(bench.other_cores(samples, 3, 4, 1), 0)
+        with self.assertRaisesRegex(ValueError, 'around'): bench.other_cores(samples, 3, 5, 1)
+
+    def test_a_case_starts_only_after_a_quiet_stretch(self):
+        now, used, loads = [0], [0], iter([9, 0, 0, 9, 0, 0, 0, 0, 0])
+        def sleep(seconds):
+            now[0] += seconds
+            used[0] += seconds * next(loads)
+        bench.wait_until_quiet(1, 100, lambda: now[0], sleep, lambda: used[0])
+        self.assertEqual(now[0], 18)
+        loads = iter([9] * 20)
+        with self.assertRaisesRegex(bench.BusyMachine, '9.0 cores'): bench.wait_until_quiet(1, 10, lambda: now[0], sleep, lambda: used[0])
+
+    def test_this_machine_reports_its_load(self):
+        first = bench.machine_busy_seconds()
+        if first is not None: self.assertGreaterEqual(bench.machine_busy_seconds(), first)
+
+
+class ClientLinks(unittest.TestCase):
+    def totals(self, at, count):
+        way = dict(datagrams=count, bytes=count * 100, dropped=0, latestMs=33)
+        return json.dumps(dict(at=at, up=way, down=way))
+
+    def test_the_window_is_the_totals_around_it(self):
+        window = bench.link_window([self.totals(at, at * 10) for at in range(5)], 1.5, 2.5)
+        self.assertEqual((window['seconds'], window['up']['datagrams'], window['down']['bytes']), (2, 20, 2000))
+
+    def test_a_window_without_totals_or_traffic_is_refused(self):
+        with self.assertRaisesRegex(ValueError, 'no counters'): bench.link_window([self.totals(1, 1)], 0, 2)
+        with self.assertRaisesRegex(ValueError, 'carried nothing'): bench.link_window([self.totals(0, 5), self.totals(3, 5)], 1, 2)
+
+
 class Preparation(unittest.TestCase):
     def test_owned_variant_reuses_pinned_source_but_has_distinct_policy_and_adapter_hash(self):
         adapter_source = (prepare.ROOT / 'prediction/Adapters/purrdiction/PurrDictionPredictionAdapter.cs').read_text()
@@ -693,7 +796,7 @@ class Preparation(unittest.TestCase):
             self.assertEqual(owned['workCountersSchema'], 1)
             adapter_path = 'Adapter/PurrDictionPredictionAdapter.cs'
             self.assertNotEqual(full['adapterSha256'][adapter_path], owned['adapterSha256'][adapter_path])
-            self.assertTrue((root / 'owned/Assets/PredictionBench' / adapter_path).read_text().startswith('#define PURRDICTION_OWNED_ONLY\n'))
+            self.assertTrue((root / 'owned/Assets/PredictionBench' / adapter_path).read_text().startswith('#define PREDICTION_OWNED_ONLY\n'))
             self.assertFalse((root / 'full/Assets/PredictionBench' / adapter_path).read_text().startswith('#define'))
 
     def test_isolated_project_preserves_manager_guid_and_pins_git_dependencies(self):

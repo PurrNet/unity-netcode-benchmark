@@ -16,8 +16,13 @@ namespace PredictionBench
     {
         public NetworkManager manager;
         public FishNetPredictionPawn prefab;
+#if PREDICTION_OWNED_ONLY
+        public override string Solution => "fishnet-owned";
+        public override string PredictionScope => "state forwarding disabled: a client predicts its own objects; the others' state arrives in an unreliable SyncVar";
+#else
         public override string Solution => "fishnet";
-        public override string PredictionScope => "owned and spectator objects; state forwarding enabled";
+        public override string PredictionScope => "state forwarding enabled: a client simulates and replays every object";
+#endif
         public override string ReplayDefinition => "ReplicateState.ContainsReplayed";
         public override bool RestoresAvailable => true;
         public override bool Connected => Server ? manager.ServerManager.Started : manager.ClientManager.Started;

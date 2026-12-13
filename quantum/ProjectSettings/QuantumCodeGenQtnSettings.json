@@ -1,0 +1,32 @@
+{
+    "SimulationOutputPath": "Assets/QuantumUser/Simulation/Generated",
+    "ViewOutputPath": "Assets/QuantumUser/View/Generated",
+    "LogVerbose": false,
+    "GeneratorOptions": {
+        "UserUsings": [
+            "#if QUANTUM_UNITY",
+            "TooltipAttribute = UnityEngine.TooltipAttribute",
+            "HeaderAttribute = UnityEngine.HeaderAttribute",
+            "SpaceAttribute = UnityEngine.SpaceAttribute",
+            "RangeAttribute = UnityEngine.RangeAttribute",
+            "HideInInspectorAttribute = UnityEngine.HideInInspector",
+            "PreserveAttribute = UnityEngine.Scripting.PreserveAttribute",
+            "FormerlySerializedAsAttribute = UnityEngine.Serialization.FormerlySerializedAsAttribute",
+            "MovedFromAttribute = UnityEngine.Scripting.APIUpdating.MovedFromAttribute",
+            "CreateAssetMenu = UnityEngine.CreateAssetMenuAttribute",
+            "RuntimeInitializeOnLoadMethodAttribute = UnityEngine.RuntimeInitializeOnLoadMethodAttribute",
+            "#endif"
+        ],
+        "NewLine": 0,
+        "PrototypeSuffix": "Prototype",
+        "PrototypePrefix": "",
+        "UnityPrototypeSuffix": "",
+        "UnityPrototypePrefix": "QPrototype",
+        "ImportLegacyScripts": true,
+        "LegacyCodeGenOptions": 0,
+        "LibName": "",
+        "FileNamePrefix": "Quantum",
+        "MaxLinesPerFile": 2147483647,
+        "Defines": []
+    }
+}

@@ -1,0 +1,27 @@
+#pragma max_players 16
+
+input
+{
+    Int32 Sequence;
+    Int32 X;
+    Int32 Z;
+}
+
+global
+{
+    Int32 PlayersAdded;
+}
+
+component PredictionPawn
+{
+    player_ref Player;
+    Int32 Index;
+    Int32 X;
+    Int32 Z;
+    Int32 LastSequence;
+    Int32 AppliedInputs;
+    Int32 Hash;
+    Int32 HeldX;
+    Int32 HeldZ;
+    Int32 MovedTicks;
+}

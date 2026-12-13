@@ -13,8 +13,13 @@ namespace PredictionBench
         public FusionPredictionPawn prefab;
         private NetworkRunner _runner;
         private int _sequence;
+#if PREDICTION_OWNED_ONLY
+        public override string Solution => "fusion-owned";
+        public override string PredictionScope => "Server mode: a client predicts objects it has input authority over; proxies receive networked state";
+#else
         public override string Solution => "fusion";
-        public override string PredictionScope => "native Server mode input authority; proxies receive networked state";
+        public override string PredictionScope => "Server mode with NetworkRunner.SetIsSimulated on every proxy: a client predicts and re-simulates every object";
+#endif
         public override string ReplayDefinition => "NetworkRunner.IsResimulation";
         public override bool Connected => _runner && _runner.IsRunning && (Server || _runner.LocalPlayer.IsRealPlayer);
         public override int ConnectedClients => _runner ? _runner.ActivePlayers.Count() : 0;

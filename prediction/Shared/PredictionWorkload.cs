@@ -13,7 +13,7 @@ namespace PredictionBench
     public struct DriveState
     {
         public int x, z, lastSequence, appliedInputs;
-        public int hash, a, b, c;
+        public int hash, heldX, heldZ, movedTicks;
     }
 
     public static class PredictionWorkload
@@ -28,6 +28,8 @@ namespace PredictionBench
         {
             if (Running) sequence++;
             if (sequence == 0) return default;
+            // Once input generation stopped, every tick sends the same last command, which lets go.
+            if (!Running) return new DriveInput { sequence = sequence + 1 };
             return new DriveInput { sequence = sequence,
                 x = (sequence / 12 & 1) == 0 ? 1 : -1,
                 z = (sequence / 19 & 1) == 0 ? 1 : -1 };
@@ -40,21 +42,25 @@ namespace PredictionBench
                 if (replay) ReplayCalls++; else ForwardCalls++;
                 if (owned) { if (replay) OwnedReplayCalls++; else OwnedForwardCalls++; }
             }
-            // This workload consumes sequenced commands once. Repeated/absent inputs do not
-            // advance its state, allowing exact final convergence after input generation stops.
-            if (input.sequence <= state.lastSequence) return;
             unchecked
             {
-                state.x += input.x;
-                state.z += input.z;
-                state.lastSequence = input.sequence;
-                state.appliedInputs++;
-                state.hash = state.hash * 31 + input.sequence;
-                state.a = state.a * 17 + input.x;
-                state.b = state.b * 23 + input.z;
-                state.c = state.c * 13 + input.x * input.z;
+                // A command counts once. Held in the state, it goes on moving the pawn on every tick after, so a
+                // machine that has no newer command predicts the same motion whatever its netcode does about
+                // missing inputs, and predicting another player's pawn changes what is seen.
+                if (input.sequence > state.lastSequence)
+                {
+                    state.heldX = input.x;
+                    state.heldZ = input.z;
+                    state.lastSequence = input.sequence;
+                    state.appliedInputs++;
+                    state.hash = state.hash * 31 + input.sequence;
+                    if (Sampling) AppliedInputs++;
+                }
+                if ((state.heldX | state.heldZ) == 0) return;
+                state.x += state.heldX;
+                state.z += state.heldZ;
+                state.movedTicks++;
             }
-            if (Sampling) AppliedInputs++;
         }
 
         public static void Correction(DriveState before, DriveState after)

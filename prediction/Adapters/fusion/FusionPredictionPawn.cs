@@ -16,17 +16,24 @@ namespace PredictionBench
     }
     public struct FusionDriveState : INetworkStruct
     {
-        public int x, z, lastSequence, appliedInputs, hash, a, b, c;
+        public int x, z, lastSequence, appliedInputs, hash, heldX, heldZ, movedTicks;
         public DriveState ToCommon() => new DriveState { x = x, z = z, lastSequence = lastSequence,
-            appliedInputs = appliedInputs, hash = hash, a = a, b = b, c = c };
+            appliedInputs = appliedInputs, hash = hash, heldX = heldX, heldZ = heldZ, movedTicks = movedTicks };
         public static FusionDriveState From(DriveState state) => new FusionDriveState { x = state.x, z = state.z,
             lastSequence = state.lastSequence, appliedInputs = state.appliedInputs,
-            hash = state.hash, a = state.a, b = state.b, c = state.c };
+            hash = state.hash, heldX = state.heldX, heldZ = state.heldZ, movedTicks = state.movedTicks };
     }
     public class FusionPredictionPawn : NetworkBehaviour
     {
         [Networked] public int Index { get; set; }
         [Networked] public FusionDriveState State { get; set; }
+#if !PREDICTION_OWNED_ONLY
+        // A client simulates what it has input authority over. This has it predict everyone else's pawns too.
+        public override void Spawned()
+        {
+            if (Object.IsProxy) Runner.SetIsSimulated(Object, true);
+        }
+#endif
         public override void FixedUpdateNetwork()
         {
             var state = State.ToCommon();

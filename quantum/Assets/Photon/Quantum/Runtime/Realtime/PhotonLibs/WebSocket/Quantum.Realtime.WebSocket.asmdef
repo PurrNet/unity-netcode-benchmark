@@ -1,0 +1,18 @@
+{
+    "name": "Quantum.Realtime.WebSocket",
+    "rootNamespace": "",
+    "references": [],
+    "includePlatforms": [
+        "WebGL"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "!QUANTUM_DISABLE_REALTIME"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

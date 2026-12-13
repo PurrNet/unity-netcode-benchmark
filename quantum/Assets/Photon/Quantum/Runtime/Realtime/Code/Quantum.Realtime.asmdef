@@ -1,0 +1,22 @@
+{
+    "name": "Quantum.Realtime",
+    "rootNamespace": "",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "!QUANTUM_DISABLE_REALTIME"
+    ],
+    "versionDefines": [
+        {
+            "name": "Unity",
+            "expression": "1.0.0",
+            "define": "SUPPORTED_UNITY"
+        }
+    ],
+    "noEngineReferences": false
+}

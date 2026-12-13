@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    NUnit tests of the simulation, run with: dotnet test
+    Compiles the test files of this folder and the tests shipped with the Quantum SDK, which also run in the Unity Test Runner.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- the shared Unity test sources are not annotated -->
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="[UnityProjectPath]/Tests/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
+    <PackageReference Include="NUnit" Version="4.3.2" />
+    <PackageReference Include="NUnit.Analyzers" Version="4.7.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="5.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Quantum.Simulation.Dotnet/Quantum.Simulation.Dotnet.csproj" />
+  </ItemGroup>
+
+  <!-- the engine dlls are plain references of the simulation project, they are not passed on to this one -->
+  <ItemGroup>
+    <Reference Include="Quantum.Log">
+      <HintPath>../Lib/$(Configuration)/Quantum.Log.dll</HintPath>
+    </Reference>
+    <Reference Include="Quantum.Engine">
+      <HintPath>../Lib/$(Configuration)/Quantum.Engine.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+</Project>

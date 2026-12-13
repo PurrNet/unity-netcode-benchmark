@@ -1,8 +1,22 @@
 # Prediction benchmark
 
-This is a separate suite from the repository's replication benchmarks. Dispatch **Prediction
-Benchmark** (`.github/workflows/prediction.yml`). It builds isolated players for **PurrDiction,
-FishNet prediction, and Photon Fusion 2 Server mode**, runs cases sequentially, and uploads
+This is a separate suite from the repository's replication benchmarks. It compares **PurrNet
+Framework, PurrDiction, Photon Quantum 3, FishNet prediction and Photon Fusion 2 Server mode**.
+
+Solutions are measured in two groups, reported in tables of their own and never mixed:
+
+- **Full prediction** (`framework`, `purrdiction`, `quantum`, `fishnet`, `fusion`): a client predicts
+  and re-simulates every object, other players' included.
+- **Owned objects only** (`purrdiction-owned`, `fishnet-owned`, `fusion-owned`): a client predicts its
+  own objects, and shows the others as the server last confirmed them.
+
+The second does less and shows something else, so its numbers say nothing about the first. A case
+of a full solution is rejected unless its clients simulated each remote object at least 80% as often
+as each owned one, rollbacks included (the Framework runs the world whole, so its counts follow from
+its ticks). Framework and Quantum only predict the whole world here.
+
+Dispatch **Prediction Benchmark** (`.github/workflows/prediction.yml`) or build and run locally. The
+workflow builds isolated players for all but the Framework, whose source is private, and runs cases sequentially, and uploads
 `prediction-benchmark-results` with raw peer JSON, logs, launch commands, a Markdown summary,
 and a standalone HTML report. It does not replace `docs/latest.*`, the replication scorecard,
 promotional charts, or the existing benchmark-history upload.
@@ -71,10 +85,13 @@ share the replication scaling runner lock and queue without replacing one anothe
 
 ## Workload and adapters
 
-`sequenced-state-v1` supplies a changing, 12-byte logical input (`sequence`, `x`, `z`) through
+`held-input-v2` supplies a changing, 12-byte logical input (`sequence`, `x`, `z`) through
 each solution's native client-input path. Eight integers form a 32-byte logical state: position,
-last sequence, applied command count, and four accumulators. Simulation consumes each newer
-command once; absent/repeated commands leave state unchanged. Histories, native framing,
+last sequence, applied command count, a hash of the commands, the held direction and the ticks
+moved. Each newer command counts once. Its direction is held in the state and moves the object on
+every tick until the next one, so predicting another player's object changes what a client shows,
+and every solution predicts a missing input the same way. The retained results from before it used
+`sequenced-state-v1`, where a repeated command did nothing. Histories, native framing,
 compression and redundant input transmission are left to the solution. Logical payload size
 does not imply identical wire bytes.
 
@@ -86,10 +103,14 @@ Object populations are fixed independently of connection count.
 
 | Adapter | Native path | Prediction scope |
 |---|---|---|
+| PurrNet Framework | `SimulatedIdentity`, `[Simulate]`, `IInput.Sample`; native code | Every object: deterministic world rollback, inputs on the wire |
+| Photon Quantum 3 | Qtn component and `input`, `SystemMainThreadFilter`, `CallbackPollInput`; its default rollback policy and no checksums, as its manual has a release build | Every object: deterministic world rollback, inputs on the wire |
 | PurrDiction | `PredictedIdentity<INPUT, STATE>`, `GetFinalInput`, `Simulate`; `FullPrediction` | Every object participates in world prediction/replay |
 | PurrDiction owned (optional `purrdiction-owned`) | Same API and source revision; existing `PredictedIfOwned` policy | Owned objects predict and replay; remote objects run verified `ServerRelay` ticks |
 | FishNet | `TickNetworkBehaviour`, `[Replicate]`, `[Reconcile]`; prediction and state forwarding enabled | Owned objects and spectators process forwarded state/input |
-| Fusion 2 | `INetworkInput`, `OnInput`, `[Networked]` state, `FixedUpdateNetwork`; dedicated `GameMode.Server` | Native input-authority prediction; proxies receive networked state |
+| FishNet owned (`fishnet-owned`) | The same, state forwarding disabled; an unreliable `SyncVar` carries state to those who don't own the object | Owned objects only |
+| Fusion 2 | `INetworkInput`, `OnInput`, `[Networked]` state, `FixedUpdateNetwork`; dedicated `GameMode.Server`; `SetIsSimulated` on proxies | Every object |
+| Fusion 2 owned (`fusion-owned`) | The same without `SetIsSimulated`, which is Fusion's default | Objects with input authority; proxies receive networked state |
 
 Fusion's Shared Mode is deliberately excluded. It has a different authority model and does not
 exercise this server-authoritative rollback/resimulation path. FishNet's state forwarding is
@@ -97,7 +118,11 @@ explicitly enabled in the generated prefab. These scopes are reported alongside 
 solution doing less speculative world work cannot be described as performing the same service
 just because its CPU number is smaller.
 
-Input distribution also follows each native API. Fusion collects one 12-byte command per
+Quantum has no server that runs the game: Photon's relays inputs. The harness's server peer is a
+client with no player that only watches the match, to give the reference state. It has no server
+row, rather than a zero.
+
+Input distribution also follows each native API. Fusion, Quantum and the Framework collect one 12-byte command per
 player per tick in `OnInput`; all of that player's input-authority pawns consume that stream.
 PurrDiction and FishNet collect a command separately for each owned pawn. Pawns use the same
 command generator, but input record counts are not normalized across adapters. This workload
@@ -158,8 +183,8 @@ The workflow shares the replication suite's concurrency lock to prevent concurre
 on a dedicated runner.
 
 PurrDiction and FishNet use loopback; Fusion uses Photon Cloud in the requested region, with the
-existing project's Photon app settings and CCU limits. There is no artificial delay, jitter or
-loss in this first suite. Route differences influence replay volume, so do not turn these CPU
+existing project's Photon app settings and CCU limits. Without `--rtts` there is no artificial delay,
+jitter or loss. Route differences influence replay volume, so do not turn these CPU
 numbers into an unconditional ranking. Raw interface counters are host-wide loopback totals,
 not per-process on-wire bandwidth, and do not include Fusion's cloud traffic.
 The raw PurrDiction `rttMs` field is currently an unavailable zero placeholder; it is not an
@@ -186,7 +211,41 @@ captures finish. Open the files in Unity's Memory Profiler; timing and heap figu
 report were recorded before capture. The launcher rejects missing captures and older
 players that ignore the request. Ordinary runs do not request snapshots.
 
+## Round trips, loss and traffic
+
+`--rtts 0,67,133,267` puts a UDP link of the harness's own (`prediction-link.py`) between each client
+and the server. It delays each way by half, drops `--losses` percent each way, and counts the
+datagrams and bytes of the measured window. 67, 133 and 267 ms are 4, 8 and 16 ticks at 60 Hz.
+
+Photon's cloud has no place for that link. Quantum's client measures how far its region is, adds what
+is missing of the round trip with Photon's own network simulation, and counts its own traffic. A
+region further away than the round trip asked for fails the case; at `0` nothing is added, and the
+raw `matchWindowJson` has the distance as `naturalRttMs`. Fusion runs without `--rtts` only.
+
 ## Local runs
+
+`prediction-build.py` prepares and builds one solution. The Framework also needs its source, the
+PurrNet it rides on and a `purr` built from that source; its tick rate is part of its build.
+
+```powershell
+$unity = 'C:/Program Files/Unity/Hub/Editor/6000.3.29f1/Editor/Unity.exe'
+python .github/scripts/prediction-build.py quantum --editor $unity
+python .github/scripts/prediction-build.py fishnet --editor $unity
+python .github/scripts/prediction-build.py purrdiction --editor $unity --prediction-source C:/path/to/PurrDiction
+python .github/scripts/prediction-build.py framework --editor $unity --framework-source C:/path/to/framework --purrnet "https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.26.1" --purr C:/path/to/purr.exe
+$env:PREDICTION_QUANTUM_APP_ID = '<App ID of a Quantum 3 app>'
+python .github/scripts/prediction-bench.py --solutions framework,purrdiction,quantum,fishnet --clients 4 --ticks 60 --objects 100,1000 --rtts 0,67,133 --seconds 30 --warmup 20
+```
+
+On Windows 11 a process with no window has its timers slowed, to about 34 frames a second. The players
+turn that off for themselves (`WindowsTimers.cs`), as a server's frames would otherwise be fewer than
+its ticks.
+
+For numbers to keep, add `--max-other-cores 1.5`. Each case then waits for ten quiet seconds, and is
+measured again (up to five times) when everything but its players used more than that during its
+window. Every case records what the rest of the machine used in `machine.json`, limit or not.
+
+The steps apart:
 
 Generate projects without modifying the replication projects. PurrDiction needs a source checkout;
 its runtime, editor and codegen are copied with existing Unity GUIDs and its declared PurrNet

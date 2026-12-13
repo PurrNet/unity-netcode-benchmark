@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Independent prediction case matrix, barriers and strict final-state validation."""
 import argparse
+import ctypes
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hashlib
@@ -18,8 +19,20 @@ import threading
 import time
 import uuid
 
-SOLUTIONS = ('purrdiction', 'purrdiction-owned', 'fishnet', 'fusion')
-WORKLOAD = 'sequenced-state-v1'
+SOLUTIONS = ('purrdiction', 'framework', 'quantum', 'fishnet', 'fusion', 'purrdiction-owned', 'fishnet-owned', 'fusion-owned')
+
+
+def scope(solution):
+    """Predicting every object and predicting only a player's own are different results, never compared in one table."""
+    return 'owned' if solution.endswith('-owned') else 'full'
+
+
+# Photon's servers are reached over the internet, where no local link stands between a client and its server.
+CLOUD = ('fusion', 'fusion-owned', 'quantum')
+# Of those, the ones whose client can delay and drop its own datagrams, which it does up to the round trip asked for.
+CLOUD_LINK = ('quantum',)
+PORT = 17800
+WORKLOAD = 'held-input-v2'
 WORK_COUNTER_NAMES = (
     'deltaFramesWrittenTotal', 'fullFramesSentTotal',
     'deltaSectionDeleteBitsTotal', 'deltaSectionHierarchyBitsTotal',
@@ -108,6 +121,47 @@ def host_snapshot(proc=Path('/proc'), sysfs=Path('/sys')):
                 clockSource=read(sysfs / 'devices/system/clocksource/clocksource0/current_clocksource') or None)
 
 
+class BusyMachine(RuntimeError):
+    pass
+
+
+def machine_busy_seconds(proc=Path('/proc')):
+    """Processor seconds everything on this machine used since it started, or None where that can't be read."""
+    if os.name == 'nt':
+        idle, kernel, user = (ctypes.c_uint64() for _ in range(3))
+        if not ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(user)):
+            return None
+        return (kernel.value + user.value - idle.value) / 1e7  # The kernel's time includes the idle time.
+    try:
+        ticks = [int(value) for value in (proc / 'stat').read_text().splitlines()[0].split()[1:9]]
+        return (sum(ticks) - ticks[3] - ticks[4]) / os.sysconf('SC_CLK_TCK')
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def other_cores(samples, start, end, players):
+    """Cores that everything but the players used over a window, from (time, busy seconds) around it."""
+    before = [sample for sample in samples if sample[0] <= start]
+    after = [sample for sample in samples if sample[0] >= end]
+    if not before or not after:
+        raise ValueError('No machine load samples around the measured window')
+    (first, busy), (last, busy_after) = before[-1], after[0]
+    return max(0, (busy_after - busy) / (last - first) - players)
+
+
+def wait_until_quiet(limit, patience, clock=time.monotonic, sleep=time.sleep, busy=machine_busy_seconds):
+    """Wait for ten seconds in a row with at most limit cores in use."""
+    deadline = clock() + patience
+    quiet = 0
+    while quiet < 5:
+        at, used = clock(), busy()
+        sleep(2)
+        cores = (busy() - used) / (clock() - at)
+        quiet = quiet + 1 if cores <= limit else 0
+        if quiet < 5 and clock() > deadline:
+            raise BusyMachine(f'Other programs still used {cores:.1f} cores after waiting {patience:.0f} seconds for at most {limit:g}')
+
+
 def csv_ints(text, minimum, maximum):
     values = [int(value.strip()) for value in text.split(',')]
     if not values or len(values) != len(set(values)) or any(not minimum <= x <= maximum for x in values):
@@ -115,7 +169,14 @@ def csv_ints(text, minimum, maximum):
     return values
 
 
-def make_plan(solutions, clients, ticks, objects, repeats, seconds, warmup):
+def csv_numbers(text, maximum, what):
+    values = [float(value) for value in text.split(',')]
+    if len(values) != len(set(values)) or any(not math.isfinite(x) or not 0 <= x <= maximum for x in values):
+        raise ValueError(f'{what}: expected unique numbers in [0, {maximum}]: {text!r}')
+    return values
+
+
+def make_plan(solutions, clients, ticks, objects, repeats, seconds, warmup, rtts=None, losses='0'):
     selected = [s.strip() for s in solutions.split(',')]
     if not selected or len(selected) != len(set(selected)) or any(s not in SOLUTIONS for s in selected):
         raise ValueError('Solutions must be unique entries from ' + ','.join(SOLUTIONS))
@@ -124,14 +185,22 @@ def make_plan(solutions, clients, ticks, objects, repeats, seconds, warmup):
         raise ValueError('Each object count must give every client at least one owned object')
     if not 1 <= repeats <= 20 or not math.isfinite(seconds) or not 0.1 <= seconds <= 600 or not math.isfinite(warmup) or not 0 <= warmup <= 60:
         raise ValueError('Invalid measurement duration, warmup or repeat count')
+    links = [None]
+    if rtts is not None:
+        unlinked = [s for s in selected if s in CLOUD and s not in CLOUD_LINK]
+        if unlinked:
+            raise ValueError('--rtts needs a link in front of each client, which these have no place for: run ' + ', '.join(unlinked) + ' without it')
+        links = [dict(rttMs=rtt, lossPercent=loss) for rtt, loss in itertools.product(csv_numbers(rtts, 2000, '--rtts'), csv_numbers(losses, 50, '--losses'))]
+    elif losses != '0':
+        raise ValueError('--losses needs --rtts, which puts a link between each client and the server')
     cases = []
-    for n, t, o in itertools.product(counts, rates, populations):
+    for n, t, o, link in itertools.product(counts, rates, populations, links):
         for r in range(1, repeats + 1):
             offset = (r - 1) % len(selected)
             for s in selected[offset:] + selected[:offset]:
                 cases.append(dict(id=len(cases) + 1, solution=s, clients=n, tickRate=t,
                                   objects=o, repeat=r, seconds=seconds,
-                                  warmupSeconds=warmup, workload=WORKLOAD))
+                                  warmupSeconds=warmup, workload=WORKLOAD, link=link))
     return cases
 
 
@@ -142,6 +211,7 @@ class Barrier:
         self.condition = threading.Condition()
         self.arrivals = {phase: set() for phase in ('ready', 'stopped', 'done')}
         self.aborted = False
+        self.released = {}  # When each phase let every peer go on
 
     def arrive(self, phase, peer):
         with self.condition:
@@ -153,6 +223,8 @@ class Barrier:
             if peer in self.arrivals[phase]:
                 raise ValueError('Duplicate barrier arrival')
             self.arrivals[phase].add(peer)
+            if self.arrivals[phase] == self.peers:
+                self.released[phase] = time.monotonic()
             self.condition.notify_all()
             completed = self.condition.wait_for(lambda: self.aborted or self.arrivals[phase] == self.peers, self.timeout)
             if not completed or self.aborted:
@@ -200,6 +272,18 @@ def coordinator(peers, timeout):
         thread.join(timeout=5)
 
 
+def validate_scope(case, peer, report):
+    """Full prediction simulates another player's object as often as one's own, rollbacks included."""
+    owned, remote = report['ownedObjects'], report['observedObjects'] - report['ownedObjects']
+    if not remote or scope(case['solution']) != 'full':
+        return
+    owned_calls = report['ownedForwardCalls'] + report.get('ownedReplayCalls', 0)
+    remote_calls = report['forwardCalls'] + report['replayCalls'] - owned_calls
+    if remote_calls / remote < .8 * owned_calls / owned:
+        raise ValueError(f'{peer}: each remote object was simulated {remote_calls / remote:.0f} times and each owned one '
+                         f'{owned_calls / owned:.0f}: this is not full prediction, which its solution name says it is')
+
+
 def validate_case(case, reports):
     expected = {'server', *(f'client-{i}' for i in range(1, case['clients'] + 1))}
     if set(reports) != expected:
@@ -244,12 +328,13 @@ def validate_case(case, reports):
         indexed = {p['index']: p['state'] for p in entries}
         if len(entries) != case['objects'] or set(indexed) != set(range(case['objects'])):
             raise ValueError(f'{peer}: duplicate or missing final objects')
-        fields = {'x', 'z', 'lastSequence', 'appliedInputs', 'hash', 'a', 'b', 'c'}
+        fields = {'x', 'z', 'lastSequence', 'appliedInputs', 'hash', 'heldX', 'heldZ', 'movedTicks'}
         if any(set(s) != fields or any(type(value) is not int for value in s.values()) for s in indexed.values()):
             raise ValueError(f'{peer}: invalid final state schema')
         if any(s.get('appliedInputs', 0) < 1 or s.get('lastSequence', 0) < 1 for s in indexed.values()):
             raise ValueError(f'{peer}: inactive inputs')
         if role == 'client':
+            validate_scope(case, peer, report)
             owned = [p['index'] for p in entries if p.get('owned')]
             if len(owned) != report['ownedObjects']:
                 raise ValueError(f'{peer}: owned-object count changed')
@@ -262,6 +347,23 @@ def validate_case(case, reports):
         if state != reference:
             raise ValueError(f'{peer}: final predicted state differs from authority')
     return True
+
+
+def link_window(lines, start, end):
+    """A link's traffic between two times, from the running totals nearest outside of them."""
+    samples = [json.loads(line) for line in lines if line.endswith('}')]
+    before = [s for s in samples if s['at'] <= start]
+    after = [s for s in samples if s['at'] >= end]
+    if not before or not after:
+        raise ValueError('A client link has no counters around the measured window')
+    first, last = before[-1], after[0]
+    result = dict(seconds=last['at'] - first['at'])
+    for way in ('up', 'down'):
+        result[way] = {key: last[way][key] - first[way][key] for key in ('datagrams', 'bytes', 'dropped')}
+        result[way]['latestMs'] = last[way]['latestMs']
+        if result[way]['datagrams'] < 1:
+            raise ValueError(f'A client link carried nothing {way} during the measured window')
+    return result
 
 
 def stop_process(process):
@@ -298,25 +400,35 @@ def validate_memory_snapshots(reports, directory):
             raise ValueError(f'{peer}: missing or mismatched memory snapshot artifact')
 
 
-def run_case(case, binary, directory, timeout, region, memory_snapshots=False):
+def run_case(case, binary, directory, timeout, region, memory_snapshots=False, max_other_cores=None):
     directory.mkdir()
     host_before = host_snapshot()
     deadline = time.monotonic() + timeout
     peers = ['server', *(f'client-{i}' for i in range(1, case['clients'] + 1))]
-    commands, processes, streams = {}, {}, []
+    commands, processes, streams, links = {}, {}, [], {}
     session = 'csp-' + uuid.uuid4().hex
     try:
         with coordinator(peers, timeout) as (url, barrier):
-            for peer in peers:
+            if case.get('link') and case['solution'] not in CLOUD:
+                for index, peer in enumerate(peers[1:], 1):
+                    stream = (directory / (peer + '.link.jsonl')).open('wb')
+                    streams.append(stream)
+                    links[peer] = subprocess.Popen([sys.executable, str(Path(__file__).with_name('prediction-link.py')),
+                        '--listen', str(PORT + index), '--server', str(PORT), '--rtt', str(case['link']['rttMs']),
+                        '--loss', str(case['link']['lossPercent']), '--seed', str(index)], stdout=stream, stderr=subprocess.STDOUT,
+                        creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
+            for index, peer in enumerate(peers):
                 commands[peer] = [str(binary), '-batchmode', '-nographics', '-predictionRole', 'server' if peer == 'server' else 'client',
                     '-predictionPeer', peer, '-predictionCoordinator', url,
                     '-count', str(case['clients']), '-benchObjects', str(case['objects']), '-tickRate', str(case['tickRate']),
                     '-benchSeconds', str(case['seconds']), '-warmupSeconds', str(case['warmupSeconds']),
-                    '-serverHost', '127.0.0.1', '-port', '17800', '-session', session, '-region', region,
+                    '-serverHost', '127.0.0.1', '-port', str(PORT + index if links else PORT), '-session', session, '-region', region,
                     '-predictionResults', str(directory / (peer + '.json')), '-logFile', str(directory / (peer + '.log')),
                     '-job-worker-count', '2']
                 if memory_snapshots and peer in ('server', 'client-1'):
                     commands[peer] += ['-predictionMemorySnapshot', str(directory / (peer + '.snap'))]
+                if case.get('link') and case['solution'] in CLOUD_LINK:
+                    commands[peer] += ['-cloudRtt', str(case['link']['rttMs']), '-cloudLoss', str(case['link']['lossPercent'])]
                 if case.get('diagnostics', 'auto') != 'auto':
                     commands[peer] += ['-predictionDiagnostics', str(case['diagnostics'] == 'on').lower()]
                 stream = (directory / (peer + '.stdout.log')).open('wb')
@@ -336,7 +448,12 @@ def run_case(case, binary, directory, timeout, region, memory_snapshots=False):
                             raise RuntimeError('Server did not become ready before clients started')
                         time.sleep(.1)
             (directory / 'commands.json').write_text(json.dumps(commands, indent=2))
+            machine = []
             while any(p.poll() is None for p in processes.values()):
+                machine.append((time.monotonic(), machine_busy_seconds()))
+                if any(link.poll() is not None for link in links.values()):
+                    barrier.abort()
+                    raise RuntimeError('A client link ended before its match: see the .link.jsonl files')
                 failed = [name for name, p in processes.items() if p.poll() not in (None, 0)]
                 if failed or time.monotonic() > deadline:
                     barrier.abort()
@@ -344,12 +461,26 @@ def run_case(case, binary, directory, timeout, region, memory_snapshots=False):
                 time.sleep(.2)
             reports = {peer: json.loads((directory / (peer + '.json')).read_text(encoding='utf-8-sig')) for peer in peers}
             validate_case(case, reports)
+            start = barrier.released['ready'] + case['warmupSeconds']
+            if machine[0][1] is not None:
+                players = sum(max(0, report['load']['cpuPercent']) for report in reports.values()) / 100
+                others = other_cores(machine, start, start + case['seconds'], players)
+                (directory / 'machine.json').write_text(json.dumps(dict(otherCores=others, playerCores=players, limit=max_other_cores,
+                    scope='Cores in use over the measured window; others include the links, the harness and the system'), indent=2))
+                if max_other_cores is not None and others > max_other_cores:
+                    raise BusyMachine(f'Other programs used {others:.1f} cores while this case was measured, over the limit of {max_other_cores:g}')
+            if links:
+                (directory / 'link.json').write_text(json.dumps({peer: link_window(
+                    (directory / (peer + '.link.jsonl')).read_text().splitlines(), start, start + case['seconds']) for peer in links}, indent=2))
             if memory_snapshots:
                 validate_memory_snapshots(reports, directory)
             return reports
     finally:
         for process in processes.values():
             stop_process(process)
+        for link in links.values():
+            link.kill()
+            link.wait(timeout=10)
         for stream in streams:
             stream.close()
         host_after = host_snapshot()
@@ -385,8 +516,14 @@ def main():
                         help='Detailed native pass telemetry: auto enables it only in development players')
     parser.add_argument('--memory-snapshots', action='store_true',
                         help='Capture server/client-1 retained heaps after sampling and final state capture')
+    parser.add_argument('--rtts', help='Round trips in milliseconds, like 0,67,133: puts a delaying, counting link before each client')
+    parser.add_argument('--losses', default='0', help='With --rtts: percent of datagrams dropped each way, like 0,2')
+    parser.add_argument('--max-other-cores', type=float, help='Wait until other programs use at most this many cores, and measure a case again when they used more during it')
+    parser.add_argument('--quiet-wait', type=float, default=3600, help='With --max-other-cores: seconds to wait for a quiet machine before each case')
     args = parser.parse_args()
-    plan = make_plan(args.solutions, args.clients, args.ticks, args.objects, args.repeats, args.seconds, args.warmup)
+    if args.max_other_cores is not None and machine_busy_seconds() is None:
+        parser.error('--max-other-cores: this system does not say how busy its processors are')
+    plan = make_plan(args.solutions, args.clients, args.ticks, args.objects, args.repeats, args.seconds, args.warmup, args.rtts, args.losses)
     for case in plan:
         case['diagnostics'] = args.diagnostics
     if not math.isfinite(args.timeout) or args.timeout < args.seconds + args.warmup + 15:
@@ -395,13 +532,19 @@ def main():
     run.mkdir(parents=True)
     manifest = {'schemaVersion': 1, 'suite': 'prediction', 'cases': plan, 'dryRun': args.dry_run,
         'execution': 'Sequential cases; one dedicated server plus N clients sharing one machine',
-        'network': 'Direct loopback for PurrDiction/FishNet; Photon Cloud Server mode for Fusion; no artificial delay/loss',
+        'network': 'Loopback through a delaying, counting link for each client; Quantum over Photon Cloud with its client delaying up to the same round trip' if args.rtts is not None else
+                   'Direct loopback for PurrDiction/Framework/FishNet; Photon Cloud for Fusion and Quantum; no artificial delay/loss',
         'comparison': 'Diagnostic baseline, not an overall ranking. Prediction scopes and transport routes differ.',
         'machine': {'platform': platform.platform(), 'processor': platform.processor(), 'logicalProcessors': os.cpu_count(),
                     'hostSnapshot': host_snapshot(),
                     'executionDirectoryMode': os.environ.get('PREDICTION_EXECUTION_DIRECTORY_MODE', 'adapter-default')},
-        'workflowRun': os.environ.get('GITHUB_RUN_ID'), 'benchmarkCommit': os.environ.get('GITHUB_SHA'), 'region': args.region, 'players': {}}
-    for solution in {case['solution'] for case in plan}:
+        'workflowRun': os.environ.get('GITHUB_RUN_ID'), 'benchmarkCommit': os.environ.get('GITHUB_SHA'), 'region': args.region, 'maxOtherCores': args.max_other_cores, 'players': {}}
+    def player(case):
+        # The Framework's tick rate is part of its build: prediction-build.py names the player of another rate for it.
+        rate = '' if case['solution'] != 'framework' or case['tickRate'] == 60 else f'@{case["tickRate"]}'
+        return case['solution'] + rate
+
+    for solution in {player(case) for case in plan}:
         binary = args.players.resolve() / solution / ('PredictionBench.exe' if os.name == 'nt' else 'PredictionBench')
         if not args.dry_run and not binary.is_file():
             parser.error(f'Player missing: {binary}')
@@ -414,7 +557,18 @@ def main():
     for case in plan:
         print(f'Case {case["id"]}/{len(plan)}: {case}', flush=True)
         try:
-            run_case(case, Path(manifest['players'][case['solution']]['path']), run / f'case-{case["id"]:04d}', args.timeout, args.region, args.memory_snapshots)
+            folder = run / f'case-{case["id"]:04d}'
+            for attempt in range(1, 6):
+                if args.max_other_cores is not None:
+                    wait_until_quiet(args.max_other_cores, args.quiet_wait)
+                try:
+                    run_case(case, Path(manifest['players'][player(case)]['path']), folder, args.timeout, args.region, args.memory_snapshots, args.max_other_cores)
+                    break
+                except BusyMachine as error:
+                    if attempt == 5:
+                        raise
+                    print(f'Measuring again: {error}', flush=True)
+                    folder.rename(run / f'busy-{case["id"]:04d}-{attempt}')
         except Exception as error:
             failures.append({'id': case['id'], 'error': str(error)})
             print(f'Failed: {error}', flush=True)

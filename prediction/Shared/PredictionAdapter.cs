@@ -10,6 +10,8 @@ namespace PredictionBench
         public int clients, objects, tickRate, port;
         public float seconds, warmupSeconds;
         public bool detailedDiagnostics;
+        // For a solution whose players meet in a cloud, where the harness can't put a link of its own.
+        public float cloudRttMs = -1, cloudLossPercent;
     }
 
     [Serializable]
@@ -27,6 +29,8 @@ namespace PredictionBench
         public abstract string PredictionScope { get; }
         public abstract string ReplayDefinition { get; }
         public virtual bool RestoresAvailable => false;
+        // No server of the solution runs the game, so the harness's server peer only watches the match for reference.
+        public virtual bool ServerIsObserver => false;
         public abstract bool Connected { get; }
         public abstract int ConnectedClients { get; }
         public abstract int ActualTickRate { get; }
@@ -42,5 +46,8 @@ namespace PredictionBench
         public virtual void BeginDiagnostics() { }
         public virtual string EndDiagnostics() => "{}";
         public virtual string MemoryDiagnostics() => null;
+        public virtual string MatchWindowJson() => null;
+        // What a start that timed out was waiting on, for its error.
+        public virtual string Describe() => "";
     }
 }

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17d4acd5a4a72d94a9c05061437f8e66, type: 3}
+  m_Name: QuantumDotnetBuildSettings
+  m_EditorClassIdentifier: Quantum.Unity.Editor::Quantum.Editor.QuantumDotnetBuildSettings
+  ProjectSettings: {fileID: 11400000, guid: 6bb5e4bd5b5f9cf4caead423e159cbcd, type: 2}
+  SimulationProjectTemplate: {fileID: 4900000, guid: 2ebd97374a072da4ea30a957873ddbde, type: 3}
+  RunnerProjectTemplate: {fileID: 4900000, guid: 969d2f143d1772d448bcae66829c1f5c, type: 3}
+  TestsProjectTemplate: {fileID: 4900000, guid: 59ee4ec15d52f8d49bf83dd55ed162b9, type: 3}
+  ProjectBasePath: Quantum.Dotnet
+  BinOutputPath: bin
+  DotnetCommandPath: 
+  PluginSdkPath: 
+  PluginSolutionPath: 
+  PluginProjectPath: 
+  PluginSdkAssetPath: Photon.Server/Plugins/QuantumPlugin3.1/bin/assets
+  TargetPlatform: 0
+  TargetConfiguration: 0

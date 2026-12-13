@@ -34,14 +34,27 @@ namespace PredictionBench
         private DriveState _state;
         private int _sequence;
         public int Index => _index.Value;
+#if PREDICTION_OWNED_ONLY
+        // Without state forwarding nothing is sent of a pawn to those who don't own it, so they get its state here.
+        private readonly SyncVar<DriveState> _forOthers = new SyncVar<DriveState>(
+            new SyncTypeSettings(WritePermission.ServerOnly, ReadPermission.ExcludeOwner, 0f, Channel.Unreliable));
+        public DriveState State => IsServerStarted || IsOwner ? _state : _forOthers.Value;
+#else
         public DriveState State => _state;
+#endif
         public void SetIndex(int index) => _index.Value = index;
         protected override void TimeManager_OnTick()
         {
             var input = IsOwner ? PredictionWorkload.Next(ref _sequence) : default;
             RunInput(new InputData { input = input });
         }
-        protected override void TimeManager_OnPostTick() => CreateReconcile();
+        protected override void TimeManager_OnPostTick()
+        {
+            CreateReconcile();
+#if PREDICTION_OWNED_ONLY
+            if (IsServerStarted) _forOthers.Value = _state;
+#endif
+        }
         public override void CreateReconcile() => Restore(new StateData { state = _state });
         [Replicate]
         private void RunInput(InputData input, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)

@@ -9,14 +9,35 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-SOLUTIONS = ('purrdiction', 'purrdiction-owned', 'fishnet', 'fusion')
+# Predicting every object or only a player's own is not the same result: '-owned' names the second.
+SOLUTIONS = ('purrdiction', 'framework', 'quantum', 'fishnet', 'fusion', 'purrdiction-owned', 'fishnet-owned', 'fusion-owned')
 
 
 def git(path, *args):
     return subprocess.check_output(['git', '-C', str(path), *args], text=True).strip()
 
 
-def prepare(solution, output, prediction_source=None):
+def fit_editor(manifest, editor):
+    """Use an editor other than the project's: its own built-in packages, and none it doesn't have."""
+    folder = editor.parent / 'Data/Resources/PackageManager/BuiltInPackages'
+    if not folder.is_dir():
+        raise ValueError(f'No built-in packages at {folder}: --editor names the Unity executable of an installed editor')
+    builtin = {p.parent.name: json.loads(p.read_text(encoding='utf-8-sig'))['version'] for p in folder.glob('*/package.json')}
+    dependencies = manifest['dependencies']
+    for name in list(dependencies):
+        if name in builtin:
+            dependencies[name] = builtin[name]
+        elif name.startswith('com.unity.modules.'):
+            del dependencies[name]
+    # Editor conveniences a player has nothing of, pinned for the project's own editor.
+    for name in ('com.unity.feature.development', 'com.unity.ide.visualstudio', 'com.unity.multiplayer.center',
+                 'com.unity.multiplayer.playmode', 'com.unity.ai.navigation', 'com.tayx.graphy', 'com.veriorpies.parrelsync'):
+        dependencies.pop(name, None)
+    if 'com.unity.collections' not in builtin:
+        dependencies.pop('com.unity.collections', None)  # PurrNet's package brings the one it needs
+
+
+def prepare(solution, output, prediction_source=None, framework_source=None, editor=None, tick_rate=60, purrnet=None):
     if solution not in SOLUTIONS:
         raise ValueError(f'Unknown prediction solution: {solution}')
     if output.exists():
@@ -24,7 +45,15 @@ def prepare(solution, output, prediction_source=None):
     is_prediction = solution in ('purrdiction', 'purrdiction-owned')
     if is_prediction and (prediction_source is None or not (prediction_source / 'Assets/PurrDiction/package.json').is_file()):
         raise ValueError('PurrDiction requires --prediction-source pointing to a source checkout')
-    base = ROOT / ('purrnet' if is_prediction else solution)
+    is_framework = solution == 'framework'
+    if is_framework and (framework_source is None or not (framework_source / 'unity/dev.purrnet.simulation/package.json').is_file()):
+        raise ValueError('framework requires --framework-source pointing to a PurrNet Framework source checkout')
+    if is_framework and not purrnet:
+        raise ValueError('framework requires --purrnet, the package URL or file: path of the PurrNet it rides on')
+    if not 1 <= tick_rate <= 240:
+        raise ValueError('--tick-rate must be from 1 to 240')
+    adapter_name = solution.removesuffix('-owned')
+    base = ROOT / ('purrnet' if is_prediction or is_framework else adapter_name)
     for name in ('Assets', 'Packages', 'ProjectSettings'):
         def ignore(path, names):
             if Path(path) == base / 'Assets/_Benchmark':
@@ -67,17 +96,47 @@ def prepare(solution, output, prediction_source=None):
                           purrnetDependency=manifest['dependencies']['dev.purrnet.purrnet'])
         provenance['predictionPolicy'] = 'PredictedIfOwned' if solution == 'purrdiction-owned' else 'FullPrediction'
         provenance['workCountersSchema'] = 1
+    elif is_framework:
+        package = framework_source / 'unity/dev.purrnet.simulation'
+        # A copy inside the project: Unity writes into a package it is pointed at.
+        shutil.copytree(package, output / 'Packages/dev.purrnet.simulation', ignore=shutil.ignore_patterns('Samples~', 'Release~'))
+        manifest['dependencies']['dev.purrnet.purrnet'] = purrnet
+        (output / 'ProjectSettings/PurrNetSettings.asset').write_text('{}\n', encoding='utf-8')
+        provenance.update(frameworkCommit=git(framework_source, 'rev-parse', 'HEAD'),
+                          frameworkDirty=bool(git(framework_source, 'status', '--porcelain')),
+                          purrnetDependency=purrnet, tickRate=tick_rate)
     else:
         provenance['vendoredSourceCommit'] = provenance['benchmarkCommit']
+    if solution == 'quantum':
+        # Its game code is part of its own project, where its code generation runs.
+        simulation = output / 'Assets/QuantumUser/Simulation'
+        provenance['simulationSha256'] = {p.relative_to(simulation).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                                          for p in sorted(simulation.rglob('*')) if p.suffix in ('.cs', '.qtn')}
+    provenance['predictionScope'] = 'owned' if solution.endswith('-owned') else 'full'
+    if editor is not None:
+        fit_editor(manifest, editor)
+        version = next((part for part in editor.parts if part[:1].isdigit() and part.count('.') == 2), None)
+        if version is None:
+            raise ValueError(f'No Unity version in the path of --editor {editor}')
+        (output / 'ProjectSettings/ProjectVersion.txt').write_text(f'm_EditorVersion: {version}\n', encoding='utf-8')
+        provenance['preparedForUnity'] = version
     manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     # This generated manifest can differ from the source; let Unity resolve it afresh.
     (output / 'Packages/packages-lock.json').unlink(missing_ok=True)
     target = output / 'Assets/PredictionBench'
     shutil.copytree(ROOT / 'prediction/Shared', target)
-    shutil.copytree(ROOT / 'prediction/Adapters' / ('purrdiction' if is_prediction else solution), target / 'Adapter')
-    if solution == 'purrdiction-owned':
-        adapter = target / 'Adapter/PurrDictionPredictionAdapter.cs'
-        adapter.write_text('#define PURRDICTION_OWNED_ONLY\n' + adapter.read_text(encoding='utf-8-sig'), encoding='utf-8')
+    shutil.copytree(ROOT / 'prediction/Adapters' / adapter_name, target / 'Adapter')
+    if solution.endswith('-owned'):
+        for source in (target / 'Adapter').rglob('*.cs'):
+            source.write_text('#define PREDICTION_OWNED_ONLY\n' + source.read_text(encoding='utf-8-sig'), encoding='utf-8')
+    if is_framework:
+        pawn = target / 'Adapter/FrameworkPredictionPawn.cs'
+        text = pawn.read_text(encoding='utf-8-sig')
+        if text.count('tickRate = 60') != 1:
+            raise ValueError('FrameworkPredictionPawn.cs no longer sets tickRate = 60 once')
+        pawn.write_text(text.replace('tickRate = 60', f'tickRate = {tick_rate}'), encoding='utf-8')
+        # The option is the assembly's, whose folder is Assets.
+        shutil.move(target / 'Adapter/csc.rsp', output / 'Assets/csc.rsp')
     # Reuse the established load counter implementation, without activating BenchRunner.
     shutil.copy2(ROOT / 'Shared/com.purrnet.netbench/Runtime/LoadSampler.cs', target / 'LoadSampler.cs')
     sampler = target / 'LoadSampler.cs'
@@ -96,6 +155,10 @@ if __name__ == '__main__':
     parser.add_argument('solution', choices=SOLUTIONS)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--prediction-source', type=Path)
+    parser.add_argument('--framework-source', type=Path)
+    parser.add_argument('--purrnet', help='framework: the PurrNet dependency (Git URL with a revision, or file: path)')
+    parser.add_argument('--tick-rate', type=int, default=60, help='framework: the rate its match is built for')
+    parser.add_argument('--editor', type=Path, help="Build with this Unity executable instead of the project's version")
     args = parser.parse_args()
-    prepare(args.solution, args.output.resolve(), args.prediction_source)
+    prepare(args.solution, args.output.resolve(), args.prediction_source, args.framework_source, args.editor, args.tick_rate, args.purrnet)
     print(f'Prepared {args.solution} at {args.output}')

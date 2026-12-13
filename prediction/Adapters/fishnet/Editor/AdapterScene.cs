@@ -18,7 +18,11 @@ namespace PredictionBench.Editor
             pawn.AddComponent<FishNetPredictionPawn>();
             var properties = new SerializedObject(networkObject);
             properties.FindProperty("_enablePrediction").boolValue = true;
+#if PREDICTION_OWNED_ONLY
+            properties.FindProperty("_enableStateForwarding").boolValue = false;
+#else
             properties.FindProperty("_enableStateForwarding").boolValue = true;
+#endif
             properties.ApplyModifiedPropertiesWithoutUndo();
             var prefab = PrefabUtility.SaveAsPrefabAsset(pawn, "Assets/PredictionBench/Generated/Pawn.prefab");
             Object.DestroyImmediate(pawn);

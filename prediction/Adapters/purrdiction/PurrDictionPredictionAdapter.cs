@@ -12,7 +12,7 @@ namespace PredictionBench
         public PredictionManager world;
         private readonly PurrDictionWorkCounters _workCounters = new PurrDictionWorkCounters();
         private GameObject[] _prefabs;
-#if PURRDICTION_OWNED_ONLY
+#if PREDICTION_OWNED_ONLY
         private const PredictionPolicy PawnPolicy = PredictionPolicy.PredictedIfOwned;
         public override string Solution => "purrdiction-owned";
         public override string PredictionScope => "PredictedIfOwned: owned objects predict and replay; remote objects run verified ServerRelay ticks";
