@@ -212,6 +212,10 @@ captures finish. Open the files in Unity's Memory Profiler; timing and heap figu
 report were recorded before capture. The launcher rejects missing captures and older
 players that ignore the request. Ordinary runs do not request snapshots.
 
+The Framework's source is private, so its player is built and measured by a workflow of its own
+repository, beside the players a run of this one built with `build_only`. Every player of one
+comparison uses the same Unity version and runs in the same job.
+
 ## Round trips, loss and traffic
 
 `--rtts 0,67,133,267` puts a UDP link of the harness's own (`prediction-link.py`) between each client

@@ -64,6 +64,10 @@ on:
         description: "Warmup seconds before measuring (use 20 for filled histories)"
         default: "3"
         required: true
+      build_only:
+        description: "Build the players and measure nothing, for a later reuse_run or the Framework's own comparison"
+        type: boolean
+        default: false
       rtts:
         description: "Optional round trips in ms, like 0,67,133: a delaying, counting link before each client (not for fusion)"
         default: ""
@@ -220,7 +224,7 @@ jobs:
   start_server:
     name: Start benchmark server
     needs: [plan, build]
-    if: ${{ !cancelled() && inputs.runner == 'bench-server' && vars.BENCH_EC2_INSTANCE_ID != '' && vars.BENCH_AWS_ROLE_ARN != '' && (needs.plan.result == 'skipped' || (needs.plan.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped'))) }}
+    if: ${{ !cancelled() && !inputs.build_only && inputs.runner == 'bench-server' && vars.BENCH_EC2_INSTANCE_ID != '' && vars.BENCH_AWS_ROLE_ARN != '' && (needs.plan.result == 'skipped' || (needs.plan.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -253,7 +257,7 @@ jobs:
       cancel-in-progress: false
       queue: max
     needs: [plan, build, start_server]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.build.result == 'success' || inputs.reuse_run != '') && (needs.start_server.result == 'success' || needs.start_server.result == 'skipped') }}
+    if: ${{ !cancelled() && !inputs.build_only && needs.plan.result == 'success' && (needs.build.result == 'success' || inputs.reuse_run != '') && (needs.start_server.result == 'success' || needs.start_server.result == 'skipped') }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 120
     steps:
