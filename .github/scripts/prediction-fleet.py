@@ -15,6 +15,7 @@ import importlib.util
 import json
 import math
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -22,7 +23,7 @@ import sys
 import threading
 import time
 from urllib.error import HTTPError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 
 def load(name, file):
@@ -39,6 +40,9 @@ import bench_resources as RESOURCES  # Found where load() looks
 CONTROL_PORT, BARRIER_PORT, FILES_PORT = 8788, 17799, 8789
 # Below this much free memory Linux ends what it likes, GitHub's own runner included, and the machine is lost with its results.
 LEAST_FREE_BYTES = 1 << 30
+# A file of a case that a machine hands the server: its clients' own, never the server's.
+CLIENT_FILE = re.compile(r'/(case-\d{4})/((?:client|distance|machine|link|failed)-\d+(?:\.[a-z]+)*)')
+MOST_FILE_BYTES = 64 << 20
 # Quantum's and the Framework's builds take 100 players, and a Photon App of 100 CCU has the server peer in it too.
 MOST_CLIENTS = 99
 
@@ -131,6 +135,18 @@ class Files(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
+    def do_PUT(self):
+        """A file of a machine's clients (hand_over)."""
+        found, length = CLIENT_FILE.fullmatch(self.path), int(self.headers.get('Content-Length', '-1'))
+        if not found or not 0 <= length <= MOST_FILE_BYTES:
+            self.send_error(400)
+            return
+        folder = Path(self.directory) / found[1]
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / found[2]).write_bytes(self.rfile.read(length))
+        self.send_response(204)
+        self.end_headers()
+
 
 def serve_files(folder, address, port=FILES_PORT):
     """The server's results for another machine to keep a copy of (keep_copy)."""
@@ -153,6 +169,15 @@ def keep_copy(address, folder, case, port=FILES_PORT):
         path = folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
+
+
+def hand_over(address, folder, port=FILES_PORT):
+    """This machine's files of a case that ended, to the server: a machine lost later takes none of them with it."""
+    for path in sorted(folder.glob('*')):
+        name = f'/{folder.name}/{path.name}'
+        if CLIENT_FILE.fullmatch(name) and path.stat().st_size <= MOST_FILE_BYTES:
+            with urlopen(Request(f'http://{address}:{port}{name}', path.read_bytes(), method='PUT'), timeout=60):
+                pass
 
 
 def distance(address, port=CONTROL_PORT, tries=15):
@@ -305,11 +330,14 @@ def run_clients(case, folder, numbers, address, session, region):
                 command += ['-distance', str(waiting[peer])]
             stream = (folder / f'{peer}.stdout.log').open('wb')
             streams.append(stream)
-            processes[peer] = launch(command, stream, place)
+            # Out of memory, Linux ends a player before the runner this machine's results are sent by
+            processes[peer] = launch(command, stream, place, ('choom', '-n', '1000', '--'))
         while any(process.poll() is None for process in processes.values()):
             # One client's end ends the case, which the others' barriers would only find out minutes later.
             if any(process.poll() for process in processes.values()) or time.monotonic() > deadline:
                 break
+            if free_memory() < LEAST_FREE_BYTES:
+                raise RuntimeError('The clients ran their machine out of memory')
             if waiting and all(path.is_file() for path in waiting.values()):
                 reports = [json.loads(path.read_text(encoding='utf-8-sig')) for path in waiting.values()]
                 apart = cloud_distance(reports, address)
@@ -387,6 +415,10 @@ def server(plan, env, run=run_server):
             failed = sorted(worker for worker, index in state.failed if index == case['id'])
             if error is None and failed:
                 error = 'Clients failed on ' + ', '.join(failed)
+            # Why a machine stopped its clients is the cause: the server only sees them gone
+            said = sorted((folder / f'case-{case["id"]:04d}').glob('failed-*.txt'))
+            if error and said:
+                error = said[0].read_text()
             tried.setdefault((*kind, case['clients']), []).append(error is None)
             if error:
                 failures.append(dict(id=case['id'], error=error))
@@ -422,11 +454,18 @@ def worker(plan, env, run=run_clients, ask=FLEET.request):
         numbers = [] if case.get('skip') else share(plan, case, name)
         ok = True
         if numbers:
+            folder = results(env) / f'case-{case["id"]:04d}'
             try:
-                ok = run(case, results(env) / f'case-{case["id"]:04d}', numbers, address, f"csp-{env.get('GITHUB_RUN_ID', 'local')}-{case['id']}", env.get('REGION', 'us'))
+                ok = run(case, folder, numbers, address, f"csp-{env.get('GITHUB_RUN_ID', 'local')}-{case['id']}", env.get('REGION', 'us'))
             except Exception as problem:
                 print(f'Case {case["id"]} failed here: {problem}', flush=True)
                 ok = False
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / f'failed-{numbers[0]}.txt').write_text(str(problem))
+            try:
+                hand_over(address, folder)
+            except OSError as problem:  # They are on this machine still, which sends them itself when the run ends
+                print(f'Case {case["id"]}: the server did not get its files: {problem}', flush=True)
         completed = case['id']
         print(f'Case {completed}: clients {numbers} ' + ('ended well' if ok else 'failed'), flush=True)
 

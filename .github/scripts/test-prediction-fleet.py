@@ -63,7 +63,12 @@ class Run(unittest.TestCase):
 
         def run_clients(case, folder, numbers, address, session, region):
             played.append((case['id'], tuple(numbers)))
-            return not fails(case, numbers)
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / f'client-{numbers[0]}.json').write_text(str(case['id']))
+            failed = fails(case, numbers)
+            if isinstance(failed, str):
+                raise RuntimeError(failed)
+            return not failed
 
         here = os.getcwd()
         with tempfile.TemporaryDirectory() as directory:
@@ -87,6 +92,8 @@ class Run(unittest.TestCase):
                 copy = Path(directory) / 'copy'
                 self.assertEqual(json.loads((copy / 'failures.json').read_text()), failures)
                 self.assertTrue((copy / 'manifest.json').is_file())
+                handed = Path(directory) / 'prediction-results/fleet-local'
+                self.handed = {(int(path.read_text()), int(path.stem.split('-')[1])) for path in handed.glob('case-*/client-*.json')}
                 self.kept = {int(path.read_text()) for path in copy.glob('case-*/server.json')}
             finally:
                 os.chdir(here)
@@ -99,6 +106,20 @@ class Run(unittest.TestCase):
         self.assertEqual(self.kept, {case['id'] for case in plan['cases']})
         self.assertEqual([i for i, _ in played], sorted(i for i, _ in played))
         self.assertEqual(sum(len(numbers) for _, numbers in played), sum(case['clients'] for case in plan['cases']))
+
+    def test_the_server_has_every_machines_files(self):
+        _, played, _ = self.play(lambda case, numbers: False)
+        self.assertEqual(self.handed, {(case, numbers[0]) for case, numbers in played})
+
+    def test_a_machine_says_why_it_stopped_its_clients(self):
+        _, _, failures = self.play(lambda case, numbers: 'Out of memory' if case['id'] == 2 and numbers[0] == 1 else False)
+        self.assertEqual(failures, [dict(id=2, error='Out of memory')])
+
+    def test_the_server_takes_no_file_but_a_clients(self):
+        for name in ('/case-0001/server.json', '/manifest.json', '/case-0001/../client-1.json', '/case-0001/client-1.json/x'):
+            self.assertIsNone(fleet.CLIENT_FILE.fullmatch(name), name)
+        for name in ('/case-0001/client-1.json', '/case-0001/client-12.link.jsonl', '/case-0001/client-1.stdout.log', '/case-0001/distance-7.json'):
+            self.assertIsNotNone(fleet.CLIENT_FILE.fullmatch(name), name)
 
     def test_more_clients_are_not_tried_after_every_repeat_failed(self):
         plan, played, failures = self.play(lambda case, numbers: case['solution'] == 'quantum')
