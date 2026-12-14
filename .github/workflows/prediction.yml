@@ -98,7 +98,7 @@ on:
         options: ["auto", "on", "off"]
         default: "off"
       runner:
-        description: "Runner for sequential measurements, shared by all processes; fleet: the scaling benchmark over several machines, where object_counts are per client and reuse_run is required"
+        description: "Runner for sequential measurements, shared by all processes; fleet: the scaling benchmark over several machines, six clients on each (fleet-1: one on each), where object_counts are per client and reuse_run is required"
         default: "ubuntu-latest"
         required: true
       region:
@@ -113,7 +113,7 @@ permissions:
 
 jobs:
   fleet:
-    if: inputs.runner == 'fleet'
+    if: startsWith(inputs.runner, 'fleet')
     uses: ./.github/workflows/prediction-scale.yml
     secrets: inherit
     with:
@@ -125,10 +125,11 @@ jobs:
       seconds: ${{ inputs.seconds }}
       warmup: ${{ inputs.warmup_seconds }}
       repeats: ${{ inputs.repeats }}
+      per_machine: ${{ inputs.runner == 'fleet-1' && '1' || '6' }}
       region: ${{ inputs.region }}
 
   plan:
-    if: inputs.baseline_run == '' && inputs.profile_run == '' && inputs.runner != 'fleet'
+    if: inputs.baseline_run == '' && inputs.profile_run == '' && !startsWith(inputs.runner, 'fleet')
     runs-on: ubuntu-latest
     outputs:
       solutions: ${{ steps.plan.outputs.solutions }}
