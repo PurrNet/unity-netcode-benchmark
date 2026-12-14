@@ -96,6 +96,10 @@ objects would be copies that compression sends for nothing. The retained results
 compression and redundant input transmission are left to the solution. Logical payload size
 does not imply identical wire bytes.
 
+**The arena** ([Arena/README.md](Arena/README.md)) is the workload with a game in it: bots, shots, collisions and lives by
+the same whole-number rules in every solution, chosen with `arena:256,1024` as the object counts. What follows is of
+`held-input-v3`, which plain counts choose and which measures prediction with next to no game.
+
 There are no rigidbodies, rendering, per-tick queries, or gameplay allocations. This isolates
 prediction/state machinery from expensive physics. It is a command-accumulation microbenchmark,
 not a character controller; physics and continuously integrated movement need their own workloads.
