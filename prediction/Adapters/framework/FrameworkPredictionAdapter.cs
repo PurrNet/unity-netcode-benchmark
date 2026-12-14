@@ -15,7 +15,7 @@ namespace PredictionBench
         private class MatchWindow
         {
             public int schemaVersion = 1;
-            public uint verifiedTicks, predictedTicks, resyncs, worldResends;
+            public uint verifiedTicks, predictedTicks, replayedTicks, resyncs, worldResends;
             public double meanUnconfirmedTicks;
             public uint maxUnconfirmedTicks, delayTicks, pingMs;
             public ulong sessionSentBytes, sessionReceivedBytes;
@@ -37,7 +37,7 @@ namespace PredictionBench
         private int _frames;
 
         public override string PredictionScope => "deterministic world prediction and rollback for every object; inputs on the wire";
-        public override string ReplayDefinition => "unavailable: replayed ticks are counted only while the match is profiled; see matchWindow.meanUnconfirmedTicks";
+        public override string ReplayDefinition => "a predicted tick run again after a guess was wrong (PurrEmbedStatus.againTicks); confirmed ticks are not counted";
         private bool InMatch => _runner && _runner.Running && _runner.State == PurrSessionState.Connected;
         public override bool Connected => (Server ? manager.isServer : manager.isClient) && InMatch;
         public override int ConnectedClients => manager.playerCount;
@@ -130,9 +130,12 @@ namespace PredictionBench
             // Native code runs the workload, so its work is read from the match rather than counted call by call.
             PredictionWorkload.ForwardCalls = (long)predicted * Config.objects;
             PredictionWorkload.OwnedForwardCalls = (long)predicted * (_pawns.Count(p => p.isOwner) + _actors.Count(a => a.isOwner));
+            var replayed = now.againTicks - _before.againTicks;
+            PredictionWorkload.ReplayCalls = (long)replayed * Config.objects;
+            PredictionWorkload.OwnedReplayCalls = (long)replayed * (_pawns.Count(p => p.isOwner) + _actors.Count(a => a.isOwner));
             PredictionWorkload.AppliedInputs = Applied() - _appliedBefore;
             MatchJson = JsonUtility.ToJson(new MatchWindow {
-                verifiedTicks = now.verifiedTick - _before.verifiedTick, predictedTicks = predicted,
+                verifiedTicks = now.verifiedTick - _before.verifiedTick, predictedTicks = predicted, replayedTicks = replayed,
                 resyncs = now.resyncs - _before.resyncs, worldResends = now.worldResends - _before.worldResends,
                 meanUnconfirmedTicks = _frames > 0 ? _unconfirmed / _frames : 0, maxUnconfirmedTicks = _mostUnconfirmed,
                 delayTicks = now.delayTicks, pingMs = now.pingMs,

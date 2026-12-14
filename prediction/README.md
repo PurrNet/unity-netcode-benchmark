@@ -142,7 +142,8 @@ variant is closer to Fusion's input-authority scope, but still executes verified
 it does not make the adapters identical or measure interactions between predicted objects.
 
 Replay counters also have native meanings: PurrDiction `isReplaying` includes verified, gap,
-and speculative passes; FishNet uses `ContainsReplayed`; Fusion uses `IsResimulation`.
+and speculative passes; FishNet uses `ContainsReplayed`; Fusion uses `IsResimulation`;
+the Framework counts predicted ticks run again after a wrong guess, without the confirmed tick each starts from.
 PurrDiction additionally exports its existing pass telemetry, replay depth, batch sizes, and
 timings. Restore deltas from FishNet are **not visual correction errors**: restoring an older
 tick changes state even when prediction was correct. Unsupported metrics stay unavailable.
