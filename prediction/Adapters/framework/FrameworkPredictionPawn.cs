@@ -4,7 +4,7 @@ using PurrNet.Simulation;
 using UnityEngine;
 
 // The match's rate is part of its build: prediction-prepare.py writes --tick-rate here.
-[assembly: Settings(title = "PredictionBench", tickRate = 60, maxPlayers = 17)]
+[assembly: Settings(title = "PredictionBench", tickRate = 60, maxPlayers = 100)]
 
 namespace PredictionBench
 {

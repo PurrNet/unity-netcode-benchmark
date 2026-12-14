@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One client's UDP link to a local server: delays, drops and counts its datagrams, whatever the netcode.
+"""One client's UDP link to its server: delays, drops and counts its datagrams, whatever the netcode.
 
 Runs as a process of its own for each client, so no player's traffic waits for another's. Writes a JSON line of
 running totals every 100 ms; the launcher subtracts the two that bound the measured window.
@@ -57,12 +57,12 @@ def udp():
 
 
 class Link:
-    def __init__(self, listen, server, rtt_ms=0, loss_percent=0, seed=1):
+    def __init__(self, listen, server, rtt_ms=0, loss_percent=0, seed=1, host='127.0.0.1'):
         self.client = None
         self.near, self.far = udp(), udp()
         self.near.bind(('127.0.0.1', listen))
-        self.far.bind(('127.0.0.1', 0))
-        self.server = ('127.0.0.1', server)
+        self.far.bind(('127.0.0.1' if host == '127.0.0.1' else '0.0.0.0', 0))
+        self.server = (host, server)
         self.up = Direction(rtt_ms / 2000, loss_percent / 100, seed * 2)
         self.down = Direction(rtt_ms / 2000, loss_percent / 100, seed * 2 + 1)
 
@@ -95,12 +95,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--listen', type=int, required=True)
     parser.add_argument('--server', type=int, required=True)
+    parser.add_argument('--server-host', default='127.0.0.1')
     parser.add_argument('--rtt', type=float, default=0, help='Milliseconds there and back')
     parser.add_argument('--loss', type=float, default=0, help='Percent dropped each way')
     parser.add_argument('--seed', type=int, default=1)
     args = parser.parse_args()
     sys.setswitchinterval(0.0005)
-    link = Link(args.listen, args.server, args.rtt, args.loss, args.seed)
+    link = Link(args.listen, args.server, args.rtt, args.loss, args.seed, args.server_host)
     link.start()
     while True:
         print(json.dumps(link.totals()), flush=True)

@@ -1,0 +1,111 @@
+import importlib.util
+import json
+import os
+from pathlib import Path
+import tempfile
+import threading
+import unittest
+from unittest import mock
+
+spec = importlib.util.spec_from_file_location('prediction_fleet', Path(__file__).with_name('prediction-fleet.py'))
+fleet = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fleet)
+
+ENV = dict(SOLUTIONS='framework,quantum,fusion', CLIENTS='4,16', OBJECTS_EACH='1,10', RTT='67', SECONDS_MEASURED='1',
+           WARMUP='0', REPEATS='2', PER_MACHINE='6')
+
+
+class Plan(unittest.TestCase):
+    def test_cases_and_machines(self):
+        plan = fleet.make_plan(ENV)
+        self.assertEqual(len(plan['cases']), 3 * 2 * 2 * 2)
+        self.assertEqual([case['id'] for case in plan['cases']], list(range(1, 25)))
+        self.assertEqual(len(plan['workers']), 3)
+        self.assertEqual([case['solution'] for case in plan['cases'][:6]], ['framework', 'quantum', 'fusion', 'quantum', 'fusion', 'framework'])
+        self.assertEqual({case['objects'] for case in plan['cases'] if case['clients'] == 16}, {16, 160})
+        for case in plan['cases']:
+            self.assertEqual(case['link'] is None, case['solution'] == 'fusion')
+
+    def test_refuses_mixed_scopes_and_too_many_players(self):
+        with self.assertRaisesRegex(ValueError, 'run them apart'):
+            fleet.make_plan(dict(ENV, SOLUTIONS='fishnet,fishnet-owned'))
+        with self.assertRaises(ValueError):
+            fleet.make_plan(dict(ENV, CLIENTS='100'))
+
+    def test_every_client_runs_once(self):
+        plan = fleet.make_plan(ENV)
+        for case in plan['cases']:
+            numbers = [n for worker in plan['workers'] for n in fleet.share(plan, case, worker['id'])]
+            self.assertEqual(numbers, list(range(1, case['clients'] + 1)))
+
+
+class Run(unittest.TestCase):
+    def play(self, fails):
+        """The server's and the workers' loops, over real sockets, with players that only say how they ended."""
+        plan = fleet.make_plan(dict(ENV, SOLUTIONS='framework,quantum', OBJECTS_EACH='1'))
+        played, errors = [], []
+
+        def run_server(case, folder, address, session, region, ready):
+            ready()
+
+        def run_clients(case, folder, numbers, address, session, region):
+            played.append((case['id'], tuple(numbers)))
+            return not fails(case, numbers)
+
+        here = os.getcwd()
+        with tempfile.TemporaryDirectory() as directory:
+            os.chdir(directory)
+            try:
+                env = dict(CONTROL_BIND='127.0.0.1', SERVER_IP='127.0.0.1')
+                with mock.patch.object(fleet, 'binary', lambda case: Path(directory) / 'none/PredictionBench'), mock.patch('builtins.print'):
+                    def follow(worker):
+                        try:
+                            fleet.worker(json.loads(json.dumps(plan)), dict(env, WORKER_ID=worker), run_clients)
+                        except Exception as error:
+                            errors.append(error)
+                    threads = [threading.Thread(target=follow, args=(w['id'],), daemon=True) for w in plan['workers']]
+                    for thread in threads:
+                        thread.start()
+                    fleet.server(json.loads(json.dumps(plan)), env, run_server)
+                    for thread in threads:
+                        thread.join(10)
+                failures = json.loads((Path(directory) / 'prediction-results/fleet-local/failures.json').read_text())
+            finally:
+                os.chdir(here)
+        self.assertEqual(errors, [])
+        return plan, played, failures
+
+    def test_all_cases_run_in_order(self):
+        plan, played, failures = self.play(lambda case, numbers: False)
+        self.assertEqual(failures, [])
+        self.assertEqual([i for i, _ in played], sorted(i for i, _ in played))
+        self.assertEqual(sum(len(numbers) for _, numbers in played), sum(case['clients'] for case in plan['cases']))
+
+    def test_more_clients_are_not_tried_after_every_repeat_failed(self):
+        plan, played, failures = self.play(lambda case, numbers: case['solution'] == 'quantum')
+        errors = {failure['id']: failure['error'] for failure in failures}
+        for case in plan['cases']:
+            if case['solution'] == 'framework':
+                self.assertNotIn(case['id'], errors)
+            else:
+                self.assertIn('Not run' if case['clients'] == 16 else 'Clients failed on clients-1', errors[case['id']])
+                self.assertEqual(case['id'] in {i for i, _ in played}, case['clients'] == 4)
+
+    def test_one_failed_repeat_does_not_stop_more_clients(self):
+        _, _, failures = self.play(lambda case, numbers: case['solution'] == 'quantum' and case['clients'] == 4 and case['repeat'] == 1)
+        self.assertEqual(len(failures), 1)
+
+
+class Barriers(unittest.TestCase):
+    def test_other_machines_learn_when_players_were_let_go(self):
+        with fleet.BENCH.coordinator(['server'], 10) as (url, barrier):
+            threading.Timer(.2, barrier.arrive, ('ready', 'server')).start()
+            with fleet.urlopen(url + '/released/ready', timeout=5) as answer:
+                self.assertEqual(answer.status, 200)
+            barrier.abort()
+            with self.assertRaises(OSError):
+                fleet.urlopen(url + '/released/done', timeout=5)
+
+
+if __name__ == '__main__':
+    unittest.main()

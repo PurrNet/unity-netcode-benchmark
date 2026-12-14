@@ -1,4 +1,4 @@
-#pragma max_players 16
+#pragma max_players 100
 
 input
 {

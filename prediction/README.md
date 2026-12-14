@@ -228,6 +228,23 @@ is missing of the round trip with Photon's own network simulation, and counts it
 region further away than the round trip asked for fails the case; at `0` nothing is added, and the
 raw `matchWindowJson` has the distance as `naturalRttMs`. Fusion runs without `--rtts` only.
 
+## Many clients
+
+**Prediction Scaling Benchmark** (`.github/workflows/prediction-scale.yml`) goes to 99 clients, which no one
+machine can run: the server has a machine of its own and the clients are spread over others (`per_machine`),
+joined by Tailscale. It takes the players of a **Prediction Benchmark** run made with `build_only`.
+
+- Objects grow with the players: `objects_each` is how many each client owns.
+- Cases run one after another, from few clients to many. A solution none of whose repeats finished with fewer
+  clients isn't tried with more, and the report says so: that is its ceiling here.
+- `Machine %` in the report is the busiest machine's use of its processors. Near 100% the machine held its
+  players back, so run fewer clients on each.
+- `rtt` is added to what the machines are apart, by the same link as above. Fusion has none.
+- Quantum's server peer counts as one of the Photon App's players online.
+- The raw data keeps the final state of the server only, once every client's was found equal to it.
+
+`prediction-fleet.py` does it, and `test-prediction-fleet.py` tests its loops.
+
 ## Local runs
 
 `prediction-build.py` prepares and builds one solution. The Framework also needs its source, the

@@ -89,7 +89,7 @@ namespace Quantum {
       serializer.Stream.Serialize(&p->Z);
     }
     static partial void GetMaxCountCodeGen(ref int maxCount) {
-      maxCount = 16;
+      maxCount = 100;
     }
     public Boolean IsDown(InputButtons button) {
       switch (button) {
@@ -104,9 +104,9 @@ namespace Quantum {
   }
   [StructLayout(LayoutKind.Explicit)]
   public unsafe partial struct _globals_ {
-    public const Int32 SIZE = 896;
+    public const Int32 SIZE = 1912;
     public const Int32 ALIGNMENT = 8;
-    [FieldOffset(892)]
+    [FieldOffset(1908)]
     private fixed Byte _alignment_padding_[4];
     [FieldOffset(0)]
     public Int32 PlayerConnectedCount;
@@ -135,15 +135,15 @@ namespace Quantum {
     [FieldOffset(680)]
     public FP GameTimeScale;
     [FieldOffset(688)]
-    [FramePrinter.FixedArrayAttribute(typeof(Input), 16)]
-    private fixed Byte _input_[192];
-    [FieldOffset(880)]
-    public BitSet16 PlayerLastConnectionState;
-    [FieldOffset(888)]
+    [FramePrinter.FixedArrayAttribute(typeof(Input), 100)]
+    private fixed Byte _input_[1200];
+    [FieldOffset(1888)]
+    public BitSet100 PlayerLastConnectionState;
+    [FieldOffset(1904)]
     public Int32 PlayersAdded;
     public readonly FixedArray<Input> input {
       get {
-        fixed (byte* p = _input_) { return new FixedArray<Input>(p, 12, 16); }
+        fixed (byte* p = _input_) { return new FixedArray<Input>(p, 12, 100); }
       }
     }
     public override readonly Int32 GetHashCode() {
@@ -184,7 +184,7 @@ namespace Quantum {
       FP.Serialize(&p->GameTickAtFrameStart, serializer);
       FP.Serialize(&p->GameTimeScale, serializer);
       FixedArray.Serialize(p->input, serializer, Statics.SerializeInput);
-      Quantum.BitSet16.Serialize(&p->PlayerLastConnectionState, serializer);
+      Quantum.BitSet100.Serialize(&p->PlayerLastConnectionState, serializer);
       serializer.Stream.Serialize(&p->PlayersAdded);
     }
   }
@@ -314,9 +314,9 @@ namespace Quantum {
       private static TypeRegistry RegisterCore(TypeRegistry registry) {
         registry.Register<AssetGuid>(AssetGuid.SIZE);
         registry.Register<AssetRef>(AssetRef.SIZE);
+        registry.Register<Quantum.BitSet100>(Quantum.BitSet100.SIZE);
         registry.Register<Quantum.BitSet1024>(Quantum.BitSet1024.SIZE);
         registry.Register<Quantum.BitSet128>(Quantum.BitSet128.SIZE);
-        registry.Register<Quantum.BitSet16>(Quantum.BitSet16.SIZE);
         registry.Register<Quantum.BitSet2048>(Quantum.BitSet2048.SIZE);
         registry.Register<Quantum.BitSet256>(Quantum.BitSet256.SIZE);
         registry.Register<Quantum.BitSet4096>(Quantum.BitSet4096.SIZE);
@@ -411,6 +411,79 @@ namespace Quantum {
     }
   }
   [StructLayout(LayoutKind.Explicit)]
+  public unsafe partial struct BitSet100 {
+    public const Int32 SIZE = 16;
+    public const Int32 ALIGNMENT = 8;
+    [FieldOffset(0)]
+    public fixed UInt64 Bits[2];
+    public const Int32 BitsSize = 100;
+    public readonly Int32 Length {
+      get {
+        return 100;
+      }
+    }
+    public static void Serialize(void* ptr, FrameSerializer serializer) {
+      var p = (BitSet100*)ptr;
+      serializer.Stream.SerializeBuffer(&p->Bits[0], 2);
+    }
+    public static void Print(void* ptr, FramePrinter printer) {
+      var p = (BitSet100*)ptr;
+      printer.ScopeBegin();
+      UnmanagedUtils.PrintBytesBits((byte*)&p->Bits, 100, 64, printer);
+      printer.ScopeEnd();
+    }
+    public static BitSet100 FromArray(UInt64[] values) {
+      Assert.Always(2 == values.Length, "Invalid array size", values.Length);
+      BitSet100 result = default;
+      for (int i = 0; i < 2; ++i) {
+        result.Bits[i] = values[i];
+      }
+      return result;
+    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Set(Int32 bit) {
+      Assert.Check(bit >= 0 && bit < 100);
+      fixed (UInt64* p = Bits) (p[bit/64]) |= (1UL<<(bit%64));
+    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Clear(Int32 bit) {
+      Assert.Check(bit >= 0 && bit < 100);
+      fixed (UInt64* p = Bits) (p[bit/64]) &= ~(1UL<<(bit%64));
+    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void ClearAll() {
+      fixed (UInt64* p = Bits) QuantumUnsafe.Clear(p, 16);
+    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public readonly Boolean IsSet(Int32 bit) {
+      fixed (UInt64* p = Bits) return ((p[bit/64])&(1UL<<(bit%64))) != 0UL;
+    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public readonly Int32 GetSetCount() {
+      fixed (UInt64* p = Bits) {
+        int result = 0;
+        result += Maths.CountSetBits(p[0]);
+        result += Maths.CountSetBits(p[1] & 0xFFFFFFFFFUL);
+        return result;
+      }
+    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public readonly Boolean IsAnySet() {
+      fixed (UInt64* p = Bits) {
+        if (p[0] != 0) return true;
+        if ((p[1] & 0xFFFFFFFFFUL) != 0) return true;
+        return false;
+      }
+    }
+    public override readonly Int32 GetHashCode() {
+      unchecked { 
+        var hash = 3877;
+        fixed (UInt64* p = Bits) hash = hash * 31 + HashCodeUtils.GetArrayHashCode(p, 2);
+        return hash;
+      }
+    }
+  }
+  [StructLayout(LayoutKind.Explicit)]
   public unsafe partial struct BitSet128 {
     public const Int32 SIZE = 16;
     public const Int32 ALIGNMENT = 8;
@@ -479,77 +552,6 @@ namespace Quantum {
       unchecked { 
         var hash = 4463;
         fixed (UInt64* p = Bits) hash = hash * 31 + HashCodeUtils.GetArrayHashCode(p, 2);
-        return hash;
-      }
-    }
-  }
-  [StructLayout(LayoutKind.Explicit)]
-  public unsafe partial struct BitSet16 {
-    public const Int32 SIZE = 8;
-    public const Int32 ALIGNMENT = 8;
-    [FieldOffset(0)]
-    public fixed UInt64 Bits[1];
-    public const Int32 BitsSize = 16;
-    public readonly Int32 Length {
-      get {
-        return 16;
-      }
-    }
-    public static void Serialize(void* ptr, FrameSerializer serializer) {
-      var p = (BitSet16*)ptr;
-      serializer.Stream.SerializeBuffer(&p->Bits[0], 1);
-    }
-    public static void Print(void* ptr, FramePrinter printer) {
-      var p = (BitSet16*)ptr;
-      printer.ScopeBegin();
-      UnmanagedUtils.PrintBytesBits((byte*)&p->Bits, 16, 64, printer);
-      printer.ScopeEnd();
-    }
-    public static BitSet16 FromArray(UInt64[] values) {
-      Assert.Always(1 == values.Length, "Invalid array size", values.Length);
-      BitSet16 result = default;
-      for (int i = 0; i < 1; ++i) {
-        result.Bits[i] = values[i];
-      }
-      return result;
-    }
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Set(Int32 bit) {
-      Assert.Check(bit >= 0 && bit < 16);
-      fixed (UInt64* p = Bits) (p[bit/64]) |= (1UL<<(bit%64));
-    }
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Clear(Int32 bit) {
-      Assert.Check(bit >= 0 && bit < 16);
-      fixed (UInt64* p = Bits) (p[bit/64]) &= ~(1UL<<(bit%64));
-    }
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void ClearAll() {
-      fixed (UInt64* p = Bits) QuantumUnsafe.Clear(p, 8);
-    }
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public readonly Boolean IsSet(Int32 bit) {
-      fixed (UInt64* p = Bits) return ((p[bit/64])&(1UL<<(bit%64))) != 0UL;
-    }
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public readonly Int32 GetSetCount() {
-      fixed (UInt64* p = Bits) {
-        int result = 0;
-        result += Maths.CountSetBits(p[0] & 0xFFFFUL);
-        return result;
-      }
-    }
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public readonly Boolean IsAnySet() {
-      fixed (UInt64* p = Bits) {
-        if ((p[0] & 0xFFFFUL) != 0) return true;
-        return false;
-      }
-    }
-    public override readonly Int32 GetHashCode() {
-      unchecked { 
-        var hash = 5527;
-        fixed (UInt64* p = Bits) hash = hash * 31 + HashCodeUtils.GetArrayHashCode(p, 1);
         return hash;
       }
     }

@@ -42,6 +42,20 @@ def cloud_traffic(reports):
     return result
 
 
+def link_traffic(folder):
+    """The links' traffic, from one machine or, as link-<first client>.json, from each of several."""
+    parts = [folder / 'link.json'] if (folder / 'link.json').is_file() else sorted(folder.glob('link-*.json'))
+    if not parts:
+        raise ValueError('No client link counters')
+    return {peer: window for part in parts for peer, window in json.loads(part.read_text()).items()}
+
+
+def machine_use(folder, pattern):
+    """The busiest machine's use of its processors in percent; None where nobody sampled it."""
+    parts = [json.loads(path.read_text()) for path in folder.glob(pattern)]
+    return max((100 * part['busyCores'] / part['cores'] for part in parts), default=None)
+
+
 def render(source, output):
     output.mkdir(parents=True, exist_ok=True)
     groups, failures, raw = {}, [], []
@@ -55,10 +69,13 @@ def render(source, output):
         for case in manifest['cases']:
             folder = path.parent / f'case-{case["id"]:04d}'
             try:
+                recorded = {item['id']: item['error'] for item in json.loads((path.parent / 'failures.json').read_text())}
+                if recorded.get(case['id'], '').startswith(('Not run', 'Clients failed', 'The server ended')):
+                    raise ValueError(recorded[case['id']])
                 reports = {peer: json.loads((folder / f'{peer}.json').read_text(encoding='utf-8-sig'))
                            for peer in ['server', *(f'client-{i}' for i in range(1, case['clients'] + 1))]}
                 BENCH.validate_case(case, reports)
-                traffic = json.loads((folder / 'link.json').read_text()) if case.get('link') and case['solution'] not in BENCH.CLOUD else cloud_traffic(reports)
+                traffic = link_traffic(folder) if case.get('link') and case['solution'] not in BENCH.CLOUD else cloud_traffic(reports)
                 # A process failure after writing JSON still invalidates a case.
                 execution_failures = json.loads((path.parent / 'failures.json').read_text())
                 if any(item['id'] == case['id'] for item in execution_failures):
@@ -66,6 +83,10 @@ def render(source, output):
             except (OSError, ValueError, KeyError) as error:
                 failures.append({'case': case, 'error': str(error)})
                 continue
+            # Validated, every peer's final state is the server's: kept once, as a hundred peers' would be gigabytes.
+            for peer, report in reports.items():
+                if peer != 'server':
+                    report['finalState'] = 'the same as the server\'s'
             raw.append({'case': case, 'reports': reports, 'manifest': manifest, 'link': traffic})
             for role in ('server', 'client'):
                 peers = [report for report in reports.values() if report['role'] == role]
@@ -102,6 +123,7 @@ def render(source, output):
                 depths = [json.loads(peer.get('matchWindowJson') or '{}').get('meanUnconfirmedTicks') for peer in peers]
                 sample['unconfirmedTicks'] = statistics.mean(depths) if all(depth is not None for depth in depths) else None
                 sample['gcBytesPerSecond'] = statistics.mean(peer['load']['gcAllocBytes'] / peer['load']['wallSeconds'] for peer in peers)
+                sample['machinePercent'] = machine_use(folder, 'machine-server.json' if role == 'server' else 'machine-[0-9]*.json')
                 sample['gcEstimated'] = any(peer['load']['gcAllocEstimated'] for peer in peers)
                 # On the wire, UDP and IPv4 headers included. The server's is every client's together.
                 for metric, way in (('uploadBytesPerSecond', 'up' if role == 'client' else 'down'),
@@ -133,14 +155,14 @@ def render(source, output):
     (output / 'latest.json').write_text(json.dumps(data, indent=2) + '\n')
     lines = ['# Prediction benchmark', '',
         'Separate from the replication benchmark. Workload: **held-input-v3**, a 12-byte input and 32-byte integer state; the last command goes on moving its object every tick; no physics or graphics.', '',
-        'Cases run sequentially. Server and clients share one machine; this is a diagnostic baseline, not a ranking. Fusion and Quantum use Photon Cloud; the others use loopback. Quantum has no server that runs the game: the harness\'s server peer only watches its match, so it has no server rows. Cases with an RTT went through a link of the harness\'s own that delays, drops and counts each client\'s datagrams; `direct` ones had none. Quantum\'s client adds what Photon\'s own distance leaves of that round trip, and counts its own traffic. Traffic includes UDP and IPv4 headers.', '',
-        'Client figures average peers within a run, then take the median across repeats. CPU is whole-process, all threads, as a percentage of one core. Frame time includes the 60 fps cap. RSS is the process-lifetime high-water mark. Estimated GC allocation is marked with `~`.', '',
+        '' + '; '.join(sorted({run['manifest']['execution'] for run in raw if run['manifest'].get('execution')}) or ['Cases run sequentially']) + '. This is a diagnostic baseline, not a ranking. Fusion and Quantum use Photon Cloud; the others use loopback or, between machines, Tailscale. Quantum has no server that runs the game: the harness\'s server peer only watches its match, so it has no server rows. Cases with an RTT went through a link of the harness\'s own that delays, drops and counts each client\'s datagrams; `direct` ones had none. Quantum\'s client adds what Photon\'s own distance leaves of that round trip, and counts its own traffic. Traffic includes UDP and IPv4 headers.', '',
+        'Client figures average peers within a run, then take the median across repeats. CPU is whole-process, all threads, as a percentage of one core. Frame time includes the 60 fps cap. RSS is the process-lifetime high-water mark. Machine is how much of all its processors the peer\'s machine used, the busiest one\'s for clients: near 100% the machine held its players back, and the figures are its limit and not the solution\'s. Estimated GC allocation is marked with `~`.', '',
         '**Native replay counts have different definitions and prediction scopes.** They explain work within an adapter; they are not interchangeable amounts of service.', '',
         'Input distribution is native: Fusion, Quantum and the Framework collect one 12-byte command per player per tick, shared by that player\'s pawns; PurrDiction/FishNet collect commands per owned pawn. Input record counts are not normalized. This workload does not compare independently controlled objects.', '',
         'Detailed telemetry is optional: development players enable it by default; release players disable it. On, off and unrecorded legacy modes are never pooled.', '',
         f'Validated cases: {len(raw)} / {len(raw) + len(failures)}.', '']
-    header = ['| Solution | Clients | Hz | Objects | RTT ms | Loss % | Role | Details | Repeats | CPU % | Frame p95 ms | Heap MiB | Peak RSS MiB | GC bytes/s | Calls/s | Native replay calls/s | Unconfirmed ticks | Up KiB/s | Down KiB/s |',
-        '|---|---:|---:|---:|---:|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
+    header = ['| Solution | Clients | Hz | Objects | RTT ms | Loss % | Role | Details | Repeats | CPU % | Machine % | Frame p95 ms | Heap MiB | Peak RSS MiB | GC bytes/s | Calls/s | Native replay calls/s | Unconfirmed ticks | Up KiB/s | Down KiB/s |',
+        '|---|---:|---:|---:|---:|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
     def number(value, divisor=1):
         return 'unavailable' if value is None or value < 0 else f'{value / divisor:.2f}'
     previous = None
@@ -152,7 +174,7 @@ def render(source, output):
         details = 'legacy' if row['detailedDiagnostics'] is None else 'on' if row['detailedDiagnostics'] else 'off'
         lines.append('| ' + ' | '.join([row['solution'], str(row['clients']), str(row['tickRate']), str(row['objects']), 'direct' if row['rttMs'] is None else f"{row['rttMs']:g}",
             '-' if row['lossPercent'] is None else f"{row['lossPercent']:g}", row['role'], details, str(row['repeats']),
-            number(row['cpuPercent']), number(row['p95FrameMs']), number(row['managedHeapBytes'], 1048576), number(row['peakRssBytes'], 1048576),
+            number(row['cpuPercent']), '-' if row['machinePercent'] is None else number(row['machinePercent']), number(row['p95FrameMs']), number(row['managedHeapBytes'], 1048576), number(row['peakRssBytes'], 1048576),
             ('~' if row['gcEstimated'] else '') + number(row['gcBytesPerSecond']), number(row['callbacksPerSecond']), number(row['replayCallbacksPerSecond']), number(row['unconfirmedTicks']), number(row['uploadBytesPerSecond'], 1024), number(row['downloadBytesPerSecond'], 1024)]) + ' |')
     lines += ['', '## Adapter semantics', '']
     for solution in sorted({row['solution'] for row in aggregates}):
@@ -174,7 +196,7 @@ def render(source, output):
                 number(work['framesReceivedTotal']), number(work['inputSendsTotal'])]) + ' |')
     if failures:
         lines += ['', '## Incomplete cases', '']
-        lines += [f'- {item["case"]["solution"]}, case {item["case"]["id"]}: {item["error"]}' for item in failures]
+        lines += [f'- {item["case"]["solution"]}, {item["case"]["clients"]} clients, {item["case"]["objects"]} objects, case {item["case"]["id"]}: {item["error"]}' for item in failures]
     lines += ['', 'Raw JSON contains per-peer counters, exact final state, native PurrDiction pass telemetry and build/source provenance. Validation happens after timing and requires every final state to equal server authority. This does not measure visual correction quality, input-to-display latency, physics interactions, or history growth under long latency.', '']
     (output / 'latest.md').write_text('\n'.join(lines))
     # Standalone artifact: no external dependencies, script tags or injected report HTML.

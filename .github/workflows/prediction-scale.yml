@@ -1,0 +1,204 @@
+# The prediction benchmark with more clients than one machine can run: the server has a machine of its own and the
+# clients are spread over others, joined by Tailscale. Cases run one after another (prediction/README.md, Many clients).
+name: Prediction Scaling Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      players_run:
+        description: "Run of Prediction Benchmark that built the players (build_only)"
+        required: true
+      solutions:
+        description: "Of one scope: framework,purrdiction,quantum,fishnet,fusion or purrdiction-owned,fishnet-owned,fusion-owned"
+        default: "framework,purrdiction,quantum,fishnet,fusion"
+        required: true
+      clients:
+        description: "Client counts up to 99 (a Photon App of 100 CCU has the server peer in it too)"
+        default: "8,16,32,64,96"
+        required: true
+      objects_each:
+        description: "Objects each client owns"
+        default: "1,10"
+        required: true
+      rtt:
+        description: "Round trip in ms (not for Fusion); empty for the machines' own"
+        default: "67"
+      seconds:
+        default: "15"
+        required: true
+      warmup:
+        default: "10"
+        required: true
+      repeats:
+        default: "2"
+        required: true
+      per_machine:
+        description: "Clients on one machine"
+        default: "6"
+        required: true
+      region:
+        description: "Photon region, near GitHub's machines"
+        default: "us"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+# Two at once would share the Photon Apps' limits of players online
+concurrency:
+  group: prediction-scale
+  cancel-in-progress: false
+
+env:
+  SERVER_HOST: csp-srv-${{ github.run_id }}-${{ github.run_attempt }}
+  REGION: ${{ inputs.region }}
+  PREDICTION_QUANTUM_APP_ID: ${{ secrets.PREDICTION_QUANTUM_APP_ID }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      workers: ${{ steps.plan.outputs.workers }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        env:
+          SOLUTIONS: ${{ inputs.solutions }}
+          CLIENTS: ${{ inputs.clients }}
+          OBJECTS_EACH: ${{ inputs.objects_each }}
+          RTT: ${{ inputs.rtt }}
+          SECONDS_MEASURED: ${{ inputs.seconds }}
+          WARMUP: ${{ inputs.warmup }}
+          REPEATS: ${{ inputs.repeats }}
+          PER_MACHINE: ${{ inputs.per_machine }}
+        run: python3 .github/scripts/prediction-fleet.py plan
+
+  server:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      PLAN: ${{ needs.plan.outputs.plan }}
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+      - &players
+        name: Players
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.players_run }}
+          SOLUTIONS: ${{ inputs.solutions }}
+        run: |
+          command -v xvfb-run >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb >/dev/null; }
+          for solution in ${SOLUTIONS//,/ }; do
+            for attempt in 1 2 3 4 5; do
+              gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "prediction-player-$solution" -D "downloaded-players/prediction-player-$solution" && break
+              rm -rf "downloaded-players/prediction-player-$solution"; sleep $((attempt * 10))
+            done
+          done
+          python3 .github/scripts/prediction-arrange.py --solutions "$SOLUTIONS"
+          echo "CPU: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs) x$(nproc)"
+      - name: Connect Tailscale
+        id: tailscale
+        continue-on-error: true
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          hostname: ${{ env.SERVER_HOST }}
+      - name: Connect Tailscale (retry)
+        if: steps.tailscale.outcome == 'failure'
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          hostname: ${{ env.SERVER_HOST }}
+      - name: Measure
+        run: |
+          export CONTROL_BIND="$(tailscale ip -4 | head -n1)"
+          test -n "$CONTROL_BIND"
+          python3 .github/scripts/prediction-fleet.py server
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: scale-part-server
+          path: prediction-results/
+          retention-days: 3
+
+  clients:
+    name: ${{ matrix.id }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.workers) }}
+    env:
+      PLAN: ${{ needs.plan.outputs.plan }}
+      WORKER_ID: ${{ matrix.id }}
+    steps:
+      - *checkout
+      - *players
+      - name: Connect Tailscale
+        id: tailscale
+        continue-on-error: true
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          hostname: csp-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Connect Tailscale (retry)
+        if: steps.tailscale.outcome == 'failure'
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          hostname: csp-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Run this machine's clients
+        run: |
+          for i in $(seq 1 300); do
+            SERVER_IP=$(tailscale ip -4 "$SERVER_HOST" 2>/dev/null | head -n1) || true
+            if [ -n "$SERVER_IP" ]; then break; fi
+            sleep 2
+          done
+          test -n "$SERVER_IP"
+          export SERVER_IP
+          # Through one of Tailscale's relays instead of directly, the network would be what is measured
+          tailscale ping --c 10 --until-direct "$SERVER_IP" || echo "::warning::$WORKER_ID reaches the server through a Tailscale relay"
+          python3 .github/scripts/prediction-fleet.py worker
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: scale-part-${{ matrix.id }}
+          path: prediction-results/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  report:
+    needs: [plan, server, clients]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: scale-part-*
+          path: prediction-results
+          merge-multiple: true
+      - name: Validate and render
+        run: |
+          python3 .github/scripts/prediction-report.py prediction-results prediction-report
+          cat prediction-report/latest.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: prediction-benchmark-results
+          path: prediction-report/
+          if-no-files-found: error
+          retention-days: 30

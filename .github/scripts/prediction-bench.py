@@ -176,11 +176,11 @@ def csv_numbers(text, maximum, what):
     return values
 
 
-def make_plan(solutions, clients, ticks, objects, repeats, seconds, warmup, rtts=None, losses='0'):
+def make_plan(solutions, clients, ticks, objects, repeats, seconds, warmup, rtts=None, losses='0', most_clients=16):
     selected = [s.strip() for s in solutions.split(',')]
     if not selected or len(selected) != len(set(selected)) or any(s not in SOLUTIONS for s in selected):
         raise ValueError('Solutions must be unique entries from ' + ','.join(SOLUTIONS))
-    counts, rates, populations = csv_ints(clients, 1, 16), csv_ints(ticks, 1, 240), csv_ints(objects, 1, 10000)
+    counts, rates, populations = csv_ints(clients, 1, most_clients), csv_ints(ticks, 1, 240), csv_ints(objects, 1, 10000)
     if min(populations) < max(counts):
         raise ValueError('Each object count must give every client at least one owned object')
     if not 1 <= repeats <= 20 or not math.isfinite(seconds) or not 0.1 <= seconds <= 600 or not math.isfinite(warmup) or not 0 <= warmup <= 60:
@@ -237,12 +237,25 @@ class Barrier:
 
 
 @contextmanager
-def coordinator(peers, timeout):
+def coordinator(peers, timeout, bind='127.0.0.1', port=0):
     barrier = Barrier(peers, timeout)
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
+
+        def do_GET(self):
+            # Another machine of the same case learns here when its players were let go: /released/ready
+            phase = self.path.rpartition('/')[2]
+            with barrier.condition:
+                barrier.condition.wait_for(lambda: barrier.aborted or phase in barrier.released, timeout)
+                status = 200 if phase in barrier.released else 410
+            try:
+                self.send_response(status)
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
         def do_POST(self):
             try:
@@ -259,12 +272,12 @@ def coordinator(peers, timeout):
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
-    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    server = ThreadingHTTPServer((bind, port), Handler)
     server.daemon_threads = True
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        yield f'http://127.0.0.1:{server.server_port}', barrier
+        yield f'http://{bind}:{server.server_port}', barrier
     finally:
         barrier.abort()
         server.shutdown()
@@ -400,6 +413,36 @@ def validate_memory_snapshots(reports, directory):
             raise ValueError(f'{peer}: missing or mismatched memory snapshot artifact')
 
 
+def player_command(case, peer, binary, directory, url, session, region, host='127.0.0.1', port=PORT):
+    command = [str(binary), '-batchmode', '-nographics', '-predictionRole', 'server' if peer == 'server' else 'client',
+        '-predictionPeer', peer, '-predictionCoordinator', url,
+        '-count', str(case['clients']), '-benchObjects', str(case['objects']), '-tickRate', str(case['tickRate']),
+        '-benchSeconds', str(case['seconds']), '-warmupSeconds', str(case['warmupSeconds']),
+        '-serverHost', host, '-port', str(port), '-session', session, '-region', region,
+        '-predictionResults', str(directory / (peer + '.json')), '-logFile', str(directory / (peer + '.log')),
+        '-job-worker-count', '2']
+    if case.get('link') and case['solution'] in CLOUD_LINK:
+        command += ['-cloudRtt', str(case['link']['rttMs']), '-cloudLoss', str(case['link']['lossPercent'])]
+    if case.get('diagnostics', 'auto') != 'auto':
+        command += ['-predictionDiagnostics', str(case['diagnostics'] == 'on').lower()]
+    return command
+
+
+def start_link(case, index, stream, host='127.0.0.1'):
+    return subprocess.Popen([sys.executable, str(Path(__file__).with_name('prediction-link.py')),
+        '--listen', str(PORT + index), '--server', str(PORT), '--server-host', host, '--rtt', str(case['link']['rttMs']),
+        '--loss', str(case['link']['lossPercent']), '--seed', str(index)], stdout=stream, stderr=subprocess.STDOUT,
+        creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
+
+
+def wait_listening(process, log, deadline):
+    """Photon rooms don't exist until the server has connected: clients started before can fail to join."""
+    while not log.is_file() or '[PredictionBench] Server listening' not in log.read_text(encoding='utf-8', errors='replace'):
+        if process.poll() is not None or time.monotonic() > deadline:
+            raise RuntimeError('Server did not become ready before clients started')
+        time.sleep(.1)
+
+
 def run_case(case, binary, directory, timeout, region, memory_snapshots=False, max_other_cores=None):
     directory.mkdir()
     host_before = host_snapshot()
@@ -413,24 +456,11 @@ def run_case(case, binary, directory, timeout, region, memory_snapshots=False, m
                 for index, peer in enumerate(peers[1:], 1):
                     stream = (directory / (peer + '.link.jsonl')).open('wb')
                     streams.append(stream)
-                    links[peer] = subprocess.Popen([sys.executable, str(Path(__file__).with_name('prediction-link.py')),
-                        '--listen', str(PORT + index), '--server', str(PORT), '--rtt', str(case['link']['rttMs']),
-                        '--loss', str(case['link']['lossPercent']), '--seed', str(index)], stdout=stream, stderr=subprocess.STDOUT,
-                        creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
+                    links[peer] = start_link(case, index, stream)
             for index, peer in enumerate(peers):
-                commands[peer] = [str(binary), '-batchmode', '-nographics', '-predictionRole', 'server' if peer == 'server' else 'client',
-                    '-predictionPeer', peer, '-predictionCoordinator', url,
-                    '-count', str(case['clients']), '-benchObjects', str(case['objects']), '-tickRate', str(case['tickRate']),
-                    '-benchSeconds', str(case['seconds']), '-warmupSeconds', str(case['warmupSeconds']),
-                    '-serverHost', '127.0.0.1', '-port', str(PORT + index if links else PORT), '-session', session, '-region', region,
-                    '-predictionResults', str(directory / (peer + '.json')), '-logFile', str(directory / (peer + '.log')),
-                    '-job-worker-count', '2']
+                commands[peer] = player_command(case, peer, binary, directory, url, session, region, port=PORT + index if links else PORT)
                 if memory_snapshots and peer in ('server', 'client-1'):
                     commands[peer] += ['-predictionMemorySnapshot', str(directory / (peer + '.snap'))]
-                if case.get('link') and case['solution'] in CLOUD_LINK:
-                    commands[peer] += ['-cloudRtt', str(case['link']['rttMs']), '-cloudLoss', str(case['link']['lossPercent'])]
-                if case.get('diagnostics', 'auto') != 'auto':
-                    commands[peer] += ['-predictionDiagnostics', str(case['diagnostics'] == 'on').lower()]
                 stream = (directory / (peer + '.stdout.log')).open('wb')
                 streams.append(stream)
                 command = commands[peer]
@@ -439,14 +469,7 @@ def run_case(case, binary, directory, timeout, region, memory_snapshots=False, m
                 processes[peer] = subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT,
                     start_new_session=os.name != 'nt', creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
                 if peer == 'server':
-                    # Photon rooms do not exist until the server has finished connecting.
-                    # Starting clients concurrently can make a valid Fusion run fail to join.
-                    listening_deadline = min(deadline, time.monotonic() + 120)
-                    log = directory / 'server.log'
-                    while not log.is_file() or '[PredictionBench] Server listening' not in log.read_text(encoding='utf-8', errors='replace'):
-                        if processes[peer].poll() is not None or time.monotonic() > listening_deadline:
-                            raise RuntimeError('Server did not become ready before clients started')
-                        time.sleep(.1)
+                    wait_listening(processes[peer], directory / 'server.log', min(deadline, time.monotonic() + 120))
             (directory / 'commands.json').write_text(json.dumps(commands, indent=2))
             machine = []
             while any(p.poll() is None for p in processes.values()):
