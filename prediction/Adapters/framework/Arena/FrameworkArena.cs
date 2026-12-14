@@ -29,15 +29,8 @@ namespace PredictionBench
             Side = ArenaRules.Side(actors);
             for (var i = 0; i < actors; i++)
             {
-                var born = ArenaRules.Born(i, Side);
                 var actor = Instantiate(actorPrefab, Vector3.zero, Quaternion.identity);
                 actor.index = i;
-                actor.x = born.x;
-                actor.z = born.z;
-                actor.tile = ArenaRules.TileOf(born.x, born.z, Side);
-                actor.GetComponent<FrameworkArenaLife>().health = born.health;
-                actor.GetComponent<FrameworkArenaLife>().wait = born.wait;
-                actor.GetComponent<FrameworkArenaPilot>().aim = born.aim;
                 if (i < clients) actor.GiveOwnership(ready[i]);
             }
         }
