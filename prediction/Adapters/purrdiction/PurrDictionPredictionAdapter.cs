@@ -12,6 +12,7 @@ namespace PredictionBench
         public PredictionManager world;
         private readonly PurrDictionWorkCounters _workCounters = new PurrDictionWorkCounters();
         private GameObject[] _prefabs;
+        private PurrDictionArena _arena;
 #if PREDICTION_OWNED_ONLY
         private const PredictionPolicy PawnPolicy = PredictionPolicy.PredictedIfOwned;
         public override string Solution => "purrdiction-owned";
@@ -37,7 +38,8 @@ namespace PredictionBench
             var prefabs = ScriptableObject.CreateInstance<PredictedPrefabs>();
             prefabs.autoGenerate = false;
             prefabs.searchAllIfNoFolder = false;
-            _prefabs = new GameObject[Config.objects];
+            _prefabs = new GameObject[Config.Arena ? 0 : Config.objects];
+            if (Config.Arena) _arena = new PurrDictionArena(Config, prefabs);
             for (int i = 0; i < _prefabs.Length; i++)
             {
                 var pawn = new GameObject("State template " + i);
@@ -54,10 +56,13 @@ namespace PredictionBench
         public override void Spawn()
         {
             var players = manager.players.OrderBy(p => p.id.value).ToArray();
-            for (int i = 0; i < Config.objects; i++)
+            _arena?.Spawn(world, players);
+            for (int i = 0; i < _prefabs.Length; i++)
                 world.hierarchy.Create(_prefabs[i], Vector3.zero, Quaternion.identity, players[i % players.Length]);
         }
-        public override PawnSnapshot[] Snapshot() => FindObjectsByType<PurrDictionPredictionPawn>(FindObjectsSortMode.None)
+        public override int ArenaTick => _arena?.Tick ?? 0;
+        public override void ReadArena(ArenaWorld into) => _arena.Read(into);
+        public override PawnSnapshot[] Snapshot() => _arena != null ? _arena.Snapshot() : FindObjectsByType<PurrDictionPredictionPawn>(FindObjectsSortMode.None)
             .Where(p => p.predictionManager && p.gameObject.activeInHierarchy)
             .Select(p => new PawnSnapshot { index = p.Index, owned = p.IsOwner(), state = p.currentState.value }).ToArray();
         public override void BeginDiagnostics()

@@ -102,11 +102,11 @@ namespace PredictionBench
         public static int AxisZ(int buttons) => (buttons >> 3 & 1) - (buttons >> 2 & 1);
 
         // A player's command counts once and is held until the next, so that every machine predicts a missing one alike.
-        public static void Command(ref ArenaActor actor, in DriveInput input)
+        public static void Command(ref int lastSequence, ref int buttons, int sequence, int x, int z)
         {
-            if (input.sequence <= actor.lastSequence) return;
-            actor.lastSequence = input.sequence;
-            actor.buttons = Buttons(input.x, input.z);
+            if (sequence <= lastSequence) return;
+            lastSequence = sequence;
+            buttons = Buttons(x, z);
         }
 
         // What a script has the players press, for comparing solutions whatever their networks do.

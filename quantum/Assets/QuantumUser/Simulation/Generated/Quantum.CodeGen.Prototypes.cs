@@ -50,6 +50,70 @@ namespace Quantum.Prototypes {
   #endif //;
   
   [System.SerializableAttribute()]
+  [Quantum.Prototypes.Prototype(typeof(Quantum.ArenaBullet))]
+  public unsafe partial class ArenaBulletPrototype : ComponentPrototype<Quantum.ArenaBullet> {
+    public Int32 X;
+    public Int32 Z;
+    public Int32 Aim;
+    public Int32 Life;
+    public Int32 Owner;
+    partial void MaterializeUser(Frame frame, ref Quantum.ArenaBullet result, in PrototypeMaterializationContext context);
+    public override Boolean AddToEntity(FrameBase f, EntityRef entity, in PrototypeMaterializationContext context) {
+      Quantum.ArenaBullet component = default;
+      Materialize((Frame)f, ref component, in context);
+      return f.Set(entity, component) == SetResult.ComponentAdded;
+    }
+    public void Materialize(Frame frame, ref Quantum.ArenaBullet result, in PrototypeMaterializationContext context = default) {
+      result.X = this.X;
+      result.Z = this.Z;
+      result.Aim = this.Aim;
+      result.Life = this.Life;
+      result.Owner = this.Owner;
+      MaterializeUser(frame, ref result, in context);
+    }
+  }
+  [System.SerializableAttribute()]
+  [Quantum.Prototypes.Prototype(typeof(Quantum.ArenaPawn))]
+  public unsafe partial class ArenaPawnPrototype : ComponentPrototype<Quantum.ArenaPawn> {
+    public PlayerRef Player;
+    public Int32 Index;
+    public Int32 X;
+    public Int32 Z;
+    public Int32 VX;
+    public Int32 VZ;
+    public Int32 Buttons;
+    public Int32 Aim;
+    public Int32 Health;
+    public Int32 Wait;
+    public Int32 Kills;
+    public Int32 Deaths;
+    public Int32 Shots;
+    public Int32 LastSequence;
+    partial void MaterializeUser(Frame frame, ref Quantum.ArenaPawn result, in PrototypeMaterializationContext context);
+    public override Boolean AddToEntity(FrameBase f, EntityRef entity, in PrototypeMaterializationContext context) {
+      Quantum.ArenaPawn component = default;
+      Materialize((Frame)f, ref component, in context);
+      return f.Set(entity, component) == SetResult.ComponentAdded;
+    }
+    public void Materialize(Frame frame, ref Quantum.ArenaPawn result, in PrototypeMaterializationContext context = default) {
+      result.Player = this.Player;
+      result.Index = this.Index;
+      result.X = this.X;
+      result.Z = this.Z;
+      result.VX = this.VX;
+      result.VZ = this.VZ;
+      result.Buttons = this.Buttons;
+      result.Aim = this.Aim;
+      result.Health = this.Health;
+      result.Wait = this.Wait;
+      result.Kills = this.Kills;
+      result.Deaths = this.Deaths;
+      result.Shots = this.Shots;
+      result.LastSequence = this.LastSequence;
+      MaterializeUser(frame, ref result, in context);
+    }
+  }
+  [System.SerializableAttribute()]
   [Quantum.Prototypes.Prototype(typeof(Quantum.Input))]
   public unsafe partial class InputPrototype : StructPrototype {
     public Int32 Sequence;

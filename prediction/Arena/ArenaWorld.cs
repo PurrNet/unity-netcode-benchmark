@@ -11,6 +11,7 @@ namespace PredictionBench
         public readonly ArenaActor[] actors;
         public readonly ArenaShot[] shots; // ArenaRules.Slots for each actor, by the number of the shot
         public int tick;
+        public int until; // Scripted: the tick to stop at, with the players' buttons from a script. 0: played
 
         private readonly int[] _first, _next; // The actors on each tile, as lists
         private readonly int[] _pushX, _pushZ, _hits, _kills, _victims;
@@ -32,11 +33,14 @@ namespace PredictionBench
             for (var i = 0; i < count; i++) actors[i] = ArenaRules.Born(i, side);
         }
 
-        // The players' commands are in their actors already, by ArenaRules.Command; `scripted` writes them instead.
-        public void Step(bool scripted = false)
+        // The players' commands are in their actors already, by ArenaRules.Command, where no script writes them.
+        public void Step()
         {
-            if (scripted)
+            if (until > 0)
+            {
+                if (tick >= until) return;
                 for (var i = 0; i < players; i++) actors[i].buttons = ArenaRules.Scripted(i, tick);
+            }
             else if (Stopped()) return;
 
             Place();

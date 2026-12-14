@@ -49,15 +49,19 @@ def make_plan(env):
     rtt = env.get('RTT', '').strip()
     seconds, warmup, repeats = float(env['SECONDS_MEASURED']), float(env['WARMUP']), int(env['REPEATS'])
     solutions = [s.strip() for s in env['SOLUTIONS'].split(',')]
+    workload, counts = BENCH.workload_of(env['OBJECTS_EACH'])
+    arena = workload['workload'] == BENCH.ARENA  # Its counts are of all its actors, as its players are a part of them
+    prefix = env['OBJECTS_EACH'].partition(':')[0] + ':' if arena else ''
     cases = []
     for clients in BENCH.csv_ints(env['CLIENTS'], 1, MOST_CLIENTS):
-        for each in BENCH.csv_ints(env['OBJECTS_EACH'], 1, 100):
+        for each in BENCH.csv_ints(counts, 1, 10000 if arena else 100):
             planned = {}
+            objects = prefix + str(each if arena else clients * each)
             for solution in solutions:
                 # The harness has no place for a link before Photon's, and the delay Photon's own client can add costs it
                 # more processor time than the match does: the machine's network adds it (Delay).
                 linked = rtt and solution not in BENCH.CLOUD
-                for case in BENCH.make_plan(solution, str(clients), env.get('TICKS', '60'), str(clients * each), repeats, seconds,
+                for case in BENCH.make_plan(solution, str(clients), env.get('TICKS', '60'), objects, repeats, seconds,
                                             warmup, rtt if linked else None, most_clients=MOST_CLIENTS):
                     if rtt and not linked:
                         case['cloudRoundTripMs'] = float(rtt)
@@ -358,7 +362,7 @@ def server(plan, env, run=run_server):
         state.wait_for(lambda: state.ready == state.workers, 900, 'all machines')
         for case in plan['cases']:
             print(f'Case {case["id"]}/{len(plan["cases"])}: {case}', flush=True)
-            kind = case['solution'], case['objects'] // case['clients']
+            kind = case['solution'], case['objects'] if case['workload'] == BENCH.ARENA else case['objects'] // case['clients']
             # A solution that held at no repeat of fewer clients isn't tried with more: each failure costs minutes.
             before = [ok for (solution, each, clients), oks in tried.items() if (solution, each) == kind and clients < case['clients'] for ok in [any(oks)]]
             error, published = None, []

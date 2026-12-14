@@ -8,6 +8,6 @@
     <RootNamespace>PredictionBench</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Arena/*.cs;../Shared/PredictionWorkload.cs" />
+    <Compile Include="../Arena/*.cs" />
   </ItemGroup>
 </Project>

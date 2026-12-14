@@ -467,6 +467,59 @@ class Validation(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'inactive'): bench.validate_case(case, reports)
 
 
+class Arena(unittest.TestCase):
+    def fixture(self, scripted=True):
+        case, reports = fixture()
+        case.update(bench.make_plan('fishnet', '1', '60', 'arena-scripted:2' if scripted else 'arena:2', 1, 2, 1)[0])
+        for peer, report in reports.items():
+            report.update(workload=bench.ARENA, arena=dict(tick=900, hash=7, expectedHash=7 if scripted else 0, ticksPerSecond=60, shots=5, deaths=1))
+            report['finalState'][1].update(owned=False, state=dict(report['finalState'][1]['state'], lastSequence=0, appliedInputs=0))
+            if peer != 'server':
+                report.update(ownedObjects=1, ownedForwardCalls=60)
+        return case, reports
+
+    def test_counts_say_which_workload(self):
+        self.assertEqual(bench.workload_of('1,10'), (dict(workload=bench.WORKLOAD), '1,10'))
+        self.assertEqual(bench.workload_of('arena:128,512'), (dict(workload=bench.ARENA, scripted=False), '128,512'))
+        with self.assertRaisesRegex(ValueError, 'arena-scripted'):
+            bench.workload_of('arena:128')
+        with self.assertRaisesRegex(ValueError, 'full prediction'):
+            bench.make_plan('fishnet-owned', '1', '60', 'arena:2', 1, 2, 1)
+
+    def test_players_are_told(self):
+        for text, until in (('arena:2', '0'), ('arena-scripted:2', '900')):
+            case = bench.make_plan('fishnet', '1', '60', text, 1, 2, 1)[0]
+            command = bench.player_command(case, 'server', Path('p'), Path('d'), 'u', 's', 'eu')
+            self.assertEqual(command[command.index('-workload') + 1], bench.ARENA)
+            self.assertEqual(command[command.index('-arenaUntil') + 1], until)
+
+    def test_bots_have_no_owner_and_no_input(self):
+        for scripted in (True, False):
+            self.assertTrue(bench.validate_case(*self.fixture(scripted)))
+        case, reports = self.fixture()
+        for report in reports.values():
+            report['finalState'][0]['state']['lastSequence'] = 0
+        with self.assertRaisesRegex(ValueError, 'inactive'):
+            bench.validate_case(case, reports)
+
+    def test_another_fight_is_rejected(self):
+        for field in ('tick', 'hash'):
+            case, reports = self.fixture(False)
+            reports['client-1']['arena'][field] += 1
+            with self.assertRaisesRegex(ValueError, "client-1: its arena ended"):
+                bench.validate_case(case, reports)
+        case, reports = self.fixture()
+        for report in reports.values():
+            report['arena']['hash'] = 8  # All alike, and not what the rules come to
+        with self.assertRaisesRegex(ValueError, 'the rules alone come to 7'):
+            bench.validate_case(case, reports)
+        case, reports = self.fixture()
+        for report in reports.values():
+            report['arena']['deaths'] = 0
+        with self.assertRaisesRegex(ValueError, 'Nobody was shot'):
+            bench.validate_case(case, reports)
+
+
 class Reports(unittest.TestCase):
     def test_work_rates_average_clients_before_repeat_medians(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -775,6 +828,7 @@ class Preparation(unittest.TestCase):
                 'source/Assets/PurrDiction/package.json': '{"version": "test"}',
                 'source/Packages/manifest.json': '{"dependencies": {"dev.purrnet.purrnet": "https://example.com/purrnet.git#pinned"}}',
                 'prediction/Shared/Runner.cs': 'shared harness',
+                'prediction/Arena/ArenaRules.cs': 'rules',
                 'prediction/Adapters/purrdiction/PurrDictionPredictionAdapter.cs': adapter_source,
                 'Shared/com.purrnet.netbench/Runtime/LoadSampler.cs': '    public struct LoadStats {}',
             }
@@ -811,6 +865,7 @@ class Preparation(unittest.TestCase):
                 'fishnet/Packages/packages-lock.json': json.dumps({'dependencies': {'com.timer': {'source': 'git', 'hash': 'a' * 40}}}),
                 'fishnet/ProjectSettings/ProjectVersion.txt': 'm_EditorVersion: test',
                 'prediction/Shared/Runner.cs': 'shared harness',
+                'prediction/Arena/ArenaRules.cs': 'rules',
                 'prediction/Adapters/fishnet/Adapter.cs': 'native adapter',
                 'Shared/com.purrnet.netbench/Runtime/LoadSampler.cs': '    public struct LoadStats {}'
             }

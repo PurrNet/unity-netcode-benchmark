@@ -18,7 +18,7 @@ on:
         default: "8,16,32,64,96"
         required: true
       objects_each:
-        description: "Objects each client owns"
+        description: "Objects each client owns; arena:256,1024 plays the arena with so many actors in all"
         default: "1,10"
         required: true
       rtt:

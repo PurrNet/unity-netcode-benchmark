@@ -28,6 +28,11 @@ class Plan(unittest.TestCase):
             self.assertEqual(case.get('cloudRoundTripMs'), 67 if case['link'] is None else None)
         self.assertFalse(any('cloudRoundTripMs' in case for case in fleet.make_plan(dict(ENV, RTT=''))['cases']))
 
+    def test_the_arena_has_as_many_actors_whoever_plays(self):
+        plan = fleet.make_plan(dict(ENV, OBJECTS_EACH='arena:256,1024'))
+        self.assertEqual({(case['clients'], case['objects'], case['workload']) for case in plan['cases']},
+                         {(clients, objects, 'arena-v1') for clients in (4, 16) for objects in (256, 1024)})
+
     def test_refuses_mixed_scopes_and_too_many_players(self):
         with self.assertRaisesRegex(ValueError, 'run them apart'):
             fleet.make_plan(dict(ENV, SOLUTIONS='fishnet,fishnet-owned'))

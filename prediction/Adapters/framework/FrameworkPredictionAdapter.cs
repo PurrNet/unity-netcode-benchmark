@@ -22,12 +22,14 @@ namespace PredictionBench
 
         public NetworkManager manager;
         public FrameworkPredictionArena arena;
+        public FrameworkArena shooter;
         private PurrRunner _runner;
         private FrameworkPredictionPawn[] _pawns = Array.Empty<FrameworkPredictionPawn>();
+        private FrameworkArenaBody[] _actors = Array.Empty<FrameworkArenaBody>();
         private float _askAt;
         private uint _firstTick;
         private DriveInput _command;
-        private bool _measuring;
+        private bool _measuring, _letGo;
         private PurrEmbedStatus _before;
         private long _appliedBefore;
         private double _unconfirmed;
@@ -68,18 +70,20 @@ namespace PredictionBench
                 _frames++;
             }
             if (Server) return;
-            if (!arena.filled && Time.realtimeSinceStartup >= _askAt)
+            if (!(Config.Arena ? FrameworkArena.Actors > 0 : arena.filled) && Time.realtimeSinceStartup >= _askAt)
             {
                 _askAt = Time.realtimeSinceStartup + 1;
-                arena.Ready(Config.clients, Config.objects);
+                if (Config.Arena) shooter.Ready(Config.clients, Config.objects, Config.arenaUntil);
+                else arena.Ready(Config.clients, Config.objects);
                 _asked++;
             }
             if (!PredictionWorkload.Running)
             {
                 int last = _command.sequence;
-                if (last == 0 || (_command.x | _command.z) == 0) return;
+                if (last == 0 || _letGo) return;
+                _letGo = true;
                 _command = PredictionWorkload.Next(ref last); // Lets go, and stays.
-                _runner.Set(new FrameworkCommand { sequence = _command.sequence });
+                _runner.Set(new FrameworkCommand { sequence = _command.sequence, x = _command.x, z = _command.z });
                 return;
             }
             if (_firstTick == 0) _firstTick = status.predictedTick;
@@ -90,8 +94,37 @@ namespace PredictionBench
             _runner.Set(new FrameworkCommand { sequence = _command.sequence, x = _command.x, z = _command.z });
         }
 
+        public override int ArenaTick => FrameworkArena.Tick;
+
+        private void FindActors()
+        {
+            if (_actors.Length != Config.objects || _actors.Any(a => !a))
+                _actors = FindObjectsByType<FrameworkArenaBody>(FindObjectsSortMode.None);
+        }
+
+        public override void ReadArena(ArenaWorld into)
+        {
+            FindActors();
+            foreach (var body in _actors)
+            {
+                var life = body.GetComponent<FrameworkArenaLife>();
+                into.actors[body.index] = new ArenaActor { x = body.x, z = body.z, vx = body.vx, vz = body.vz,
+                    aim = body.GetComponent<FrameworkArenaPilot>().aim, health = life.health, wait = life.wait,
+                    kills = life.kills, deaths = life.deaths, shots = life.shots };
+            }
+            var flying = 0;
+            foreach (var shot in PurrNet.Simulation.Match.FindAll<FrameworkArenaShot>())
+                into.shots[flying++] = new ArenaShot { x = shot.x, z = shot.z, aim = shot.aim, life = shot.life, owner = shot.owner };
+        }
+
         public override PawnSnapshot[] Snapshot()
         {
+            if (Config.Arena)
+            {
+                FindActors();
+                return _actors.Select(a => new PawnSnapshot { index = a.index, owned = a.isOwner, state = new DriveState {
+                    x = a.x, z = a.z, lastSequence = a.GetComponent<FrameworkArenaPilot>().lastSequence } }).ToArray();
+            }
             if (_pawns.Length != Config.objects || _pawns.Any(p => !p))
                 _pawns = FindObjectsByType<FrameworkPredictionPawn>(FindObjectsSortMode.None);
             return _pawns.Select(p => new PawnSnapshot {
@@ -102,6 +135,7 @@ namespace PredictionBench
         private long Applied()
         {
             long applied = 0;
+            foreach (var actor in _actors) applied += actor.GetComponent<FrameworkArenaPilot>().lastSequence;
             foreach (var pawn in _pawns) applied += pawn.appliedInputs;
             return applied;
         }
@@ -121,8 +155,8 @@ namespace PredictionBench
             var now = _runner.Status;
             var predicted = now.predictedTick - _before.predictedTick;
             // Native code runs the workload, so its work is read from the match rather than counted call by call.
-            PredictionWorkload.ForwardCalls = (long)predicted * _pawns.Length;
-            PredictionWorkload.OwnedForwardCalls = (long)predicted * _pawns.Count(p => p.isOwner);
+            PredictionWorkload.ForwardCalls = (long)predicted * Config.objects;
+            PredictionWorkload.OwnedForwardCalls = (long)predicted * (_pawns.Count(p => p.isOwner) + _actors.Count(a => a.isOwner));
             PredictionWorkload.AppliedInputs = Applied() - _appliedBefore;
             MatchJson = JsonUtility.ToJson(new MatchWindow {
                 verifiedTicks = now.verifiedTick - _before.verifiedTick, predictedTicks = predicted,

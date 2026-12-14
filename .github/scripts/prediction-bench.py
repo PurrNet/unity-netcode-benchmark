@@ -33,6 +33,9 @@ CLOUD = ('fusion', 'fusion-owned', 'quantum')
 CLOUD_LINK = ('quantum',)
 PORT = 17800
 WORKLOAD = 'held-input-v3'
+# prediction/Arena: objects are its actors, a player's each and bots. Scripted, every solution has to come to the same hash.
+ARENA = 'arena-v1'
+SCRIPTED_SECONDS = 15
 WORK_COUNTER_NAMES = (
     'deltaFramesWrittenTotal', 'fullFramesSentTotal',
     'deltaSectionDeleteBitsTotal', 'deltaSectionHierarchyBitsTotal',
@@ -178,10 +181,23 @@ def csv_numbers(text, maximum, what):
     return values
 
 
+def workload_of(objects):
+    """'arena:128,512' and 'arena-scripted:128' are actors in the arena, '1,10' objects of the held input."""
+    name, separator, counts = objects.partition(':')
+    if not separator:
+        return dict(workload=WORKLOAD), objects
+    if name.strip() not in ('arena', 'arena-scripted'):
+        raise ValueError(f'Unknown workload {name!r}: write counts alone, or arena: or arena-scripted: before them')
+    return dict(workload=ARENA, scripted=name.strip() == 'arena-scripted'), counts
+
+
 def make_plan(solutions, clients, ticks, objects, repeats, seconds, warmup, rtts=None, losses='0', most_clients=16):
     selected = [s.strip() for s in solutions.split(',')]
     if not selected or len(selected) != len(set(selected)) or any(s not in SOLUTIONS for s in selected):
         raise ValueError('Solutions must be unique entries from ' + ','.join(SOLUTIONS))
+    workload, objects = workload_of(objects)
+    if workload['workload'] == ARENA and any(scope(s) != 'full' for s in selected):
+        raise ValueError('The arena is played with full prediction: ' + ', '.join(s for s in selected if scope(s) != 'full') + ' would show other results')
     counts, rates, populations = csv_ints(clients, 1, most_clients), csv_ints(ticks, 1, 240), csv_ints(objects, 1, 10000)
     if min(populations) < max(counts):
         raise ValueError('Each object count must give every client at least one owned object')
@@ -202,7 +218,9 @@ def make_plan(solutions, clients, ticks, objects, repeats, seconds, warmup, rtts
             for s in selected[offset:] + selected[:offset]:
                 cases.append(dict(id=len(cases) + 1, solution=s, clients=n, tickRate=t,
                                   objects=o, repeat=r, seconds=seconds,
-                                  warmupSeconds=warmup, workload=WORKLOAD, link=link))
+                                  warmupSeconds=warmup, link=link, **workload))
+                if workload.get('scripted'):
+                    cases[-1]['arenaUntil'] = SCRIPTED_SECONDS * t
     return cases
 
 
@@ -305,6 +323,7 @@ def validate_case(case, reports):
         raise ValueError('Missing or unexpected peer reports')
     snapshots = {}
     owners = []
+    arena = case.get('workload') == ARENA
     modes = [report.get('detailedDiagnostics') for report in reports.values()]
     if any(mode is not None and type(mode) is not bool for mode in modes) or len(set(modes)) != 1:
         raise ValueError('Mismatched detailed diagnostics modes')
@@ -316,7 +335,7 @@ def validate_case(case, reports):
     for peer, report in reports.items():
         if not report.get('success') or report.get('schemaVersion') != 1 or report.get('suite') != 'prediction':
             raise ValueError(f'{peer}: failed or unsupported report: {report.get("error")}')
-        if report.get('solution') != case['solution'] or report.get('workload') != WORKLOAD or report.get('peer') != peer:
+        if report.get('solution') != case['solution'] or report.get('workload') != case.get('workload', WORKLOAD) or report.get('peer') != peer:
             raise ValueError(f'{peer}: wrong solution, workload or peer')
         work_counter_delta(report)
         config = report.get('config', {})
@@ -343,10 +362,11 @@ def validate_case(case, reports):
         indexed = {p['index']: p['state'] for p in entries}
         if len(entries) != case['objects'] or set(indexed) != set(range(case['objects'])):
             raise ValueError(f'{peer}: duplicate or missing final objects')
+        played = [indexed[i] for i in range(case['clients'])] if arena else indexed.values()
         fields = {'x', 'z', 'lastSequence', 'appliedInputs', 'hash', 'heldX', 'heldZ', 'movedTicks'}
         if any(set(s) != fields or any(type(value) is not int for value in s.values()) for s in indexed.values()):
             raise ValueError(f'{peer}: invalid final state schema')
-        if any(s.get('appliedInputs', 0) < 1 or s.get('lastSequence', 0) < 1 for s in indexed.values()):
+        if any((not arena and s.get('appliedInputs', 0) < 1) or s.get('lastSequence', 0) < 1 for s in played):
             raise ValueError(f'{peer}: inactive inputs')
         if role == 'client':
             validate_scope(case, peer, report)
@@ -356,12 +376,27 @@ def validate_case(case, reports):
             owners.extend(owned)
         snapshots[peer] = indexed
     reference = snapshots['server']
-    if sorted(owners) != list(range(case['objects'])):
-        raise ValueError('Final ownership does not assign exactly one owner to every object')
+    if sorted(owners) != list(range(case['clients'] if arena else case['objects'])):
+        raise ValueError('Final ownership does not assign exactly one owner to every ' + ('player\'s actor, and none to a bot' if arena else 'object'))
+    if arena:
+        validate_arena(case, reports)
     for peer, state in snapshots.items():
         if state != reference:
             raise ValueError(f'{peer}: final predicted state differs from authority')
     return True
+
+
+def validate_arena(case, reports):
+    """Every peer ended in the same fight and, scripted, in the one the rules alone come to."""
+    authority = reports['server']['arena']
+    for peer, report in reports.items():
+        mine = report['arena']
+        if (mine['tick'], mine['hash']) != (authority['tick'], authority['hash']):
+            raise ValueError(f"{peer}: its arena ended at tick {mine['tick']} with hash {mine['hash']}, the server's at tick {authority['tick']} with {authority['hash']}")
+        if case.get('scripted') and (mine['tick'], mine['hash']) != (case['arenaUntil'], mine['expectedHash']):
+            raise ValueError(f"{peer}: tick {mine['tick']} came to hash {mine['hash']}; the rules alone come to {mine['expectedHash']} at tick {case['arenaUntil']}")
+    if authority['shots'] < 1 or authority['deaths'] < 1:
+        raise ValueError('Nobody was shot in the arena')
 
 
 def link_window(lines, start, end):
@@ -425,6 +460,8 @@ def player_command(case, peer, binary, directory, url, session, region, host='12
         '-job-worker-count', '2']
     if case.get('link') and case['solution'] in CLOUD_LINK:
         command += ['-cloudRtt', str(case['link']['rttMs']), '-cloudLoss', str(case['link']['lossPercent'])]
+    if case.get('workload', WORKLOAD) != WORKLOAD:
+        command += ['-workload', case['workload'], '-arenaUntil', str(case.get('arenaUntil', 0))]
     if case.get('diagnostics', 'auto') != 'auto':
         command += ['-predictionDiagnostics', str(case['diagnostics'] == 'on').lower()]
     return command
@@ -528,7 +565,7 @@ def main():
     parser.add_argument('--solutions', default='purrdiction,fishnet,fusion')
     parser.add_argument('--clients', default='1,2,4')
     parser.add_argument('--ticks', default='20,60')
-    parser.add_argument('--objects', default='32,128')
+    parser.add_argument('--objects', default='32,128', help='Objects in all. arena:32,128 plays the arena with so many actors; arena-scripted: checks its rules')
     parser.add_argument('--repeats', type=int, default=3)
     parser.add_argument('--seconds', type=float, default=10)
     parser.add_argument('--warmup', type=float, default=3)

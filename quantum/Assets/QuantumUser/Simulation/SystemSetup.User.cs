@@ -13,7 +13,8 @@ namespace Quantum
                 s is Core.PhysicsSystem2D || s is Core.PhysicsSystem3D || s is Core.NavigationSystem).ToArray())
                 systems.Remove(unused);
             systems.Add(new PredictionPopulationSystem());
-            systems.Add(new PredictionPawnSystem());
+            if (gameConfig.Arena) systems.Add(new ArenaSystem());
+            else systems.Add(new PredictionPawnSystem());
         }
     }
 }

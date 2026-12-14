@@ -16,6 +16,9 @@ namespace PredictionBench
     {
         public NetworkManager manager;
         public FishNetPredictionPawn prefab;
+        public FishNetArenaActor actorPrefab;
+        public FishNetArenaWorld worldPrefab;
+        private FishNetArenaWorld _world;
 #if PREDICTION_OWNED_ONLY
         public override string Solution => "fishnet-owned";
         public override string PredictionScope => "state forwarding disabled: a client predicts its own objects; the others' state arrives every tick in an unreliable ObserversRpc";
@@ -31,6 +34,12 @@ namespace PredictionBench
         public override double RttMs => manager.TimeManager.RoundTripTime;
         protected override void Connect()
         {
+            if (Config.Arena)
+            {
+                FishNetArenaWorld.Actors = new FishNetArenaActor[Config.objects];
+                FishNetArenaWorld.Arena = new ArenaWorld(Config.objects, Config.clients) { until = Config.arenaUntil };
+                FishNetArenaWorld.Owned = Server ? 0 : 1;
+            }
             manager.TimeManager.SetTickRate((ushort)Config.tickRate);
             manager.ServerManager.SetFrameRate(60);
             manager.ClientManager.SetFrameRate(60);
@@ -44,6 +53,17 @@ namespace PredictionBench
         public override void Spawn()
         {
             var players = manager.ServerManager.Clients.OrderBy(p => p.Key).Select(p => p.Value).ToArray();
+            if (Config.Arena)
+            {
+                for (int i = 0; i < Config.objects; i++)
+                {
+                    var actor = Instantiate(actorPrefab);
+                    actor.SetIndex(i);
+                    manager.ServerManager.Spawn(actor.gameObject, i < players.Length ? players[i] : null);
+                }
+                manager.ServerManager.Spawn(Instantiate(worldPrefab).gameObject);
+                return;
+            }
             for (int i = 0; i < Config.objects; i++)
             {
                 var pawn = Instantiate(prefab);
@@ -51,7 +71,13 @@ namespace PredictionBench
                 manager.ServerManager.Spawn(pawn.gameObject, players[i % players.Length]);
             }
         }
-        public override PawnSnapshot[] Snapshot() => FindObjectsByType<FishNetPredictionPawn>(FindObjectsSortMode.None)
+        private FishNetArenaWorld World => _world ? _world : _world = FindFirstObjectByType<FishNetArenaWorld>();
+        public override int ArenaTick => Config.Arena && World ? World.arenaTick : 0;
+        public override void ReadArena(ArenaWorld into) => World.Load(into);
+        public override PawnSnapshot[] Snapshot() => Config.Arena
+            ? FishNetArenaWorld.Actors.Where(a => a && a.IsSpawned).Select(a => new PawnSnapshot { index = a.Index, owned = a.IsOwner,
+                state = new DriveState { x = a.actor.x, z = a.actor.z, lastSequence = a.actor.lastSequence } }).ToArray()
+            : FindObjectsByType<FishNetPredictionPawn>(FindObjectsSortMode.None)
             .Where(p => p.IsSpawned).Select(p => new PawnSnapshot { index = p.Index, owned = p.IsOwner, state = p.State }).ToArray();
     }
 }

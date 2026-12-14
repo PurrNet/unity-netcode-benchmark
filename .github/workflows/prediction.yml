@@ -49,7 +49,7 @@ on:
         default: "20,60"
         required: true
       object_counts:
-        description: "Fixed total predicted-object populations, independent of client count"
+        description: "Total predicted objects (with fleet, for each client). arena:256,1024 plays the arena with so many actors in all; arena-scripted:256 checks its rules"
         default: "32,128"
         required: true
       seconds:

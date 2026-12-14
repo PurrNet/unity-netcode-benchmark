@@ -88,7 +88,7 @@ namespace PredictionBench
             session.ChecksumInterval = 0; // What Quantum's manual has a release build use.
             var arguments = new SessionRunner.Arguments();
             arguments.InitForMultiplayer(new RuntimeConfig {
-                Clients = Config.clients, Objects = Config.objects,
+                Clients = Config.clients, Objects = Config.objects, Arena = Config.Arena, ArenaUntil = Config.arenaUntil,
                 SimulationConfig = QuantumDefaultConfigs.Global.SimulationConfig, SystemsConfig = QuantumDefaultConfigs.Global.SystemsConfig,
             }, _client, _client.UserId);
             arguments.SessionConfig = session;
@@ -162,13 +162,35 @@ namespace PredictionBench
             foreach (var pair in _runner.Game.Frames.Predicted.GetComponentIterator<PredictionPawn>()) yield return pair.Component;
         }
 
-        public override PawnSnapshot[] Snapshot() => Pawns().Select(p => new PawnSnapshot {
+        private IEnumerable<ArenaPawn> Actors()
+        {
+            if (!Running || _runner.Game.Frames.Predicted == null) yield break;
+            foreach (var pair in _runner.Game.Frames.Predicted.GetComponentIterator<ArenaPawn>()) yield return pair.Component;
+        }
+
+        public override int ArenaTick => Running && _runner.Game.Frames.Predicted != null ? ArenaSystem.Tick(_runner.Game.Frames.Predicted) : 0;
+
+        public override void ReadArena(ArenaWorld into)
+        {
+            foreach (var a in Actors())
+                into.actors[a.Index] = new ArenaActor { x = a.X, z = a.Z, vx = a.VX, vz = a.VZ, aim = a.Aim, health = a.Health,
+                    wait = a.Wait, kills = a.Kills, deaths = a.Deaths, shots = a.Shots };
+            int flying = 0;
+            foreach (var pair in _runner.Game.Frames.Predicted.GetComponentIterator<ArenaBullet>())
+                into.shots[flying++] = new ArenaShot { x = pair.Component.X, z = pair.Component.Z, aim = pair.Component.Aim,
+                    life = pair.Component.Life, owner = pair.Component.Owner };
+        }
+
+        public override PawnSnapshot[] Snapshot() => Config.Arena ? Actors().Select(a => new PawnSnapshot { index = a.Index,
+            owned = _runner.Session.IsLocalPlayer(a.Player), state = new DriveState { x = a.X, z = a.Z, lastSequence = a.LastSequence } }).ToArray() : Pawns().Select(p => new PawnSnapshot {
             index = p.Index, owned = _runner.Session.IsLocalPlayer(p.Player), state = new DriveState { x = p.X, z = p.Z, lastSequence = p.LastSequence,
                 appliedInputs = p.AppliedInputs, hash = p.Hash, heldX = p.HeldX, heldZ = p.HeldZ, movedTicks = p.MovedTicks } }).ToArray();
 
+        private long Applied() => Pawns().Sum(p => (long)p.AppliedInputs) + Actors().Sum(a => (long)a.LastSequence);
+
         public override void BeginWorkCounters()
         {
-            _appliedBefore = Pawns().Sum(p => (long)p.AppliedInputs);
+            _appliedBefore = Applied();
             _forward = _replayed = _verified = _rollbacks = _updates = _mostUnconfirmed = 0;
             _unconfirmed = 0;
             _traffic = _client.RealtimePeer.Stats.ToSnapshot();
@@ -179,14 +201,13 @@ namespace PredictionBench
         {
             _measuring = false;
             var traffic = _client.RealtimePeer.Stats.ToDelta(_traffic);
-            var pawns = Pawns().ToArray();
-            int owned = pawns.Count(p => _runner.Session.IsLocalPlayer(p.Player));
+            int owned = Snapshot().Count(p => p.owned);
             // Counted a tick at a time, as the simulation runs every pawn on each.
-            PredictionWorkload.ForwardCalls = (long)_forward * pawns.Length;
-            PredictionWorkload.ReplayCalls = (long)_replayed * pawns.Length;
+            PredictionWorkload.ForwardCalls = (long)_forward * Config.objects;
+            PredictionWorkload.ReplayCalls = (long)_replayed * Config.objects;
             PredictionWorkload.OwnedForwardCalls = (long)_forward * owned;
             PredictionWorkload.OwnedReplayCalls = (long)_replayed * owned;
-            PredictionWorkload.AppliedInputs = pawns.Sum(p => (long)p.AppliedInputs) - _appliedBefore;
+            PredictionWorkload.AppliedInputs = Applied() - _appliedBefore;
             _window = JsonUtility.ToJson(new MatchWindow {
                 verifiedTicks = _verified, predictedTicks = _forward, replayedTicks = _replayed, rollbacks = _rollbacks,
                 meanUnconfirmedTicks = _updates > 0 ? _unconfirmed / _updates : 0, maxUnconfirmedTicks = _mostUnconfirmed,

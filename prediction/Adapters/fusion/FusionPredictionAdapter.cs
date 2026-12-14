@@ -11,6 +11,9 @@ namespace PredictionBench
     public class FusionPredictionAdapter : PredictionAdapter, INetworkRunnerCallbacks
     {
         public FusionPredictionPawn prefab;
+        public FusionArenaActor actorPrefab;
+        public FusionArenaWorld worldPrefab;
+        private FusionArenaWorld _world;
         private NetworkRunner _runner;
         private int _sequence;
 #if PREDICTION_OWNED_ONLY
@@ -30,6 +33,12 @@ namespace PredictionBench
         public override bool ReachesServerDirectly => _runner.CurrentConnectionType == ConnectionType.Direct;
         protected override async void Connect()
         {
+            if (Config.Arena)
+            {
+                FusionArenaWorld.Actors = new FusionArenaActor[Config.objects];
+                FusionArenaWorld.Arena = new ArenaWorld(Config.objects, Config.clients) { until = Config.arenaUntil };
+                FusionArenaWorld.Owned = Server ? 0 : 1;
+            }
             _runner = new GameObject("Fusion runner").AddComponent<NetworkRunner>();
             _runner.ProvideInput = !Server;
             _runner.AddCallbacks(this);
@@ -53,6 +62,23 @@ namespace PredictionBench
         public override void Spawn()
         {
             var players = _runner.ActivePlayers.OrderBy(p => p.RawEncoded).ToArray();
+            if (Config.Arena)
+            {
+                int side = ArenaRules.Side(Config.objects);
+                for (int i = 0; i < Config.objects; i++)
+                {
+                    int index = i;
+                    _runner.Spawn(actorPrefab.GetComponent<NetworkObject>(), inputAuthority: i < players.Length ? players[i] : (PlayerRef?)null,
+                        onBeforeSpawned: (runner, obj) =>
+                        {
+                            var actor = obj.GetComponent<FusionArenaActor>();
+                            actor.Index = index;
+                            actor.State.actor = FusionActorState.From(ArenaRules.Born(index, side));
+                        });
+                }
+                _runner.Spawn(worldPrefab.GetComponent<NetworkObject>());
+                return;
+            }
             for (int i = 0; i < Config.objects; i++)
             {
                 int index = i;
@@ -60,9 +86,18 @@ namespace PredictionBench
                     onBeforeSpawned: (runner, obj) => obj.GetComponent<FusionPredictionPawn>().Index = index);
             }
         }
-        public override PawnSnapshot[] Snapshot() => FindObjectsByType<FusionPredictionPawn>(FindObjectsSortMode.None)
+        private FusionArenaWorld World => _world ? _world : _world = FindFirstObjectByType<FusionArenaWorld>();
+        public override int ArenaTick => Config.Arena && World && World.Object && World.Object.IsValid ? World.ArenaTick : 0;
+        public override void ReadArena(ArenaWorld into) => World.Load(into);
+        public override PawnSnapshot[] Snapshot() => Config.Arena ? FusionArenaWorld.Actors.Where(a => a && a.Object && a.Object.IsValid).Select(Seen).ToArray()
+            : FindObjectsByType<FusionPredictionPawn>(FindObjectsSortMode.None)
             .Where(p => p.Object && p.Object.IsValid).Select(p => new PawnSnapshot {
                 index = p.Index, owned = p.Object.HasInputAuthority, state = p.State.ToCommon() }).ToArray();
+        private static PawnSnapshot Seen(FusionArenaActor actor)
+        {
+            var at = actor.State.actor;
+            return new PawnSnapshot { index = actor.Index, owned = actor.Object.HasInputAuthority, state = new DriveState { x = at.x, z = at.z, lastSequence = at.lastSequence } };
+        }
         public void OnInput(NetworkRunner runner, NetworkInput input) => input.Set(FusionDriveInput.From(PredictionWorkload.Next(ref _sequence)));
         public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
         public void OnPlayerJoined(NetworkRunner runner, PlayerRef player) { }

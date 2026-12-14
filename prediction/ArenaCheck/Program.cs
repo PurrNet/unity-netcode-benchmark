@@ -13,12 +13,12 @@ namespace PredictionBench
         {
             int Arg(int i, int otherwise) => args.Length > i ? int.Parse(args[i]) : otherwise;
             int actors = Arg(0, 256), players = Arg(1, 8), ticks = Arg(2, 1800);
-            var world = new ArenaWorld(actors, players);
+            var world = new ArenaWorld(actors, players) { until = ticks };
             var watch = Stopwatch.StartNew();
             long flying = 0, dead = 0, moving = 0;
             for (var t = 0; t < ticks; t++)
             {
-                world.Step(scripted: true);
+                world.Step();
                 foreach (var shot in world.shots) if (shot.life > 0) flying++;
                 foreach (var actor in world.actors) { if (actor.health <= 0) dead++; else if ((actor.vx | actor.vz) != 0) moving++; }
             }

@@ -13,7 +13,7 @@ namespace PredictionBench
     public class PredictionReport
     {
         public int schemaVersion = 1;
-        public string suite = "prediction", workload = "held-input-v3";
+        public string suite = "prediction", workload;
         public string solution, predictionScope, replayDefinition, unityVersion, peer, role, diagnosticJson, provenanceJson;
         public string workCountersJson, matchWindowJson;
         public bool success, restoresAvailable, serverIsObserver;
@@ -34,6 +34,17 @@ namespace PredictionBench
         public long ownedForwardCalls, ownedReplayCalls;
         public LoadStats load;
         public PawnSnapshot[] finalState;
+        public ArenaReport arena;
+    }
+
+    [Serializable]
+    public class ArenaReport
+    {
+        public int tick, hash;
+        public int expectedHash;        // Scripted: what ArenaWorld alone comes to
+        public double ticksPerSecond;   // Over the measured window
+        public int alive, flying;
+        public long kills, deaths, shots;
     }
 
     public class PredictionRunner : MonoBehaviour
@@ -71,9 +82,14 @@ namespace PredictionBench
                 warmupSeconds = float.Parse(Arg("-warmupSeconds", "3"), System.Globalization.CultureInfo.InvariantCulture),
                 detailedDiagnostics = bool.Parse(Arg("-predictionDiagnostics", Debug.isDebugBuild ? "true" : "false")),
                 cloudRttMs = float.Parse(Arg("-cloudRtt", "-1"), System.Globalization.CultureInfo.InvariantCulture),
-                cloudLossPercent = float.Parse(Arg("-cloudLoss", "0"), System.Globalization.CultureInfo.InvariantCulture)
+                cloudLossPercent = float.Parse(Arg("-cloudLoss", "0"), System.Globalization.CultureInfo.InvariantCulture),
+                workload = Arg("-workload", PredictionWorkload.HeldInput), arenaUntil = int.Parse(Arg("-arenaUntil", "0"))
             };
-            _report = new PredictionReport { solution = adapter.Solution, predictionScope = adapter.PredictionScope,
+            if (!_config.Arena && _config.workload != PredictionWorkload.HeldInput)
+                throw new ArgumentException($"-workload {_config.workload}: this player has {PredictionWorkload.HeldInput} and {PredictionWorkload.ArenaGame}");
+            PredictionWorkload.Arena = _config.Arena;
+            PredictionWorkload.Player = _config.role == "server" ? 0 : int.Parse(_config.peer.Substring(_config.peer.LastIndexOf('-') + 1));
+            _report = new PredictionReport { solution = adapter.Solution, workload = _config.workload, predictionScope = adapter.PredictionScope,
                 replayDefinition = adapter.ReplayDefinition, restoresAvailable = adapter.RestoresAvailable, serverIsObserver = adapter.ServerIsObserver,
                 unityVersion = Application.unityVersion, peer = _config.peer, role = _config.role, config = _config,
                 detailedDiagnostics = _config.detailedDiagnostics };
@@ -163,7 +179,9 @@ namespace PredictionBench
             adapter.BeginDiagnostics();
             PredictionWorkload.Begin();
             _sampler.Begin(Arg("-iface", "lo"));
-            double end = LoadSampler.MonotonicSeconds() + _config.seconds;
+            int arenaTick = adapter.ArenaTick;
+            double started = LoadSampler.MonotonicSeconds();
+            double end = started + _config.seconds;
             yield return null; // Exclude the frame that established the measurement window.
             while (LoadSampler.MonotonicSeconds() < end && _error == null)
             {
@@ -173,6 +191,7 @@ namespace PredictionBench
                 yield return null;
             }
             _report.load = _sampler.End();
+            double ticksPerSecond = (adapter.ArenaTick - arenaTick) / (LoadSampler.MonotonicSeconds() - started);
             _report.cpuMetricsAvailable = _report.load.cpuPercent >= 0;
             PredictionWorkload.Sampling = false;
             _report.diagnosticJson = adapter.EndDiagnostics();
@@ -196,7 +215,14 @@ namespace PredictionBench
                 if (request.result != UnityWebRequest.Result.Success) { Finish(false, "Stop barrier: " + request.error); yield break; }
             }
             yield return new WaitForSecondsRealtime(5);
+            if (_config.arenaUntil > 0)
+            {
+                deadline = Time.realtimeSinceStartup + 120;
+                while (adapter.ArenaTick < _config.arenaUntil && _error == null && Time.realtimeSinceStartup < deadline) yield return null;
+                yield return new WaitForSecondsRealtime(3); // The last of it was predicted.
+            }
             _report.finalState = adapter.Snapshot().OrderBy(p => p.index).ToArray();
+            if (_config.Arena) _report.arena = ReadArena(ticksPerSecond);
             // Optional retained-heap diagnostic, after timing, input shutdown and final state capture.
             string snapshotPath = Arg("-predictionMemorySnapshot", "");
             if (!string.IsNullOrEmpty(snapshotPath))
@@ -222,7 +248,7 @@ namespace PredictionBench
                 }
             }
             bool active = _report.forwardCalls + _report.replayCalls > 0 &&
-                _report.finalState.Length == _config.objects && _report.finalState.All(p => p.state.appliedInputs > 0);
+                _report.finalState.Length == _config.objects && _report.finalState.All(p => _config.Arena ? p.index >= _config.clients || p.state.lastSequence > 0 : p.state.appliedInputs > 0);
             Finish(active && _error == null, _error ?? (active ? null : "Inactive or incomplete predicted workload"), quit: false);
             // Hold native networking alive until every peer captured its final state.
             using (var request = UnityWebRequest.Post(_config.coordinator + "/done/" + _config.peer, "{}", "application/json"))
@@ -233,6 +259,22 @@ namespace PredictionBench
                 { _report.success = false; _report.error = "Final barrier: " + request.error; WriteReport(); }
             }
             Application.Quit(_report.success ? 0 : 1);
+        }
+
+        private ArenaReport ReadArena(double ticksPerSecond)
+        {
+            var world = new ArenaWorld(_config.objects, _config.clients);
+            Array.Clear(world.shots, 0, world.shots.Length);
+            adapter.ReadArena(world);
+            world.tick = adapter.ArenaTick;
+            var result = new ArenaReport { tick = world.tick, hash = world.Hash(), ticksPerSecond = ticksPerSecond,
+                alive = world.actors.Count(a => a.health > 0), flying = world.shots.Count(s => s.life > 0),
+                kills = world.actors.Sum(a => (long)a.kills), deaths = world.actors.Sum(a => (long)a.deaths), shots = world.actors.Sum(a => (long)a.shots) };
+            if (_config.arenaUntil == 0) return result;
+            var alone = new ArenaWorld(_config.objects, _config.clients) { until = _config.arenaUntil };
+            for (int i = 0; i < _config.arenaUntil; i++) alone.Step();
+            result.expectedHash = alone.Hash();
+            return result;
         }
 
         private void OnLog(string message, string stack, LogType type)

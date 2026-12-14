@@ -17,11 +17,7 @@ namespace PredictionBench
     {
         [Simulate, With(typeof(Owner))]
         static void Command(FrameworkArenaPilot pilot, in FrameworkDriveInput input)
-        {
-            if (input.sequence <= pilot.lastSequence) return;
-            pilot.lastSequence = input.sequence;
-            pilot.buttons = ArenaRules.Buttons(input.x, input.z);
-        }
+            => ArenaRules.Command(ref pilot.lastSequence, ref pilot.buttons, input.sequence, input.x, input.z);
 
         [Simulate]
         static void Begin(FrameworkArena arena)

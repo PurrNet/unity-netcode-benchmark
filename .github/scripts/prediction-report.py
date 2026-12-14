@@ -127,7 +127,7 @@ def render(source, output):
                 environment = json.dumps([stable_machine(manifest['machine']), peers[0].get('unityVersion'), peers[0].get('scriptingBackend'), peers[0].get('developmentBuild')], sort_keys=True)
                 hardware = hashlib.sha256(environment.encode()).hexdigest()[:12]
                 link = case.get('link') or dict(rttMs=case.get('cloudRoundTripMs', -1))
-                key = (case['solution'], case['clients'], case['tickRate'], case['objects'], link.get('rttMs', -1), link.get('lossPercent', -1), role, build, hardware)
+                key = (case['solution'], case['clients'], case['tickRate'], case['objects'], link.get('rttMs', -1), link.get('lossPercent', -1), role, build, hardware, case.get('workload', BENCH.WORKLOAD) + (' scripted' if case.get('scripted') else ''))
                 item = groups.setdefault(key, {'samples': [], 'predictionScope': peers[0]['predictionScope'],
                                               'replayDefinition': peers[0]['replayDefinition'],
                                               'detailedDiagnostics': peers[0].get('detailedDiagnostics'),
@@ -155,6 +155,8 @@ def render(source, output):
                 sample['unconfirmedTicks'] = statistics.mean(depths) if all(depth is not None for depth in depths) else None
                 sample['gcBytesPerSecond'] = statistics.mean(peer['load']['gcAllocBytes'] / peer['load']['wallSeconds'] for peer in peers)
                 sample['machinePercent'] = machine_use(folder, 'machine-server.json' if role == 'server' else 'machine-[0-9]*.json')
+                arenas = [peer['arena']['ticksPerSecond'] for peer in peers] if case.get('workload') == BENCH.ARENA else []
+                sample['arenaTicksPerSecond'] = statistics.mean(arenas) if arenas else None
                 sample['gcEstimated'] = any(peer['load']['gcAllocEstimated'] for peer in peers)
                 # On the wire, UDP and IPv4 headers included. The server's is every client's together.
                 for metric, way in (('uploadBytesPerSecond', 'up' if role == 'client' else 'down'),
@@ -168,7 +170,7 @@ def render(source, output):
                     for name in BENCH.WORK_COUNTER_NAMES} if all(count is not None for count in counters) else None)
     aggregates = []
     for key, group in sorted(groups.items()):
-        row = dict(zip(('solution', 'clients', 'tickRate', 'objects', 'rttMs', 'lossPercent', 'role', 'buildFingerprint', 'environmentFingerprint'), key))
+        row = dict(zip(('solution', 'clients', 'tickRate', 'objects', 'rttMs', 'lossPercent', 'role', 'buildFingerprint', 'environmentFingerprint', 'workload'), key))
         row['rttMs'], row['lossPercent'] = (None if row[name] < 0 else row[name] for name in ('rttMs', 'lossPercent'))
         row['scope'] = BENCH.scope(row['solution'])
         row.update(predictionScope=group['predictionScope'], replayDefinition=group['replayDefinition'],
@@ -184,7 +186,10 @@ def render(source, output):
             'groups': aggregates, 'failures': failures, 'raw': raw}
     (output / 'latest.json').write_text(json.dumps(data, indent=2) + '\n')
     lines = ['# Prediction benchmark', '',
-        'Separate from the replication benchmark. Workload: **held-input-v3**, a 12-byte input and 32-byte integer state; the last command goes on moving its object every tick; no physics or graphics.', '',
+        'Separate from the replication benchmark; no physics or graphics. Workloads: '
+        '**held-input-v3**, a 12-byte input and 32-byte integer state, where the last command goes on moving its object every tick; '
+        '**arena-v1**, a top-down shooter by the same whole-number rules in every solution (prediction/Arena), where objects are its actors, a player\'s each and bots. '
+        'Arena ticks/s is how fast its match ran: under the tick rate, the solution could not keep up.', '',
         '' + '; '.join(sorted({run['manifest']['execution'] for run in raw if run['manifest'].get('execution')}) or ['Cases run sequentially']) + '. This is a diagnostic baseline, not a ranking. Fusion and Quantum use Photon Cloud; the others use loopback or, between machines, Tailscale. Quantum has no server that runs the game: the harness\'s server peer only watches its match, so it has no server rows. Cases with an RTT went through a link of the harness\'s own that delays, drops and counts each client\'s datagrams; `direct` ones had none. Quantum\'s client adds what Photon\'s own distance leaves of that round trip, and counts its own traffic; that delaying costs more processor time than its match, so its CPU is shown only without it. Traffic includes UDP and IPv4 headers.', '',
         *([distances(raw), ''] if distances(raw) else []),
         'Client figures average peers within a run, then take the median across repeats. CPU is whole-process, all threads, as a percentage of one core. Frame time includes the 60 fps cap. RSS is the process-lifetime high-water mark. Machine is how much of all its processors the peer\'s machine used, the busiest one\'s for clients: near 100% the machine held its players back, and the figures are its limit and not the solution\'s. Estimated GC allocation is marked with `~`.', '',
@@ -192,21 +197,21 @@ def render(source, output):
         'Input distribution is native: Fusion, Quantum and the Framework collect one 12-byte command per player per tick, shared by that player\'s pawns; PurrDiction/FishNet collect commands per owned pawn. Input record counts are not normalized. This workload does not compare independently controlled objects.', '',
         'Detailed telemetry is optional: development players enable it by default; release players disable it. On, off and unrecorded legacy modes are never pooled.', '',
         f'Validated cases: {len(raw)} / {len(raw) + len(failures)}.', '']
-    header = ['| Solution | Clients | Hz | Objects | RTT ms | Loss % | Role | Details | Repeats | CPU % | Machine % | Frame p95 ms | Heap MiB | Peak RSS MiB | GC bytes/s | Calls/s | Native replay calls/s | Unconfirmed ticks | Up KiB/s | Down KiB/s |',
-        '|---|---:|---:|---:|---:|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
+    header = ['| Solution | Clients | Hz | Objects | RTT ms | Loss % | Role | Details | Repeats | CPU % | Machine % | Frame p95 ms | Heap MiB | Peak RSS MiB | GC bytes/s | Calls/s | Native replay calls/s | Unconfirmed ticks | Up KiB/s | Down KiB/s | Arena ticks/s |',
+        '|---|---:|---:|---:|---:|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
     def number(value, divisor=1):
         return 'unavailable' if value is None or value < 0 else f'{value / divisor:.2f}'
     previous = None
-    for row in sorted(aggregates, key=lambda row: [scope[0] for scope in SCOPES].index(row['scope'])):
-        if row['scope'] != previous:
-            previous = row['scope']
-            title, meaning = next(scope[1:] for scope in SCOPES if scope[0] == previous)
-            lines += ['', f'## {title}', '', meaning, '', *header]
+    for row in sorted(aggregates, key=lambda row: ([scope[0] for scope in SCOPES].index(row['scope']), row['workload'])):
+        if (row['scope'], row['workload']) != previous:
+            previous = row['scope'], row['workload']
+            title, meaning = next(scope[1:] for scope in SCOPES if scope[0] == row['scope'])
+            lines += ['', f'## {title}' + (f': {row["workload"]}' if len({other['workload'] for other in aggregates}) > 1 else ''), '', meaning, '', *header]
         details = 'legacy' if row['detailedDiagnostics'] is None else 'on' if row['detailedDiagnostics'] else 'off'
         lines.append('| ' + ' | '.join([row['solution'], str(row['clients']), str(row['tickRate']), str(row['objects']), 'direct' if row['rttMs'] is None else f"{row['rttMs']:g}",
             '-' if row['lossPercent'] is None else f"{row['lossPercent']:g}", row['role'], details, str(row['repeats']),
             number(row['cpuPercent']), '-' if row['machinePercent'] is None else number(row['machinePercent']), number(row['p95FrameMs']), number(row['managedHeapBytes'], 1048576), number(row['peakRssBytes'], 1048576),
-            ('~' if row['gcEstimated'] else '') + number(row['gcBytesPerSecond']), number(row['callbacksPerSecond']), number(row['replayCallbacksPerSecond']), number(row['unconfirmedTicks']), number(row['uploadBytesPerSecond'], 1024), number(row['downloadBytesPerSecond'], 1024)]) + ' |')
+            ('~' if row['gcEstimated'] else '') + number(row['gcBytesPerSecond']), number(row['callbacksPerSecond']), number(row['replayCallbacksPerSecond']), number(row['unconfirmedTicks']), number(row['uploadBytesPerSecond'], 1024), number(row['downloadBytesPerSecond'], 1024), '-' if row['arenaTicksPerSecond'] is None else number(row['arenaTicksPerSecond'])]) + ' |')
     lines += ['', '## Adapter semantics', '']
     for solution in sorted({row['solution'] for row in aggregates}):
         row = next(row for row in aggregates if row['solution'] == solution)
@@ -233,12 +238,12 @@ def render(source, output):
     # Standalone artifact: no external dependencies, script tags or injected report HTML.
     def table(scope):
         return ''.join('<tr>' + ''.join(f'<td>{html.escape(str(row.get(key, "")))}</td>' for key in
-        ('solution', 'clients', 'tickRate', 'objects', 'rttMs', 'lossPercent', 'role', 'repeats', 'cpuPercent', 'p95FrameMs', 'uploadBytesPerSecond', 'downloadBytesPerSecond')) + '</tr>' for row in aggregates if row['scope'] == scope)
+        ('workload', 'solution', 'clients', 'tickRate', 'objects', 'rttMs', 'lossPercent', 'role', 'repeats', 'cpuPercent', 'p95FrameMs', 'uploadBytesPerSecond', 'downloadBytesPerSecond')) + '</tr>' for row in aggregates if row['scope'] == scope)
     report = '<!doctype html><meta charset="utf-8"><title>Prediction benchmark</title><style>body{font:16px system-ui;margin:32px;line-height:1.5}table{border-collapse:collapse}td,th{padding:8px;border:1px solid #ccc}pre{white-space:pre-wrap}</style>'
     report += '<h1>Prediction benchmark</h1><p>Diagnostic baseline; shared hardware and native prediction scopes differ. <a href="latest.json">Raw data</a></p>'
     for scope, title, meaning in SCOPES:
         if any(row['scope'] == scope for row in aggregates):
-            report += f'<h2>{title}</h2><p>{html.escape(meaning)}</p><table><tr>' + ''.join(f'<th>{label}</th>' for label in ('Solution', 'Clients', 'Hz', 'Objects', 'RTT ms', 'Loss %', 'Role', 'Repeats', 'CPU %', 'Frame p95 ms', 'Up bytes/s', 'Down bytes/s')) + '</tr>' + table(scope) + '</table>'
+            report += f'<h2>{title}</h2><p>{html.escape(meaning)}</p><table><tr>' + ''.join(f'<th>{label}</th>' for label in ('Workload', 'Solution', 'Clients', 'Hz', 'Objects', 'RTT ms', 'Loss %', 'Role', 'Repeats', 'CPU %', 'Frame p95 ms', 'Up bytes/s', 'Down bytes/s')) + '</tr>' + table(scope) + '</table>'
     report += '<pre>' + html.escape('\n'.join(lines)) + '</pre>'
     (output / 'index.html').write_text(report)
     return data

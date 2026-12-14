@@ -106,8 +106,6 @@ namespace Quantum {
   public unsafe partial struct _globals_ {
     public const Int32 SIZE = 1912;
     public const Int32 ALIGNMENT = 8;
-    [FieldOffset(1908)]
-    private fixed Byte _alignment_padding_[4];
     [FieldOffset(0)]
     public Int32 PlayerConnectedCount;
     [FieldOffset(8)]
@@ -139,8 +137,10 @@ namespace Quantum {
     private fixed Byte _input_[1200];
     [FieldOffset(1888)]
     public BitSet100 PlayerLastConnectionState;
-    [FieldOffset(1904)]
+    [FieldOffset(1908)]
     public Int32 PlayersAdded;
+    [FieldOffset(1904)]
+    public Int32 ArenaTick;
     public readonly FixedArray<Input> input {
       get {
         fixed (byte* p = _input_) { return new FixedArray<Input>(p, 12, 100); }
@@ -165,6 +165,7 @@ namespace Quantum {
         hash = hash * 31 + HashCodeUtils.GetArrayHashCode(input);
         hash = hash * 31 + PlayerLastConnectionState.GetHashCode();
         hash = hash * 31 + PlayersAdded.GetHashCode();
+        hash = hash * 31 + ArenaTick.GetHashCode();
         return hash;
       }
     }
@@ -185,7 +186,112 @@ namespace Quantum {
       FP.Serialize(&p->GameTimeScale, serializer);
       FixedArray.Serialize(p->input, serializer, Statics.SerializeInput);
       Quantum.BitSet100.Serialize(&p->PlayerLastConnectionState, serializer);
+      serializer.Stream.Serialize(&p->ArenaTick);
       serializer.Stream.Serialize(&p->PlayersAdded);
+    }
+  }
+  [StructLayout(LayoutKind.Explicit)]
+  public unsafe partial struct ArenaBullet : Quantum.IComponent {
+    public const Int32 SIZE = 20;
+    public const Int32 ALIGNMENT = 4;
+    [FieldOffset(12)]
+    public Int32 X;
+    [FieldOffset(16)]
+    public Int32 Z;
+    [FieldOffset(0)]
+    public Int32 Aim;
+    [FieldOffset(4)]
+    public Int32 Life;
+    [FieldOffset(8)]
+    public Int32 Owner;
+    public override readonly Int32 GetHashCode() {
+      unchecked { 
+        var hash = 5519;
+        hash = hash * 31 + X.GetHashCode();
+        hash = hash * 31 + Z.GetHashCode();
+        hash = hash * 31 + Aim.GetHashCode();
+        hash = hash * 31 + Life.GetHashCode();
+        hash = hash * 31 + Owner.GetHashCode();
+        return hash;
+      }
+    }
+    public static void Serialize(void* ptr, FrameSerializer serializer) {
+      var p = (ArenaBullet*)ptr;
+      serializer.Stream.Serialize(&p->Aim);
+      serializer.Stream.Serialize(&p->Life);
+      serializer.Stream.Serialize(&p->Owner);
+      serializer.Stream.Serialize(&p->X);
+      serializer.Stream.Serialize(&p->Z);
+    }
+  }
+  [StructLayout(LayoutKind.Explicit)]
+  public unsafe partial struct ArenaPawn : Quantum.IComponent {
+    public const Int32 SIZE = 56;
+    public const Int32 ALIGNMENT = 4;
+    [FieldOffset(52)]
+    public PlayerRef Player;
+    [FieldOffset(16)]
+    public Int32 Index;
+    [FieldOffset(44)]
+    public Int32 X;
+    [FieldOffset(48)]
+    public Int32 Z;
+    [FieldOffset(32)]
+    public Int32 VX;
+    [FieldOffset(36)]
+    public Int32 VZ;
+    [FieldOffset(4)]
+    public Int32 Buttons;
+    [FieldOffset(0)]
+    public Int32 Aim;
+    [FieldOffset(12)]
+    public Int32 Health;
+    [FieldOffset(40)]
+    public Int32 Wait;
+    [FieldOffset(20)]
+    public Int32 Kills;
+    [FieldOffset(8)]
+    public Int32 Deaths;
+    [FieldOffset(28)]
+    public Int32 Shots;
+    [FieldOffset(24)]
+    public Int32 LastSequence;
+    public override readonly Int32 GetHashCode() {
+      unchecked { 
+        var hash = 17489;
+        hash = hash * 31 + Player.GetHashCode();
+        hash = hash * 31 + Index.GetHashCode();
+        hash = hash * 31 + X.GetHashCode();
+        hash = hash * 31 + Z.GetHashCode();
+        hash = hash * 31 + VX.GetHashCode();
+        hash = hash * 31 + VZ.GetHashCode();
+        hash = hash * 31 + Buttons.GetHashCode();
+        hash = hash * 31 + Aim.GetHashCode();
+        hash = hash * 31 + Health.GetHashCode();
+        hash = hash * 31 + Wait.GetHashCode();
+        hash = hash * 31 + Kills.GetHashCode();
+        hash = hash * 31 + Deaths.GetHashCode();
+        hash = hash * 31 + Shots.GetHashCode();
+        hash = hash * 31 + LastSequence.GetHashCode();
+        return hash;
+      }
+    }
+    public static void Serialize(void* ptr, FrameSerializer serializer) {
+      var p = (ArenaPawn*)ptr;
+      serializer.Stream.Serialize(&p->Aim);
+      serializer.Stream.Serialize(&p->Buttons);
+      serializer.Stream.Serialize(&p->Deaths);
+      serializer.Stream.Serialize(&p->Health);
+      serializer.Stream.Serialize(&p->Index);
+      serializer.Stream.Serialize(&p->Kills);
+      serializer.Stream.Serialize(&p->LastSequence);
+      serializer.Stream.Serialize(&p->Shots);
+      serializer.Stream.Serialize(&p->VX);
+      serializer.Stream.Serialize(&p->VZ);
+      serializer.Stream.Serialize(&p->Wait);
+      serializer.Stream.Serialize(&p->X);
+      serializer.Stream.Serialize(&p->Z);
+      PlayerRef.Serialize(&p->Player, serializer);
     }
   }
   [StructLayout(LayoutKind.Explicit)]
@@ -284,6 +390,8 @@ namespace Quantum {
       Physics3D?.Init(_globals->PhysicsState3D.MapStaticCollidersState.TrackedMap);
     }
     unsafe partial record FrameSignals {
+      private ComponentSignals _componentSignals_ArenaBullet = CreateComponentSignals<Quantum.ArenaBullet>(frame);
+      private ComponentSignals _componentSignals_ArenaPawn = CreateComponentSignals<Quantum.ArenaPawn>(frame);
       private ComponentSignals _componentSignals_CharacterController2D = CreateComponentSignals<CharacterController2D>(frame);
       private ComponentSignals _componentSignals_CharacterController3D = CreateComponentSignals<CharacterController3D>(frame);
       private ComponentSignals _componentSignals_EntityGroup = CreateComponentSignals<EntityGroup>(frame);
@@ -312,6 +420,8 @@ namespace Quantum {
     unsafe partial record TypeRegistrations {
       internal TypeRegistry CoreRegistrations = RegisterCore(registry);
       private static TypeRegistry RegisterCore(TypeRegistry registry) {
+        registry.Register<Quantum.ArenaBullet>(Quantum.ArenaBullet.SIZE);
+        registry.Register<Quantum.ArenaPawn>(Quantum.ArenaPawn.SIZE);
         registry.Register<AssetGuid>(AssetGuid.SIZE);
         registry.Register<AssetRef>(AssetRef.SIZE);
         registry.Register<Quantum.BitSet100>(Quantum.BitSet100.SIZE);
@@ -405,6 +515,8 @@ namespace Quantum {
     unsafe partial record ComponentRegistrations {
       internal ComponentRegistry CoreRegistrations = RegisterCore(registry);
       private static ComponentRegistry RegisterCore(ComponentRegistry registry) {
+        registry.Register<Quantum.ArenaBullet>(Quantum.ArenaBullet.Serialize, null, null, ComponentFlags.None);
+        registry.Register<Quantum.ArenaPawn>(Quantum.ArenaPawn.Serialize, null, null, ComponentFlags.None);
         registry.Register<Quantum.PredictionPawn>(Quantum.PredictionPawn.Serialize, null, null, ComponentFlags.None);
         return registry;
       }

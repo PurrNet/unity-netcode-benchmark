@@ -8,17 +8,25 @@ namespace PredictionBench.Editor
     {
         public static PredictionAdapter Create()
         {
-            var pawn = new GameObject("Predicted state");
-            pawn.AddComponent<NetworkObject>();
-            pawn.AddComponent<FusionPredictionPawn>();
-            new NetworkObjectBaker().Bake(pawn);
-            var prefab = PrefabUtility.SaveAsPrefabAsset(pawn, "Assets/PredictionBench/Generated/Pawn.prefab");
-            Object.DestroyImmediate(pawn);
-            AssetDatabase.ImportAsset("Assets/PredictionBench/Generated/Pawn.prefab", ImportAssetOptions.ForceSynchronousImport);
-            // Fusion's prefab importer registers this asset in the project's prefab table.
             var adapter = new GameObject("Fusion prediction adapter").AddComponent<FusionPredictionAdapter>();
-            adapter.prefab = prefab.GetComponent<FusionPredictionPawn>();
+            adapter.prefab = Predicted<FusionPredictionPawn>("Pawn");
+            adapter.actorPrefab = Predicted<FusionArenaActor>("Actor");
+            adapter.worldPrefab = Predicted<FusionArenaWorld>("Arena");
             return adapter;
+        }
+
+        // Fusion's prefab importer registers this asset in the project's prefab table.
+        private static T Predicted<T>(string name) where T : Component
+        {
+            string path = $"Assets/PredictionBench/Generated/{name}.prefab";
+            var pawn = new GameObject(name);
+            pawn.AddComponent<NetworkObject>();
+            pawn.AddComponent<T>();
+            new NetworkObjectBaker().Bake(pawn);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(pawn, path);
+            Object.DestroyImmediate(pawn);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            return prefab.GetComponent<T>();
         }
     }
 }

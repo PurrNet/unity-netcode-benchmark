@@ -9,6 +9,11 @@ namespace Quantum
         public void OnPlayerAdded(Frame f, PlayerRef player, bool firstTime)
         {
             if (++f.Global->PlayersAdded != f.RuntimeConfig.Clients) return;
+            if (f.RuntimeConfig.Arena)
+            {
+                ArenaSystem.Populate(f);
+                return;
+            }
             for (var i = 0; i < f.RuntimeConfig.Objects; i++)
                 f.Set(f.Create(), new PredictionPawn { Index = i, Player = i % f.RuntimeConfig.Clients });
         }

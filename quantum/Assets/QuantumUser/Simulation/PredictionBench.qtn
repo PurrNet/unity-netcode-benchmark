@@ -10,6 +10,7 @@ input
 global
 {
     Int32 PlayersAdded;
+    Int32 ArenaTick;
 }
 
 component PredictionPawn
@@ -24,4 +25,32 @@ component PredictionPawn
     Int32 HeldX;
     Int32 HeldZ;
     Int32 MovedTicks;
+}
+
+// The arena (prediction/Arena): one of its actors, and one shot in flight.
+component ArenaPawn
+{
+    player_ref Player;
+    Int32 Index;
+    Int32 X;
+    Int32 Z;
+    Int32 VX;
+    Int32 VZ;
+    Int32 Buttons;
+    Int32 Aim;
+    Int32 Health;
+    Int32 Wait;
+    Int32 Kills;
+    Int32 Deaths;
+    Int32 Shots;
+    Int32 LastSequence;
+}
+
+component ArenaBullet
+{
+    Int32 X;
+    Int32 Z;
+    Int32 Aim;
+    Int32 Life;
+    Int32 Owner;
 }

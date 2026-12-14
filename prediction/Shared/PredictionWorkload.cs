@@ -20,6 +20,10 @@ namespace PredictionBench
     {
         public static bool Running;
         public static bool Sampling;
+        // The arena (prediction/Arena) is played with the same command: `x` has the way pressed, `z` the trigger.
+        public const string HeldInput = "held-input-v3", ArenaGame = "arena-v1";
+        public static bool Arena;
+        public static int Player; // Whose script of the arena this machine presses
         public static long ForwardCalls, ReplayCalls, AppliedInputs, Corrections;
         public static long OwnedForwardCalls, OwnedReplayCalls;
         public static long CorrectionDistance;
@@ -29,7 +33,12 @@ namespace PredictionBench
             if (Running) sequence++;
             if (sequence == 0) return default;
             // Once input generation stopped, every tick sends the same last command, which lets go.
-            if (!Running) return new DriveInput { sequence = sequence + 1 };
+            if (!Running) return new DriveInput { sequence = sequence + 1, z = Arena ? ArenaRules.Stop >> 4 : 0 };
+            if (Arena)
+            {
+                int buttons = ArenaRules.Scripted(Player, sequence);
+                return new DriveInput { sequence = sequence, x = buttons & 15, z = buttons >> 4 };
+            }
             return new DriveInput { sequence = sequence,
                 x = (sequence / 12 & 1) == 0 ? 1 : -1,
                 z = (sequence / 19 & 1) == 0 ? 1 : -1 };
@@ -63,6 +72,14 @@ namespace PredictionBench
                 state.z += state.heldZ * (1 + index % 37);
                 state.movedTicks++;
             }
+        }
+
+        // A tick of the whole arena, for the solutions that run it in one go.
+        public static void CountArena(ArenaWorld world, int owned, bool replay)
+        {
+            if (!Sampling) return;
+            if (replay) { ReplayCalls += world.count; OwnedReplayCalls += owned; }
+            else { ForwardCalls += world.count; OwnedForwardCalls += owned; }
         }
 
         public static void Correction(DriveState before, DriveState after)

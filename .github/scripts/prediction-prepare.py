@@ -37,6 +37,10 @@ def fit_editor(manifest, editor):
         dependencies.pop('com.unity.collections', None)  # PurrNet's package brings the one it needs
 
 
+def copy_arena(target):
+    shutil.copytree(ROOT / 'prediction/Arena', target, ignore=shutil.ignore_patterns('*.md'))
+
+
 def prepare(solution, output, prediction_source=None, framework_source=None, editor=None, tick_rate=60, purrnet=None):
     if solution not in SOLUTIONS:
         raise ValueError(f'Unknown prediction solution: {solution}')
@@ -116,6 +120,8 @@ def prepare(solution, output, prediction_source=None, framework_source=None, edi
     if solution == 'quantum':
         # Its game code is part of its own project, where its code generation runs.
         simulation = output / 'Assets/QuantumUser/Simulation'
+        # An assembly of its own, which the rest of the project sees and not the other way round.
+        copy_arena(simulation / 'PredictionArena')
         provenance['simulationSha256'] = {p.relative_to(simulation).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                                           for p in sorted(simulation.rglob('*')) if p.suffix in ('.cs', '.qtn')}
     provenance['predictionScope'] = 'owned' if solution.endswith('-owned') else 'full'
@@ -131,6 +137,8 @@ def prepare(solution, output, prediction_source=None, framework_source=None, edi
     (output / 'Packages/packages-lock.json').unlink(missing_ok=True)
     target = output / 'Assets/PredictionBench'
     shutil.copytree(ROOT / 'prediction/Shared', target)
+    if solution != 'quantum':
+        copy_arena(target / 'Arena')
     shutil.copytree(ROOT / 'prediction/Adapters' / adapter_name, target / 'Adapter')
     if solution.endswith('-owned'):
         for source in (target / 'Adapter').rglob('*.cs'):

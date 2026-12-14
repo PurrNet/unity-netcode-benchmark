@@ -12,6 +12,9 @@ namespace PredictionBench
         public bool detailedDiagnostics;
         // For a solution whose players meet in a cloud, where the harness can't put a link of its own.
         public float cloudRttMs = -1, cloudLossPercent;
+        public string workload;
+        public int arenaUntil; // The arena's tick to stop at, its players on a script that every solution plays alike. 0: played
+        public bool Arena => workload == PredictionWorkload.ArenaGame;
     }
 
     [Serializable]
@@ -45,6 +48,9 @@ namespace PredictionBench
         protected abstract void Connect();
         public abstract void Spawn();
         public abstract PawnSnapshot[] Snapshot();
+        // The arena as this peer has it: its tick, and all of it put in `into`.
+        public virtual int ArenaTick => 0;
+        public virtual void ReadArena(ArenaWorld into) => throw new NotSupportedException(Solution + " doesn't play the arena");
         public virtual void BeginWorkCounters() { }
         public virtual string EndWorkCounters() => null;
         public virtual void BeginDiagnostics() { }
