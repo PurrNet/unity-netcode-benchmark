@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>LatestMajor</RollForward>
+    <LangVersion>9</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>PredictionBench</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Arena/*.cs;../Shared/PredictionWorkload.cs" />
+  </ItemGroup>
+</Project>
