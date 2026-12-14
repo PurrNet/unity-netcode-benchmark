@@ -56,6 +56,18 @@ def machine_use(folder, pattern):
     return max((100 * part['busyCores'] / part['cores'] for part in parts), default=None)
 
 
+def players_error(folder):
+    """What the case's first client that failed said of it: the server only knows that somebody is missing."""
+    for path in sorted(folder.glob('client-*.json')):
+        try:
+            error = json.loads(path.read_text(encoding='utf-8-sig')).get('error')
+        except (ValueError, AttributeError):
+            continue
+        if error:
+            return f' ({path.stem}: {error.splitlines()[0][:200]})'
+    return ''
+
+
 def render(source, output):
     output.mkdir(parents=True, exist_ok=True)
     groups, failures, raw = {}, [], []
@@ -72,7 +84,9 @@ def render(source, output):
                 recorded = {item['id']: item['error'] for item in json.loads((path.parent / 'failures.json').read_text())}
                 # A case that failed stays failed, whatever reports its players wrote before.
                 if case['id'] in recorded:
-                    raise ValueError(recorded[case['id']])
+                    raise ValueError(recorded[case['id']] + players_error(folder))
+                if not (folder / 'server.json').is_file():
+                    raise ValueError('Not run: the run ended, or its server\'s machine was lost, before this case finished')
                 reports = {peer: json.loads((folder / f'{peer}.json').read_text(encoding='utf-8-sig'))
                            for peer in ['server', *(f'client-{i}' for i in range(1, case['clients'] + 1))]}
                 BENCH.validate_case(case, reports)

@@ -9,6 +9,8 @@ Players, links, barriers and validation are prediction-bench.py's. Each machine 
 the folder of the same case, so the machines' results laid over each other are one run for prediction-report.py.
 """
 import argparse
+import functools
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
 import json
 import math
@@ -18,6 +20,7 @@ import subprocess
 import sys
 import threading
 import time
+from urllib.error import HTTPError
 from urllib.request import urlopen
 
 
@@ -31,7 +34,9 @@ def load(name, file):
 
 BENCH = load('prediction_bench', 'prediction-bench.py')
 FLEET = load('bench_fleet', 'bench-fleet.py')
-CONTROL_PORT, BARRIER_PORT = 8788, 17799
+CONTROL_PORT, BARRIER_PORT, FILES_PORT = 8788, 17799, 8789
+# Below this much free memory Linux ends what it likes, GitHub's own runner included, and the machine is lost with its results.
+LEAST_FREE_BYTES = 1 << 30
 # Quantum's and the Framework's builds take 100 players, and a Photon App of 100 CCU has the server peer in it too.
 MOST_CLIENTS = 99
 
@@ -102,6 +107,41 @@ class Machine:
             scope='Cores everything on this machine used over the measured window'), indent=2))
 
 
+def free_memory():
+    for line in Path('/proc/meminfo').read_text().splitlines():
+        if line.startswith('MemAvailable:'):
+            return int(line.split()[1]) * 1024
+    raise ValueError('/proc/meminfo does not say what memory is available')
+
+
+class Files(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+def serve_files(folder, address, port=FILES_PORT):
+    """The server's results for another machine to keep a copy of (keep_copy)."""
+    files = ThreadingHTTPServer((address, port), functools.partial(Files, directory=str(folder)))
+    files.daemon_threads = True
+    threading.Thread(target=files.serve_forever, daemon=True).start()
+    return files
+
+
+def keep_copy(address, folder, case, port=FILES_PORT):
+    """What the server has of a case that ended, so that losing its machine loses no more than the case it was in."""
+    for name in ('manifest.json', 'failures.json', *(f'case-{case:04d}/{file}' for file in ('server.json', 'machine-server.json'))):
+        try:
+            with urlopen(f'http://{address}:{port}/{name}', timeout=60) as answer:
+                content = answer.read()
+        except HTTPError as error:
+            if error.code != 404:
+                raise
+            continue  # The case failed before the server wrote it
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+
+
 def launch(command, stream, display):
     # xvfb-run -a looks for a free display and can give two players started together the same one.
     return subprocess.Popen(['xvfb-run', f'--server-num={100 + display}', *command], stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
@@ -127,6 +167,8 @@ def run_server(case, folder, address, session, region, ready):
             while process.poll() is None:
                 if time.monotonic() > deadline:
                     raise RuntimeError('Case timeout')
+                if free_memory() < LEAST_FREE_BYTES:
+                    raise RuntimeError('The server ran its machine out of memory')
                 time.sleep(.2)
             if process.returncode:
                 raise RuntimeError(f'The server ended with {process.returncode}: {error_of(folder / "server.json")}')
@@ -211,6 +253,7 @@ def server(plan, env, run=run_server):
     (folder / 'manifest.json').write_text(json.dumps(manifest, indent=2))
     state = FLEET.Coordinator(plan)
     control = FLEET.control_server(state, address, CONTROL_PORT)
+    files = serve_files(folder, address)
     failures, tried = [], {}
     try:
         state.wait_for(lambda: state.ready == state.workers, 900, 'all machines')
@@ -254,6 +297,8 @@ def server(plan, env, run=run_server):
         state.abort('The server stopped')
         control.shutdown()
         control.server_close()
+        files.shutdown()
+        files.server_close()
 
 
 def worker(plan, env, run=run_clients, ask=FLEET.request):
@@ -265,6 +310,8 @@ def worker(plan, env, run=run_clients, ask=FLEET.request):
         message = ask(url, '/next', dict(worker=name, completed=completed, ok=ok, has_results=True))
         if message['kind'] == 'abort':
             raise RuntimeError(message['reason'])
+        if completed and name == plan['workers'][0]['id']:
+            keep_copy(address, results(env), completed)
         if message['kind'] == 'done':
             ask(url, '/finished', dict(worker=name), retry_seconds=120)
             return

@@ -40,12 +40,18 @@ class Plan(unittest.TestCase):
 
 
 class Run(unittest.TestCase):
+    def folder(self, directory):
+        # Machines of their own: the server's results in one folder, the workers' in another
+        return lambda env: Path(directory) / ('copy' if 'WORKER_ID' in env else 'prediction-results/fleet-local')
+
     def play(self, fails):
         """The server's and the workers' loops, over real sockets, with players that only say how they ended."""
         plan = fleet.make_plan(dict(ENV, SOLUTIONS='framework,quantum', OBJECTS_EACH='1'))
         played, errors = [], []
 
         def run_server(case, folder, address, session, region, ready):
+            folder.mkdir(parents=True)
+            (folder / 'server.json').write_text(str(case['id']))
             ready()
 
         def run_clients(case, folder, numbers, address, session, region):
@@ -57,7 +63,8 @@ class Run(unittest.TestCase):
             os.chdir(directory)
             try:
                 env = dict(CONTROL_BIND='127.0.0.1', SERVER_IP='127.0.0.1')
-                with mock.patch.object(fleet, 'binary', lambda case: Path(directory) / 'none/PredictionBench'), mock.patch('builtins.print'):
+                with mock.patch.object(fleet, 'binary', lambda case: Path(directory) / 'none/PredictionBench'), \
+                        mock.patch.object(fleet, 'results', self.folder(directory)), mock.patch('builtins.print'):
                     def follow(worker):
                         try:
                             fleet.worker(json.loads(json.dumps(plan)), dict(env, WORKER_ID=worker), run_clients)
@@ -70,6 +77,10 @@ class Run(unittest.TestCase):
                     for thread in threads:
                         thread.join(10)
                 failures = json.loads((Path(directory) / 'prediction-results/fleet-local/failures.json').read_text())
+                copy = Path(directory) / 'copy'
+                self.assertEqual(json.loads((copy / 'failures.json').read_text()), failures)
+                self.assertTrue((copy / 'manifest.json').is_file())
+                self.kept = {int(path.read_text()) for path in copy.glob('case-*/server.json')}
             finally:
                 os.chdir(here)
         self.assertEqual(errors, [])
@@ -78,6 +89,7 @@ class Run(unittest.TestCase):
     def test_all_cases_run_in_order(self):
         plan, played, failures = self.play(lambda case, numbers: False)
         self.assertEqual(failures, [])
+        self.assertEqual(self.kept, {case['id'] for case in plan['cases']})
         self.assertEqual([i for i, _ in played], sorted(i for i, _ in played))
         self.assertEqual(sum(len(numbers) for _, numbers in played), sum(case['clients'] for case in plan['cases']))
 

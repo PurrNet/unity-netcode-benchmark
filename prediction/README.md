@@ -244,6 +244,8 @@ That workflow starts it too, with the runner `fleet`.
 - `rtt` is added to what the machines are apart, by the same link as above. Fusion and Quantum have none: they play
   at Photon's own distance, which Quantum's raw `naturalRttMs` has (50 to 60 ms from GitHub's machines to `us`).
 - Quantum's server peer counts as one of the Photon App's players online.
+- A server that leaves its machine less than 1 GiB of memory ends its case, which the report says. One machine of
+  clients keeps a copy of the server's results, so a lost server costs only the case it was in and those after it.
 - The raw data keeps the final state of the server only, once every client's was found equal to it.
 
 `prediction-fleet.py` does it, and `test-prediction-fleet.py` tests its loops.
