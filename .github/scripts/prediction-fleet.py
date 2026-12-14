@@ -47,8 +47,9 @@ def make_plan(env):
         for each in BENCH.csv_ints(env['OBJECTS_EACH'], 1, 100):
             planned = {}
             for solution in solutions:
-                # Fusion's players find each other through Photon, where the harness has no place for a link.
-                linked = rtt and (solution not in BENCH.CLOUD or solution in BENCH.CLOUD_LINK)
+                # Photon's players are as far apart as its region is: the harness has no place for a link there, and
+                # the delay Photon's own client can add costs it more processor time than the match does.
+                linked = rtt and solution not in BENCH.CLOUD
                 for case in BENCH.make_plan(solution, str(clients), env.get('TICKS', '60'), str(clients * each), repeats, seconds,
                                             warmup, rtt if linked else None, most_clients=MOST_CLIENTS):
                     planned[solution, case['repeat']] = case
@@ -202,7 +203,7 @@ def server(plan, env, run=run_server):
     region, address = env.get('REGION', 'us'), env['CONTROL_BIND']
     manifest = dict(schemaVersion=1, suite='prediction', cases=plan['cases'], dryRun=False,
         execution=f"Sequential cases; the server alone on one machine, the clients {plan['perMachine']} to a machine on others",
-        network='Between machines over Tailscale, through a delaying, counting link for each client; Photon Cloud for Fusion and Quantum, Quantum delaying up to the same round trip',
+        network='Between machines over Tailscale, through a delaying, counting link for each client; Photon Cloud for Fusion and Quantum, at its own distance',
         comparison='Diagnostic baseline, not an overall ranking. Prediction scopes and transport routes differ.',
         machine=dict(logicalProcessors=os.cpu_count(), hostSnapshot=BENCH.host_snapshot()), workflowRun=env.get('GITHUB_RUN_ID'),
         benchmarkCommit=env.get('GITHUB_SHA'), region=region,

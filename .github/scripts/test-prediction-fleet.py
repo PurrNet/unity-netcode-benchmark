@@ -24,7 +24,7 @@ class Plan(unittest.TestCase):
         self.assertEqual([case['solution'] for case in plan['cases'][:6]], ['framework', 'quantum', 'fusion', 'quantum', 'fusion', 'framework'])
         self.assertEqual({case['objects'] for case in plan['cases'] if case['clients'] == 16}, {16, 160})
         for case in plan['cases']:
-            self.assertEqual(case['link'] is None, case['solution'] == 'fusion')
+            self.assertEqual(case['link'] is None, case['solution'] in ('fusion', 'quantum'))
 
     def test_refuses_mixed_scopes_and_too_many_players(self):
         with self.assertRaisesRegex(ValueError, 'run them apart'):

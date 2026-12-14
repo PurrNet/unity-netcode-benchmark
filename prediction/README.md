@@ -226,7 +226,8 @@ datagrams and bytes of the measured window. 67, 133 and 267 ms are 4, 8 and 16 t
 Photon's cloud has no place for that link. Quantum's client measures how far its region is, adds what
 is missing of the round trip with Photon's own network simulation, and counts its own traffic. A
 region further away than the round trip asked for fails the case; at `0` nothing is added, and the
-raw `matchWindowJson` has the distance as `naturalRttMs`. Fusion runs without `--rtts` only.
+raw `matchWindowJson` has the distance as `naturalRttMs`. Photon's delaying takes about 16% of a core itself, with
+100 objects as with 1,000, so the report shows Quantum's CPU only at `0`. Fusion runs without `--rtts` only.
 
 ## Many clients
 
@@ -240,7 +241,8 @@ That workflow starts it too, with the runner `fleet`.
   clients isn't tried with more, and the report says so: that is its ceiling here.
 - `Machine %` in the report is the busiest machine's use of its processors. Near 100% the machine held its
   players back, so run fewer clients on each.
-- `rtt` is added to what the machines are apart, by the same link as above. Fusion has none.
+- `rtt` is added to what the machines are apart, by the same link as above. Fusion and Quantum have none: they play
+  at Photon's own distance, which Quantum's raw `naturalRttMs` has (50 to 60 ms from GitHub's machines to `us`).
 - Quantum's server peer counts as one of the Photon App's players online.
 - The raw data keeps the final state of the server only, once every client's was found equal to it.
 

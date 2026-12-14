@@ -111,6 +111,9 @@ def render(source, output):
                     values = [peer['load'][metric] for peer in peers]
                     if metric == 'cpuPercent':
                         available = all(peer.get('cpuMetricsAvailable', peer.get('linuxMetricsAvailable')) for peer in peers)
+                        # Photon's client delays its datagrams on a thread that takes about 16% of a core, whatever is played.
+                        available = available and not (case['solution'] in BENCH.CLOUD_LINK and case.get('link') and
+                                                       (case['link']['rttMs'] > 0 or case['link']['lossPercent'] > 0))
                     elif metric == 'peakRssBytes':
                         available = all(peer.get('linuxMetricsAvailable') for peer in peers)
                     else:
@@ -155,7 +158,7 @@ def render(source, output):
     (output / 'latest.json').write_text(json.dumps(data, indent=2) + '\n')
     lines = ['# Prediction benchmark', '',
         'Separate from the replication benchmark. Workload: **held-input-v3**, a 12-byte input and 32-byte integer state; the last command goes on moving its object every tick; no physics or graphics.', '',
-        '' + '; '.join(sorted({run['manifest']['execution'] for run in raw if run['manifest'].get('execution')}) or ['Cases run sequentially']) + '. This is a diagnostic baseline, not a ranking. Fusion and Quantum use Photon Cloud; the others use loopback or, between machines, Tailscale. Quantum has no server that runs the game: the harness\'s server peer only watches its match, so it has no server rows. Cases with an RTT went through a link of the harness\'s own that delays, drops and counts each client\'s datagrams; `direct` ones had none. Quantum\'s client adds what Photon\'s own distance leaves of that round trip, and counts its own traffic. Traffic includes UDP and IPv4 headers.', '',
+        '' + '; '.join(sorted({run['manifest']['execution'] for run in raw if run['manifest'].get('execution')}) or ['Cases run sequentially']) + '. This is a diagnostic baseline, not a ranking. Fusion and Quantum use Photon Cloud; the others use loopback or, between machines, Tailscale. Quantum has no server that runs the game: the harness\'s server peer only watches its match, so it has no server rows. Cases with an RTT went through a link of the harness\'s own that delays, drops and counts each client\'s datagrams; `direct` ones had none. Quantum\'s client adds what Photon\'s own distance leaves of that round trip, and counts its own traffic; that delaying costs more processor time than its match, so its CPU is shown only without it. Traffic includes UDP and IPv4 headers.', '',
         'Client figures average peers within a run, then take the median across repeats. CPU is whole-process, all threads, as a percentage of one core. Frame time includes the 60 fps cap. RSS is the process-lifetime high-water mark. Machine is how much of all its processors the peer\'s machine used, the busiest one\'s for clients: near 100% the machine held its players back, and the figures are its limit and not the solution\'s. Estimated GC allocation is marked with `~`.', '',
         '**Native replay counts have different definitions and prediction scopes.** They explain work within an adapter; they are not interchangeable amounts of service.', '',
         'Input distribution is native: Fusion, Quantum and the Framework collect one 12-byte command per player per tick, shared by that player\'s pawns; PurrDiction/FishNet collect commands per owned pawn. Input record counts are not normalized. This workload does not compare independently controlled objects.', '',
