@@ -42,6 +42,13 @@ def copy_arena(target):
     shutil.copytree(ROOT / 'prediction/Arena', target, ignore=shutil.ignore_patterns('*.md'))
 
 
+def framework_replay_counter(package, adapter):
+    """The released v0.14.1 status has no replay counter. Select at build time, outside the measured player."""
+    native = (package / 'Runtime/PurrNative.cs').read_text(encoding='utf-8-sig')
+    if 'public uint againTicks;' in native:
+        adapter.write_text('#define PREDICTION_AGAIN_TICKS\n' + adapter.read_text(encoding='utf-8-sig'), encoding='utf-8')
+
+
 def prepare(solution, output, prediction_source=None, framework_source=None, editor=None, tick_rate=60, purrnet=None):
     if solution not in SOLUTIONS:
         raise ValueError(f'Unknown prediction solution: {solution}')
@@ -143,6 +150,7 @@ def prepare(solution, output, prediction_source=None, framework_source=None, edi
     shutil.copytree(ROOT / 'prediction/Adapters' / adapter_name, target / 'Adapter')
     if is_framework:
         shutil.rmtree(target / 'Adapter' / ('Arena' if solution == 'framework-search' else 'ArenaSearch'))
+        framework_replay_counter(package, target / 'Adapter/FrameworkPredictionAdapter.cs')
     if solution.endswith('-owned'):
         for source in (target / 'Adapter').rglob('*.cs'):
             source.write_text('#define PREDICTION_OWNED_ONLY\n' + source.read_text(encoding='utf-8-sig'), encoding='utf-8')
