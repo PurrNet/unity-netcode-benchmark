@@ -35,6 +35,10 @@ namespace PredictionBench
         public abstract int ConnectedClients { get; }
         public abstract int ActualTickRate { get; }
         public abstract double RttMs { get; }
+        // The newest single round trip, for measuring how far away the players meet.
+        public virtual double LatestRttMs => RttMs;
+        // Whether its players reach the server themselves, though a cloud brought them together.
+        public virtual bool ReachesServerDirectly => false;
         public virtual string[] Markers => Array.Empty<string>();
         public bool Server => Config.role == "server";
         public void Initialize(PredictionConfig config) { Config = config; Connect(); }

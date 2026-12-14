@@ -25,6 +25,7 @@ namespace PredictionBench
         public override int ConnectedClients => _runner ? _runner.ActivePlayers.Count() : 0;
         public override int ActualTickRate => (int)_runner.TickRate;
         public override double RttMs => Server ? 0 : _runner.GetPlayerRtt(_runner.LocalPlayer) * 1000;
+        public override bool ReachesServerDirectly => _runner.CurrentConnectionType == ConnectionType.Direct;
         protected override async void Connect()
         {
             _runner = new GameObject("Fusion runner").AddComponent<NetworkRunner>();

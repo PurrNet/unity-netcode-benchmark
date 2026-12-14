@@ -54,11 +54,13 @@ def make_plan(env):
         for each in BENCH.csv_ints(env['OBJECTS_EACH'], 1, 100):
             planned = {}
             for solution in solutions:
-                # Photon's players are as far apart as its region is: the harness has no place for a link there, and
-                # the delay Photon's own client can add costs it more processor time than the match does.
+                # The harness has no place for a link before Photon's, and the delay Photon's own client can add costs it
+                # more processor time than the match does: the machine's network adds it (Delay).
                 linked = rtt and solution not in BENCH.CLOUD
                 for case in BENCH.make_plan(solution, str(clients), env.get('TICKS', '60'), str(clients * each), repeats, seconds,
                                             warmup, rtt if linked else None, most_clients=MOST_CLIENTS):
+                    if rtt and not linked:
+                        case['cloudRoundTripMs'] = float(rtt)
                     planned[solution, case['repeat']] = case
             for repeat in range(1, repeats + 1):
                 offset = (repeat - 1) % len(solutions)
@@ -165,6 +167,37 @@ def topped_up(case, apart):
     return dict(case, link=dict(case['link'], rttMs=max(0, case['link']['rttMs'] - apart)))
 
 
+class Delay:
+    """Delays everything this machine sends, for a solution whose players a cloud brings together.
+
+    The system's network does it, outside the players, so it is in none of their processor time.
+    """
+
+    def __init__(self, run=subprocess.run):
+        self.run, self.added = run, False
+        route = run(['ip', '-j', 'route', 'get', '1.1.1.1'], check=True, capture_output=True, text=True).stdout
+        self.interface = json.loads(route)[0]['dev']
+
+    def add(self, ms):
+        self.added = True
+        self.run(['sudo', '-n', 'tc', 'qdisc', 'replace', 'dev', self.interface, 'root', 'netem', 'delay', f'{ms:.3f}ms', 'limit', '100000'], check=True)
+
+    def remove(self):
+        if self.added:
+            self.run(['sudo', '-n', 'tc', 'qdisc', 'del', 'dev', self.interface, 'root'], check=True)
+            self.added = False
+
+
+def cloud_distance(reports, address, measure=distance):
+    """How far this machine's players are from where they meet, as the players measured it.
+
+    A player that reaches the server itself is as far from it as the machine is, which is measured closer than a
+    player can: its round trips end at the next frame.
+    """
+    relayed = [report['apartMs'] for report in reports if not report['direct']]
+    return min(relayed) if relayed else measure(address)
+
+
 def own_cpus(env):
     """The CPUs bench-server keeps for the server's player (infra/bench-server-setup.sh); None elsewhere."""
     if not env.get('BENCH_CPUS'):
@@ -235,6 +268,7 @@ def run_clients(case, folder, numbers, address, session, region):
     linked = case.get('link') and case['solution'] not in BENCH.CLOUD
     processes, links, streams = {}, {}, []
     released = []
+    asked, delay, waiting = case.get('cloudRoundTripMs'), None, {}
 
     def follow():
         try:
@@ -249,6 +283,8 @@ def run_clients(case, folder, numbers, address, session, region):
         linked_case = topped_up(case, apart)
         (folder / f'distance-{numbers[0]}.json').write_text(json.dumps(dict(
             apartMs=apart, addedMs=linked_case['link']['rttMs'], askedMs=case['link']['rttMs'])))
+    if asked is not None:
+        delay = Delay()
     machine = Machine()
     threading.Thread(target=follow, daemon=True).start()
     try:
@@ -260,6 +296,9 @@ def run_clients(case, folder, numbers, address, session, region):
                 links[peer] = BENCH.start_link(linked_case, place, stream, address)
             command = BENCH.player_command(case, peer, binary(case), folder, url, session, region,
                                            '127.0.0.1' if linked else address, BENCH.PORT + place if linked else BENCH.PORT)
+            if delay:
+                waiting[peer] = folder / f'{peer}.distance'
+                command += ['-distance', str(waiting[peer])]
             stream = (folder / f'{peer}.stdout.log').open('wb')
             streams.append(stream)
             processes[peer] = launch(command, stream, place)
@@ -267,6 +306,17 @@ def run_clients(case, folder, numbers, address, session, region):
             # One client's end ends the case, which the others' barriers would only find out minutes later.
             if any(process.poll() for process in processes.values()) or time.monotonic() > deadline:
                 break
+            if waiting and all(path.is_file() for path in waiting.values()):
+                reports = [json.loads(path.read_text(encoding='utf-8-sig')) for path in waiting.values()]
+                apart = cloud_distance(reports, address)
+                added = max(0, asked - apart)
+                if added:
+                    delay.add(added)
+                (folder / f'distance-{numbers[0]}.json').write_text(json.dumps(dict(apartMs=apart, addedMs=added, askedMs=asked,
+                    cloud=True, direct=all(report['direct'] for report in reports), playersMs=[report['apartMs'] for report in reports])))
+                for path in waiting.values():
+                    path.with_name(path.name + '.set').touch()
+                waiting = {}
             time.sleep(.2)
         ok = all(process.poll() == 0 for process in processes.values())
         if ok and released:
@@ -279,6 +329,8 @@ def run_clients(case, folder, numbers, address, session, region):
     finally:
         for process in processes.values():
             BENCH.stop_process(process)
+        if delay:
+            delay.remove()
         for link in links.values():
             link.kill()
             link.wait(timeout=10)
@@ -292,7 +344,7 @@ def server(plan, env, run=run_server):
     region, address = env.get('REGION', 'us'), env['CONTROL_BIND']
     manifest = dict(schemaVersion=1, suite='prediction', cases=plan['cases'], dryRun=False,
         execution=f"Sequential cases; the server alone on one machine, the clients {plan['perMachine']} to a machine on others",
-        network='Between machines over Tailscale, through a counting link for each client that adds what their distance leaves of the round trip; Photon Cloud for Fusion and Quantum, at its own distance',
+        network='Between machines over Tailscale, through a counting link for each client that adds what their distance leaves of the round trip; Photon Cloud for Fusion and Quantum, where the machine adds it to all it sends',
         comparison='Diagnostic baseline, not an overall ranking. Prediction scopes and transport routes differ.',
         machine=dict(logicalProcessors=os.cpu_count(), serverCpus=env.get('BENCH_CPUS'), hostSnapshot=BENCH.host_snapshot()), workflowRun=env.get('GITHUB_RUN_ID'),
         benchmarkCommit=env.get('GITHUB_SHA'), region=region,

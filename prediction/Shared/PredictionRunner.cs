@@ -38,6 +38,13 @@ namespace PredictionBench
 
     public class PredictionRunner : MonoBehaviour
     {
+        [Serializable]
+        private struct Distance
+        {
+            public double apartMs;
+            public bool direct;
+        }
+
         public PredictionAdapter adapter;
         private PredictionConfig _config;
         private PredictionReport _report;
@@ -110,6 +117,28 @@ namespace PredictionBench
             _report.actualTickRate = adapter.ActualTickRate;
             if (_report.actualTickRate != _config.tickRate || (!adapter.Server && _report.ownedObjects == 0))
             { Finish(false, "Wrong tick rate or no locally owned predicted objects"); yield break; }
+
+            // The harness adds what the distance leaves of the case's round trip, on the machine's network
+            // and not in the player, and answers before anybody is measured.
+            string distance = Arg("-distance", "");
+            if (distance != "")
+            {
+                double lowest = double.MaxValue, until = Time.realtimeSinceStartupAsDouble + 2;
+                while (Time.realtimeSinceStartupAsDouble < until)
+                {
+                    if (_error != null) { Finish(false, _error); yield break; }
+                    if (adapter.LatestRttMs > 0) lowest = Math.Min(lowest, adapter.LatestRttMs);
+                    yield return null;
+                }
+                if (lowest == double.MaxValue) { Finish(false, "No round trip was measured to add to"); yield break; }
+                File.WriteAllText(distance + ".new", JsonUtility.ToJson(new Distance { apartMs = lowest, direct = adapter.ReachesServerDirectly }));
+                File.Move(distance + ".new", distance);
+                while (!File.Exists(distance + ".set"))
+                {
+                    if (_error != null || Time.realtimeSinceStartup > deadline) { Finish(false, _error ?? "The harness never set the round trip"); yield break; }
+                    yield return null;
+                }
+            }
 
             // Control traffic is outside the timed window. The coordinator releases every
             // peer only after all have received their full object population.

@@ -56,8 +56,11 @@ def distances(raw):
     if not parts:
         return None
     apart, total = [part['apartMs'] for part in parts], [part['apartMs'] + part['addedMs'] for part in parts]
-    text = (f'The clients\' machines were {min(apart):.0f} to {max(apart):.0f} ms from the server\'s, there and back, and each client\'s link '
+    cloud = [part['apartMs'] for part in parts if part.get('cloud') and not part['direct']]
+    text = (f'The clients\' machines were {min(apart):.0f} to {max(apart):.0f} ms from where their match was, there and back, and the harness '
             f'added what that left of the round trip, so RTT is the whole of it: {min(total):.0f} to {max(total):.0f} ms.')
+    if cloud:
+        text += f' To Photon\'s servers it was {min(cloud):.0f} to {max(cloud):.0f} ms, which Quantum\'s matches run on and Fusion\'s go through where a client can\'t reach its server.'
     far = sum(part['apartMs'] > part['askedMs'] + 1 for part in parts)
     return text + (f' **{far} of {len(parts)} machine shares were further away than the round trip asked for.**' if far else '')
 
@@ -123,7 +126,7 @@ def render(source, output):
                 build = hashlib.sha256(json.dumps(build_inputs, sort_keys=True).encode()).hexdigest()[:12]
                 environment = json.dumps([stable_machine(manifest['machine']), peers[0].get('unityVersion'), peers[0].get('scriptingBackend'), peers[0].get('developmentBuild')], sort_keys=True)
                 hardware = hashlib.sha256(environment.encode()).hexdigest()[:12]
-                link = case.get('link') or {}
+                link = case.get('link') or dict(rttMs=case.get('cloudRoundTripMs', -1))
                 key = (case['solution'], case['clients'], case['tickRate'], case['objects'], link.get('rttMs', -1), link.get('lossPercent', -1), role, build, hardware)
                 item = groups.setdefault(key, {'samples': [], 'predictionScope': peers[0]['predictionScope'],
                                               'replayDefinition': peers[0]['replayDefinition'],
@@ -166,8 +169,7 @@ def render(source, output):
     aggregates = []
     for key, group in sorted(groups.items()):
         row = dict(zip(('solution', 'clients', 'tickRate', 'objects', 'rttMs', 'lossPercent', 'role', 'buildFingerprint', 'environmentFingerprint'), key))
-        if row['rttMs'] < 0:
-            row['rttMs'] = row['lossPercent'] = None
+        row['rttMs'], row['lossPercent'] = (None if row[name] < 0 else row[name] for name in ('rttMs', 'lossPercent'))
         row['scope'] = BENCH.scope(row['solution'])
         row.update(predictionScope=group['predictionScope'], replayDefinition=group['replayDefinition'],
                    detailedDiagnostics=group['detailedDiagnostics'], repeats=len(group['samples']))

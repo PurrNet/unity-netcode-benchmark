@@ -247,8 +247,12 @@ That workflow starts it too, with the runner `fleet`.
   others, which carry its network.
 - `rtt` is the whole round trip: GitHub's machines are far from the server, so before each case a machine measures how far
   the server's is and its clients' links add only the rest. The report says how far they were, and raw `distances`
-  has each machine's. Runs before 2026-12-14 added all of `rtt` to that distance. Fusion and Quantum have no link:
-  they play at Photon's own distance (`region`, `eu` beside the server), which Quantum's raw `naturalRttMs` has.
+  has each machine's. Runs before 2026-12-14 added all of `rtt` to that distance.
+- Fusion and Quantum have no link: before each of their cases the players say how far they are from where they meet
+  (Photon's servers in `region`, or Fusion's server where a client reaches it directly), and Linux' `netem` delays what
+  the machine sends by the rest of `rtt`. That is in no player's processor time. An empty `rtt` adds nothing anywhere.
+- Choose an `rtt` every machine is nearer than: GitHub's were 99 to 164 ms from `bench-server` (2026-12-14), so 170.
+  The report says when some were further.
 - Quantum's server peer counts as one of the Photon App's players online.
 - A server that uses more than its memory, or leaves its machine less than 1 GiB, ends its case, which the report says. One machine of
   clients keeps a copy of the server's results, so a lost server costs only the case it was in and those after it.

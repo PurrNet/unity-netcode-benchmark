@@ -52,6 +52,7 @@ namespace PredictionBench
         public override int ConnectedClients => _client.CurrentRoom.PlayerCount - 1;
         public override int ActualTickRate => _runner.Session.SimulationRate;
         public override double RttMs => _client.RealtimePeer.Stats.RoundtripTime;
+        public override double LatestRttMs => _client.RealtimePeer.Stats.LastRoundtripTime;
 
         protected override async void Connect()
         {

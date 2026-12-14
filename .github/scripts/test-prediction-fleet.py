@@ -25,6 +25,8 @@ class Plan(unittest.TestCase):
         self.assertEqual({case['objects'] for case in plan['cases'] if case['clients'] == 16}, {16, 160})
         for case in plan['cases']:
             self.assertEqual(case['link'] is None, case['solution'] in ('fusion', 'quantum'))
+            self.assertEqual(case.get('cloudRoundTripMs'), 67 if case['link'] is None else None)
+        self.assertFalse(any('cloudRoundTripMs' in case for case in fleet.make_plan(dict(ENV, RTT=''))['cases']))
 
     def test_refuses_mixed_scopes_and_too_many_players(self):
         with self.assertRaisesRegex(ValueError, 'run them apart'):
@@ -124,6 +126,26 @@ class Distance(unittest.TestCase):
             apart = fleet.distance('127.0.0.1', listening.getsockname()[1], 5)
         self.assertGreaterEqual(apart, 0)
         self.assertLess(apart, 50)
+
+
+class CloudDelay(unittest.TestCase):
+    def test_the_machine_delays_what_it_sends_until_the_case_ends(self):
+        ran = []
+        def run(command, **_):
+            ran.append(command)
+            return mock.Mock(stdout='[{"dev": "eth0"}]')
+        delay = fleet.Delay(run)
+        delay.remove()
+        self.assertEqual(len(ran), 1)  # Nothing was added to take away
+        delay.add(52.5)
+        delay.remove()
+        self.assertEqual(ran[1][-6:], ['root', 'netem', 'delay', '52.500ms', 'limit', '100000'])
+        self.assertEqual(ran[2][-5:], ['qdisc', 'del', 'dev', 'eth0', 'root'])
+
+    def test_distance_is_the_machines_own_where_players_reach_the_server(self):
+        direct, relayed = dict(apartMs=149, direct=True), dict(apartMs=115, direct=False)
+        self.assertEqual(fleet.cloud_distance([direct, direct], 'server', lambda _: 130), 130)
+        self.assertEqual(fleet.cloud_distance([relayed, dict(relayed, apartMs=117)], 'server', lambda _: 130), 115)
 
 
 class ServerCpus(unittest.TestCase):

@@ -22,8 +22,8 @@ on:
         default: "1,10"
         required: true
       rtt:
-        description: "Round trip in ms (not for Fusion); empty for the machines' own"
-        default: "67"
+        description: "Round trip in ms, longer than any machine is away (99 to 164 ms from bench-server); empty for the machines' own"
+        default: "170"
       seconds:
         default: "15"
         required: true
