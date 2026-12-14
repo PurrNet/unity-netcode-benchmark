@@ -124,7 +124,7 @@ namespace PredictionBench
             if (distance != "")
             {
                 double lowest = double.MaxValue, until = Time.realtimeSinceStartupAsDouble + 2;
-                while (Time.realtimeSinceStartupAsDouble < until)
+                while (Time.realtimeSinceStartupAsDouble < until || (lowest == double.MaxValue && Time.realtimeSinceStartup < deadline))
                 {
                     if (_error != null) { Finish(false, _error); yield break; }
                     if (adapter.LatestRttMs > 0) lowest = Math.Min(lowest, adapter.LatestRttMs);

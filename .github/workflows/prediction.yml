@@ -82,11 +82,11 @@ on:
         required: true
       framework_release:
         description: "PurrNet Framework release to build, a release framework-<this> of this repository"
-        default: "v0.14.0"
+        default: "v0.14.1"
         required: true
       framework_purrnet:
         description: "PurrNet package the Framework rides on"
-        default: "https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.26.1"
+        default: "https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.27.0-beta.1"
         required: true
       profiling:
         description: "Development build for allocation counters; record this when comparing runs"

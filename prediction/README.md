@@ -270,7 +270,7 @@ $unity = 'C:/Program Files/Unity/Hub/Editor/6000.3.29f1/Editor/Unity.exe'
 python .github/scripts/prediction-build.py quantum --editor $unity
 python .github/scripts/prediction-build.py fishnet --editor $unity
 python .github/scripts/prediction-build.py purrdiction --editor $unity --prediction-source C:/path/to/PurrDiction
-python .github/scripts/prediction-build.py framework --editor $unity --framework-source C:/path/to/framework --purrnet "https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.26.1" --purr C:/path/to/purr.exe
+python .github/scripts/prediction-build.py framework --editor $unity --framework-source C:/path/to/framework --purrnet "https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.27.0-beta.1" --purr C:/path/to/purr.exe
 $env:PREDICTION_QUANTUM_APP_ID = '<App ID of a Quantum 3 app>'
 python .github/scripts/prediction-bench.py --solutions framework,purrdiction,quantum,fishnet --clients 4 --ticks 60 --objects 100,1000 --rtts 0,67,133 --seconds 30 --warmup 20
 ```

@@ -25,6 +25,8 @@ namespace PredictionBench
         public override int ConnectedClients => _runner ? _runner.ActivePlayers.Count() : 0;
         public override int ActualTickRate => (int)_runner.TickRate;
         public override double RttMs => Server ? 0 : _runner.GetPlayerRtt(_runner.LocalPlayer) * 1000;
+        // Exactly 100 ms is what Fusion says before it has measured any.
+        public override double LatestRttMs => Math.Abs(RttMs - 100) < 1e-6 ? 0 : RttMs;
         public override bool ReachesServerDirectly => _runner.CurrentConnectionType == ConnectionType.Direct;
         protected override async void Connect()
         {
