@@ -13,7 +13,9 @@ Solutions are measured in two groups, reported in tables of their own and never 
 The second does less and shows something else, so its numbers say nothing about the first. A case
 of a full solution is rejected unless its clients simulated each remote object at least 80% as often
 as each owned one, rollbacks included (the Framework runs the world whole, so its counts follow from
-its ticks). Framework and Quantum only predict the whole world here.
+its ticks). Framework and Quantum only predict the whole world here. `framework` plays the
+arena with the grid over arrays every other solution has; `framework-search` is the same game written
+the Framework's own way, by searches (`Match.FindAll`) spread over threads.
 
 Dispatch **Prediction Benchmark** (`.github/workflows/prediction.yml`) or build and run locally. The
 workflow builds isolated players, runs cases sequentially, and uploads

@@ -10,7 +10,8 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 # Predicting every object or only a player's own is not the same result: '-owned' names the second.
-SOLUTIONS = ('purrdiction', 'framework', 'quantum', 'fishnet', 'fusion', 'purrdiction-owned', 'fishnet-owned', 'fusion-owned')
+# 'framework-search' is the Framework with its arena written its own way, by searches, where 'framework' runs ArenaWorld's code.
+SOLUTIONS = ('purrdiction', 'framework', 'framework-search', 'quantum', 'fishnet', 'fusion', 'purrdiction-owned', 'fishnet-owned', 'fusion-owned')
 
 
 def git(path, *args):
@@ -49,14 +50,14 @@ def prepare(solution, output, prediction_source=None, framework_source=None, edi
     is_prediction = solution in ('purrdiction', 'purrdiction-owned')
     if is_prediction and (prediction_source is None or not (prediction_source / 'Assets/PurrDiction/package.json').is_file()):
         raise ValueError('PurrDiction requires --prediction-source pointing to a source checkout')
-    is_framework = solution == 'framework'
+    is_framework = solution in ('framework', 'framework-search')
     if is_framework and (framework_source is None or not (framework_source / 'unity/dev.purrnet.simulation/package.json').is_file()):
         raise ValueError('framework requires --framework-source pointing to a PurrNet Framework source checkout')
     if is_framework and not purrnet:
         raise ValueError('framework requires --purrnet, the package URL or file: path of the PurrNet it rides on')
     if not 1 <= tick_rate <= 240:
         raise ValueError('--tick-rate must be from 1 to 240')
-    adapter_name = solution.removesuffix('-owned')
+    adapter_name = solution.removesuffix('-owned').removesuffix('-search')
     base = ROOT / ('purrnet' if is_prediction or is_framework else adapter_name)
     for name in ('Assets', 'Packages', 'ProjectSettings'):
         def ignore(path, names):
@@ -140,6 +141,8 @@ def prepare(solution, output, prediction_source=None, framework_source=None, edi
     if solution != 'quantum':
         copy_arena(target / 'Arena')
     shutil.copytree(ROOT / 'prediction/Adapters' / adapter_name, target / 'Adapter')
+    if is_framework:
+        shutil.rmtree(target / 'Adapter' / ('Arena' if solution == 'framework-search' else 'ArenaSearch'))
     if solution.endswith('-owned'):
         for source in (target / 'Adapter').rglob('*.cs'):
             source.write_text('#define PREDICTION_OWNED_ONLY\n' + source.read_text(encoding='utf-8-sig'), encoding='utf-8')

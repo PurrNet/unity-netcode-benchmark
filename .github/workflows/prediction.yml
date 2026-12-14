@@ -37,7 +37,7 @@ on:
         type: boolean
         default: false
       solutions:
-        description: "Full prediction: framework,purrdiction,quantum,fishnet,fusion. Owned objects only: purrdiction-owned,fishnet-owned,fusion-owned"
+        description: "Full prediction: framework,framework-search,purrdiction,quantum,fishnet,fusion. Owned objects only: purrdiction-owned,fishnet-owned,fusion-owned"
         default: "purrdiction,fishnet,fusion"
         required: true
       client_counts:
@@ -202,11 +202,12 @@ jobs:
           ref: ${{ needs.plan.outputs.prediction_sha }}
           path: prediction-source
       - name: Framework player
-        if: matrix.solution == 'framework'
+        if: startsWith(matrix.solution, 'framework')
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE: ${{ inputs.framework_release }}
           PURRNET_PACKAGE: ${{ inputs.framework_purrnet }}
+          SOLUTION: ${{ matrix.solution }}
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
@@ -222,24 +223,24 @@ jobs:
           for attempt in 1 2 3; do docker pull -q "$image" && break; sleep 20; done
           docker run --rm --entrypoint bash -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE" \
             -e UNITY_LICENSE -e UNITY_EMAIL -e UNITY_PASSWORD -e PURRNET_PACKAGE \
-            "$image" .github/scripts/prediction-framework.sh "$editor"
+            "$image" .github/scripts/prediction-framework.sh "$editor" "$SOLUTION"
           sudo chown -R "$(id -u):$(id -g)" prediction-projects prediction-players
           mkdir -p build
-          mv prediction-players/framework build/StandaloneLinux64
+          mv "prediction-players/$SOLUTION" build/StandaloneLinux64
       - name: Generate isolated project
-        if: matrix.solution != 'framework'
+        if: ${{ !startsWith(matrix.solution, 'framework') }}
         env:
           SOLUTION: ${{ matrix.solution }}
         run: python3 .github/scripts/prediction-prepare.py "$SOLUTION" --output "prediction-projects/$SOLUTION" --prediction-source prediction-source
       - name: Restore prediction Library
-        if: matrix.solution != 'framework'
+        if: ${{ !startsWith(matrix.solution, 'framework') }}
         uses: actions/cache@v6
         with:
           path: prediction-projects/${{ matrix.solution }}/Library
           key: Prediction-Library-${{ matrix.solution }}-${{ inputs.profiling && 'dev' || 'rel' }}-${{ hashFiles('prediction-projects/**/Assets/**', 'prediction-projects/**/Packages/**', 'prediction-projects/**/ProjectSettings/**', 'prediction/**', '.github/workflows/prediction.yml') }}
           restore-keys: Prediction-Library-${{ matrix.solution }}-${{ inputs.profiling && 'dev' || 'rel' }}-
       - name: Build dedicated prediction player
-        if: matrix.solution != 'framework'
+        if: ${{ !startsWith(matrix.solution, 'framework') }}
         uses: game-ci/unity-builder@v5
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}

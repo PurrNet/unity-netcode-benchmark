@@ -18,7 +18,7 @@ def steps(solution, output, backend, development=False):
     """Editor launches in order: (name, arguments)."""
     build = ['-executeMethod', BUILD + ('BuildWindows' if os.name == 'nt' else 'BuildLinux'),
              '-buildOutput', str(output), '-backend', backend] + (['-devBuild'] if development else [])
-    if solution != 'framework':
+    if not solution.startswith('framework'):
         return [('build', build)]
     # The Framework bakes the saved scene into its native game, and the player build takes the C# that build wrote.
     return [('scene', ['-executeMethod', BUILD + 'PrepareScene']),
@@ -58,10 +58,10 @@ def main():
     args = parser.parse_args()
     if not args.editor.is_file():
         parser.error(f'no Unity executable at {args.editor}')
-    if args.solution == 'framework' and (args.purr is None or not args.purr.is_file()):
+    if args.solution.startswith('framework') and (args.purr is None or not args.purr.is_file()):
         parser.error('framework needs --purr, an installed purr command')
     # The Framework's rate is in its build, so each rate other than 60 is a player of its own.
-    name = args.solution + (f'@{args.tick_rate}' if args.solution == 'framework' and args.tick_rate != 60 else '')
+    name = args.solution + (f'@{args.tick_rate}' if args.solution.startswith('framework') and args.tick_rate != 60 else '')
     project = (args.projects / name).resolve()
     if not args.keep_project:
         PREPARE.prepare(args.solution, project, args.prediction_source, args.framework_source, args.editor, args.tick_rate, args.purrnet)

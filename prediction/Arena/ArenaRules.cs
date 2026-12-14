@@ -6,8 +6,8 @@ namespace PredictionBench
     // needs no engine's mathematics or physics. Each phase of a tick reads only what the phase before it left, and adds up
     // or picks the lowest index, so that no order of the actors, and no number of threads, can change a result.
     //
-    // FishNet, Fusion and PurrDiction run this very code. The Framework's and Quantum's simulations are written in their
-    // own forms, and ArenaCheck compares what they come to with this, tick by tick (prediction/README.md, The arena).
+    // FishNet, Fusion and PurrDiction run this very code. The Framework's and Quantum's simulations are the same written
+    // in their own C#, `framework-search` is the Framework's by its searches, and ArenaCheck compares what they come to with this, tick by tick (prediction/README.md, The arena).
     [Serializable]
     public struct ArenaActor
     {

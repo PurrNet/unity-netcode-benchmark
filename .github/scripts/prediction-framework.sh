@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The PurrNet Framework's prediction player, inside a unityci/editor Linux IL2CPP image. Its build is three editor
 # launches with the purr compiler at hand (prediction-build.py), which unity-builder's one build method can't do.
-#   prediction-framework.sh <editor version>
+#   prediction-framework.sh <editor version> <framework or framework-search>
 # framework-source/ holds the unpacked dev.purrnet.simulation release files and framework-purr/ the unpacked compiler.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -47,5 +47,5 @@ for attempt in 1 2 3 4 5; do
     sleep $((attempt * 20))
 done
 [ "$active" = 1 ] || { echo "::error::Unity couldn't be activated (the lines above are its log's last)"; exit 1; }
-python3 .github/scripts/prediction-build.py framework --editor "/opt/editors/$editor/Editor/Unity" \
+python3 .github/scripts/prediction-build.py "$2" --editor "/opt/editors/$editor/Editor/Unity" \
     --framework-source framework-source --purr framework-purr/bin/purr --purrnet "$PURRNET_PACKAGE"

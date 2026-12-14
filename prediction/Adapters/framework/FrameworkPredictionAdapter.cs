@@ -7,7 +7,8 @@ using UnityEngine;
 
 namespace PredictionBench
 {
-    public class FrameworkPredictionAdapter : PredictionAdapter
+    // Its actors are read in Arena/ or ArenaSearch/FrameworkArenaAdapter.cs, whichever arena the player is built with.
+    public partial class FrameworkPredictionAdapter : PredictionAdapter
     {
         // What the match did over the measured window, read at its ends and once a frame, outside the simulation.
         [Serializable]
@@ -25,7 +26,6 @@ namespace PredictionBench
         public FrameworkArena shooter;
         private PurrRunner _runner;
         private FrameworkPredictionPawn[] _pawns = Array.Empty<FrameworkPredictionPawn>();
-        private FrameworkArenaBody[] _actors = Array.Empty<FrameworkArenaBody>();
         private float _askAt;
         private uint _firstTick;
         private DriveInput _command;
@@ -36,7 +36,6 @@ namespace PredictionBench
         private uint _mostUnconfirmed;
         private int _frames;
 
-        public override string Solution => "framework";
         public override string PredictionScope => "deterministic world prediction and rollback for every object; inputs on the wire";
         public override string ReplayDefinition => "unavailable: replayed ticks are counted only while the match is profiled; see matchWindow.meanUnconfirmedTicks";
         private bool InMatch => _runner && _runner.Running && _runner.State == PurrSessionState.Connected;
@@ -96,35 +95,9 @@ namespace PredictionBench
 
         public override int ArenaTick => FrameworkArena.Tick;
 
-        private void FindActors()
-        {
-            if (_actors.Length != Config.objects || _actors.Any(a => !a))
-                _actors = FindObjectsByType<FrameworkArenaBody>(FindObjectsSortMode.None);
-        }
-
-        public override void ReadArena(ArenaWorld into)
-        {
-            FindActors();
-            foreach (var body in _actors)
-            {
-                var life = body.GetComponent<FrameworkArenaLife>();
-                into.actors[body.index] = new ArenaActor { x = body.x, z = body.z, vx = body.vx, vz = body.vz,
-                    aim = body.GetComponent<FrameworkArenaPilot>().aim, health = life.health, wait = life.wait,
-                    kills = life.kills, deaths = life.deaths, shots = life.shots };
-            }
-            var flying = 0;
-            foreach (var shot in PurrNet.Simulation.Match.FindAll<FrameworkArenaShot>())
-                into.shots[flying++] = new ArenaShot { x = shot.x, z = shot.z, aim = shot.aim, life = shot.life, owner = shot.owner };
-        }
-
         public override PawnSnapshot[] Snapshot()
         {
-            if (Config.Arena)
-            {
-                FindActors();
-                return _actors.Select(a => new PawnSnapshot { index = a.index, owned = a.isOwner, state = new DriveState {
-                    x = a.x, z = a.z, lastSequence = a.GetComponent<FrameworkArenaPilot>().lastSequence } }).ToArray();
-            }
+            if (Config.Arena) return ArenaSnapshot();
             if (_pawns.Length != Config.objects || _pawns.Any(p => !p))
                 _pawns = FindObjectsByType<FrameworkPredictionPawn>(FindObjectsSortMode.None);
             return _pawns.Select(p => new PawnSnapshot {
@@ -135,7 +108,7 @@ namespace PredictionBench
         private long Applied()
         {
             long applied = 0;
-            foreach (var actor in _actors) applied += actor.GetComponent<FrameworkArenaPilot>().lastSequence;
+            foreach (var actor in _actors) applied += LastSequence(actor);
             foreach (var pawn in _pawns) applied += pawn.appliedInputs;
             return applied;
         }

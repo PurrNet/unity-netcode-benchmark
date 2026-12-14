@@ -28,12 +28,9 @@ namespace PredictionBench.Editor
             var arena = new GameObject("Framework arena").AddComponent<FrameworkPredictionArena>();
             arena.pawnPrefab = pawn.GetComponent<FrameworkPredictionPawn>();
             var actor = new GameObject("FrameworkActor");
-            actor.AddComponent<FrameworkArenaBody>();
-            actor.AddComponent<FrameworkArenaPilot>();
-            actor.AddComponent<FrameworkArenaPush>();
-            actor.AddComponent<FrameworkArenaLife>();
+            FrameworkPredictionAdapter.ActorParts(actor);
             var shooter = new GameObject("Framework shooter").AddComponent<FrameworkArena>();
-            shooter.actorPrefab = PrefabUtility.SaveAsPrefabAsset(actor, ActorPath).GetComponent<FrameworkArenaBody>();
+            shooter.actorPrefab = FrameworkPredictionAdapter.ActorOf(PrefabUtility.SaveAsPrefabAsset(actor, ActorPath));
             Object.DestroyImmediate(actor);
             var adapter = new GameObject("Framework prediction adapter").AddComponent<FrameworkPredictionAdapter>();
             adapter.manager = manager;

@@ -121,7 +121,7 @@ def render(source, output):
                 if any(peer.get('serverIsObserver') for peer in peers) and role == 'server':
                     continue  # It watched a match no server of this solution simulates: there is no server cost to show.
                 # Never silently pool different binaries, build modes, or hardware.
-                build_inputs = [peers[0].get('provenanceJson'), manifest.get('players', {}).get(case['solution'] if case['solution'] != 'framework' or case['tickRate'] == 60 else f'framework@{case["tickRate"]}', {}).get('runtimeSha256'),
+                build_inputs = [peers[0].get('provenanceJson'), manifest.get('players', {}).get(case['solution'] if not case['solution'].startswith('framework') or case['tickRate'] == 60 else f'{case["solution"]}@{case["tickRate"]}', {}).get('runtimeSha256'),
                                 peers[0].get('detailedDiagnostics')]
                 build = hashlib.sha256(json.dumps(build_inputs, sort_keys=True).encode()).hexdigest()[:12]
                 environment = json.dumps([stable_machine(manifest['machine']), peers[0].get('unityVersion'), peers[0].get('scriptingBackend'), peers[0].get('developmentBuild')], sort_keys=True)

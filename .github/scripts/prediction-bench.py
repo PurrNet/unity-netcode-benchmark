@@ -19,7 +19,7 @@ import threading
 import time
 import uuid
 
-SOLUTIONS = ('purrdiction', 'framework', 'quantum', 'fishnet', 'fusion', 'purrdiction-owned', 'fishnet-owned', 'fusion-owned')
+SOLUTIONS = ('purrdiction', 'framework', 'framework-search', 'quantum', 'fishnet', 'fusion', 'purrdiction-owned', 'fishnet-owned', 'fusion-owned')
 
 
 def scope(solution):
@@ -614,7 +614,7 @@ def main():
         'workflowRun': os.environ.get('GITHUB_RUN_ID'), 'benchmarkCommit': os.environ.get('GITHUB_SHA'), 'region': args.region, 'maxOtherCores': args.max_other_cores, 'players': {}}
     def player(case):
         # The Framework's tick rate is part of its build: prediction-build.py names the player of another rate for it.
-        rate = '' if case['solution'] != 'framework' or case['tickRate'] == 60 else f'@{case["tickRate"]}'
+        rate = '' if not case['solution'].startswith('framework') or case['tickRate'] == 60 else f'@{case["tickRate"]}'
         return case['solution'] + rate
 
     for solution in {player(case) for case in plan}:

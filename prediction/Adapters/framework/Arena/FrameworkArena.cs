@@ -10,9 +10,8 @@ namespace PredictionBench
     {
         public static int Tick, Actors, Players, Side;
         public static int Until;      // Scripted: the tick to stop at, with the players' buttons from a script. 0: played
-        public static bool Running;   // This tick counts: everybody is there, and the players aren't done
 
-        public FrameworkArenaBody actorPrefab;
+        public FrameworkArenaActor actorPrefab;
         public List<PlayerID> ready;
 
         // Fills the arena once every client said it is here. The server has a place in the match too, and sends
