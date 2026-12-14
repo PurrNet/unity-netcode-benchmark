@@ -63,8 +63,9 @@ def distances(raw):
 
 
 def machine_use(folder, pattern):
-    """The busiest machine's use of its processors in percent; None where nobody sampled it."""
-    parts = [json.loads(path.read_text()) for path in folder.glob(pattern)]
+    """The busiest machine's use of its processors in percent, or of the fuller part of them where the server has its own; None where nobody sampled it."""
+    machines = [json.loads(path.read_text()) for path in folder.glob(pattern)]
+    parts = [part for machine in machines for part in (machine, machine.get('besides')) if part]
     return max((100 * part['busyCores'] / part['cores'] for part in parts), default=None)
 
 

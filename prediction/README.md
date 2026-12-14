@@ -232,21 +232,25 @@ raw `matchWindowJson` has the distance as `naturalRttMs`. Photon's delaying take
 ## Many clients
 
 **Prediction Scaling Benchmark** (`.github/workflows/prediction-scale.yml`) goes to 99 clients, which no one
-machine can run: the server has a machine of its own and the clients are spread over others (`per_machine`),
-joined by Tailscale. It takes the players of a **Prediction Benchmark** run made with `build_only`.
+machine can run: the server runs on `bench-server`, the AWS machine in Stockholm that the replication benchmark's
+servers run on, and the clients are spread over GitHub's (`per_machine`), joined by Tailscale. It takes the players of a **Prediction Benchmark** run made with `build_only`.
 That workflow starts it too, with the runner `fleet`.
 
+- The server's player has four CPUs and 8 GiB of memory there, as the replication benchmark's, so its CPU is comparable
+  between runs. The clients' is not: GitHub gives whichever machines it has, and one is two or three times another's speed.
+  Compare clients by a case's average, and only within a run. `server_runner` puts the server on another machine.
 - Objects grow with the players: `objects_each` is how many each client owns.
 - Cases run one after another, from few clients to many. A solution none of whose repeats finished with fewer
   clients isn't tried with more, and the report says so: that is its ceiling here.
 - `Machine %` in the report is the busiest machine's use of its processors. Near 100% the machine held its
-  players back, so run fewer clients on each.
-- `rtt` is the whole round trip: GitHub's machines can be 50 ms apart, so before each case a machine measures how far
+  players back, so run fewer clients on each. On `bench-server` it's the fuller of the player's four CPUs and the
+  others, which carry its network.
+- `rtt` is the whole round trip: GitHub's machines are far from the server, so before each case a machine measures how far
   the server's is and its clients' links add only the rest. The report says how far they were, and raw `distances`
   has each machine's. Runs before 2026-12-14 added all of `rtt` to that distance. Fusion and Quantum have no link:
-  they play at Photon's own distance, which Quantum's raw `naturalRttMs` has (50 to 60 ms from GitHub's machines to `us`).
+  they play at Photon's own distance (`region`, `eu` beside the server), which Quantum's raw `naturalRttMs` has.
 - Quantum's server peer counts as one of the Photon App's players online.
-- A server that leaves its machine less than 1 GiB of memory ends its case, which the report says. One machine of
+- A server that uses more than its memory, or leaves its machine less than 1 GiB, ends its case, which the report says. One machine of
   clients keeps a copy of the server's results, so a lost server costs only the case it was in and those after it.
 - The raw data keeps the final state of the server only, once every client's was found equal to it.
 

@@ -125,15 +125,17 @@ class BusyMachine(RuntimeError):
     pass
 
 
-def machine_busy_seconds(proc=Path('/proc')):
-    """Processor seconds everything on this machine used since it started, or None where that can't be read."""
+def machine_busy_seconds(proc=Path('/proc'), cpus=None):
+    """Processor seconds everything on this machine, or on some of its CPUs, used since it started, or None where that can't be read."""
     if os.name == 'nt':
         idle, kernel, user = (ctypes.c_uint64() for _ in range(3))
         if not ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(user)):
             return None
         return (kernel.value + user.value - idle.value) / 1e7  # The kernel's time includes the idle time.
     try:
-        ticks = [int(value) for value in (proc / 'stat').read_text().splitlines()[0].split()[1:9]]
+        lines = [line.split() for line in (proc / 'stat').read_text().splitlines() if line.startswith('cpu')]
+        wanted = [line for line in lines if (line[0] == 'cpu' if cpus is None else line[0][3:].isdigit() and int(line[0][3:]) in cpus)]
+        ticks = [sum(values) for values in zip(*([int(value) for value in line[1:9]] for line in wanted))]
         return (sum(ticks) - ticks[3] - ticks[4]) / os.sysconf('SC_CLK_TCK')
     except (OSError, ValueError, IndexError):
         return None

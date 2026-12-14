@@ -35,6 +35,7 @@ def load(name, file):
 
 BENCH = load('prediction_bench', 'prediction-bench.py')
 FLEET = load('bench_fleet', 'bench-fleet.py')
+import bench_resources as RESOURCES  # Found where load() looks
 CONTROL_PORT, BARRIER_PORT, FILES_PORT = 8788, 17799, 8789
 # Below this much free memory Linux ends what it likes, GitHub's own runner included, and the machine is lost with its results.
 LEAST_FREE_BYTES = 1 << 30
@@ -88,24 +89,29 @@ def binary(case):
 
 
 class Machine:
-    """How busy this machine was, sampled through a case, for saying whether it held its players back."""
+    """How busy this machine was, sampled through a case, for saying whether it held its players back.
 
-    def __init__(self):
+    Where the server has CPUs of its own, they and the rest, which carry its network, are told apart: either can be full.
+    """
+
+    def __init__(self, own=None):
+        rest = set(range(os.cpu_count())) - (own or set())
+        self.parts = [own, rest] if own and rest else [None]
         self.samples, self.ended = [], threading.Event()
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
 
     def run(self):
         while not self.ended.wait(.2):
-            self.samples.append((time.monotonic(), BENCH.machine_busy_seconds()))
+            self.samples.append((time.monotonic(), [BENCH.machine_busy_seconds(cpus=part) for part in self.parts]))
 
     def write(self, path, start, seconds):
         self.ended.set()
         self.thread.join()
-        cores = os.cpu_count()
-        used = BENCH.other_cores(self.samples, start, start + seconds, 0)
-        path.write_text(json.dumps(dict(busyCores=used, cores=cores, cpuModels=BENCH.host_snapshot()['cpuModels'],
-            scope='Cores everything on this machine used over the measured window'), indent=2))
+        uses = [dict(busyCores=BENCH.other_cores([(at, busy[i]) for at, busy in self.samples], start, start + seconds, 0),
+                     cores=len(part) if part else os.cpu_count()) for i, part in enumerate(self.parts)]
+        path.write_text(json.dumps(dict(uses[0], **({'besides': uses[1]} if len(uses) > 1 else {}), cpuModels=BENCH.host_snapshot()['cpuModels'],
+            scope="Cores everything used over the measured window: on the server's own CPUs, besides on the others, where it has its own"), indent=2))
 
 
 def free_memory():
@@ -159,9 +165,17 @@ def topped_up(case, apart):
     return dict(case, link=dict(case['link'], rttMs=max(0, case['link']['rttMs'] - apart)))
 
 
-def launch(command, stream, display):
+def own_cpus(env):
+    """The CPUs bench-server keeps for the server's player (infra/bench-server-setup.sh); None elsewhere."""
+    if not env.get('BENCH_CPUS'):
+        return None
+    ranges = [part.split('-') for part in env['BENCH_CPUS'].split(',')]
+    return {cpu for ends in ranges for cpu in range(int(ends[0]), int(ends[-1]) + 1)}
+
+
+def launch(command, stream, display, around=()):
     # xvfb-run -a looks for a free display and can give two players started together the same one.
-    return subprocess.Popen(['xvfb-run', f'--server-num={100 + display}', *command], stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
+    return subprocess.Popen([*around, 'xvfb-run', f'--server-num={100 + display}', *command], stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
 
 
 def limit(case):
@@ -173,12 +187,18 @@ def run_server(case, folder, address, session, region, ready):
     folder.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + limit(case)
     peers = ['server', *(f'client-{i}' for i in range(1, case['clients'] + 1))]
-    machine = Machine()
-    process = None
+    cpus = own_cpus(os.environ)
+    machine = Machine(cpus)
+    process = group = None
     with (folder / 'server.stdout.log').open('wb') as stream, BENCH.coordinator(peers, limit(case), address, BARRIER_PORT) as (url, barrier):
         try:
             command = BENCH.player_command(case, 'server', binary(case), folder, url, session, region)
-            process = launch(command, stream, 0)
+            around = []
+            if cpus:
+                # As Benchmark's servers run there: these CPUs, and a group whose memory ends only the player
+                command = ['taskset', '-c', os.environ['BENCH_CPUS'], *command]
+                group, around = RESOURCES.guarded_command([], RESOURCES.SERVER_MEMORY_BYTES)
+            process = launch(command, stream, 0, around)
             BENCH.wait_listening(process, folder / 'server.log', time.monotonic() + 120)
             ready()
             while process.poll() is None:
@@ -188,12 +208,16 @@ def run_server(case, folder, address, session, region, ready):
                     raise RuntimeError('The server ran its machine out of memory')
                 time.sleep(.2)
             if process.returncode:
+                if group and RESOURCES.process_record(process.returncode, 0, RESOURCES.SERVER_MEMORY_BYTES, RESOURCES.counters(group)).get('reason') == 'memory':
+                    raise RuntimeError(f'The server used more than its {RESOURCES.SERVER_MEMORY_BYTES >> 30} GiB of memory')
                 raise RuntimeError(f'The server ended with {process.returncode}: {error_of(folder / "server.json")}')
             machine.write(folder / 'machine-server.json', barrier.released['ready'] + case['warmupSeconds'], case['seconds'])
         finally:
             barrier.abort()
             if process:
                 BENCH.stop_process(process)
+            if group:
+                RESOURCES.privileged('cleanup', group)
 
 
 def error_of(path):
@@ -270,7 +294,7 @@ def server(plan, env, run=run_server):
         execution=f"Sequential cases; the server alone on one machine, the clients {plan['perMachine']} to a machine on others",
         network='Between machines over Tailscale, through a counting link for each client that adds what their distance leaves of the round trip; Photon Cloud for Fusion and Quantum, at its own distance',
         comparison='Diagnostic baseline, not an overall ranking. Prediction scopes and transport routes differ.',
-        machine=dict(logicalProcessors=os.cpu_count(), hostSnapshot=BENCH.host_snapshot()), workflowRun=env.get('GITHUB_RUN_ID'),
+        machine=dict(logicalProcessors=os.cpu_count(), serverCpus=env.get('BENCH_CPUS'), hostSnapshot=BENCH.host_snapshot()), workflowRun=env.get('GITHUB_RUN_ID'),
         benchmarkCommit=env.get('GITHUB_SHA'), region=region,
         players={solution: dict(runtimeSha256=BENCH.inventory(binary(dict(solution=solution)).parent)) for solution in {c['solution'] for c in plan['cases']}})
     (folder / 'manifest.json').write_text(json.dumps(manifest, indent=2))

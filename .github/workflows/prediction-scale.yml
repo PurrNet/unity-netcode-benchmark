@@ -1,5 +1,6 @@
-# The prediction benchmark with more clients than one machine can run: the server has a machine of its own and the
-# clients are spread over others, joined by Tailscale. Cases run one after another (prediction/README.md, Many clients).
+# The prediction benchmark with more clients than one machine can run: the server runs on bench-server, the AWS machine
+# Benchmark's servers run on, and the clients are spread over GitHub's, joined by Tailscale. Cases run one after another
+# (prediction/README.md, Many clients).
 name: Prediction Scaling Benchmark
 
 on:
@@ -37,8 +38,12 @@ on:
         default: "6"
         required: true
       region:
-        description: "Photon region, near GitHub's machines"
-        default: "us"
+        description: "Photon region, near the server"
+        default: "eu"
+        required: true
+      server_runner:
+        description: "The server's machine: bench-server (AWS, started and stopped here) or a label of GitHub's"
+        default: "bench-server"
         required: true
 
   # Prediction Benchmark's runner "fleet" calls it, which also runs it from a branch before the default one has it
@@ -73,16 +78,20 @@ on:
         default: "6"
       region:
         type: string
-        default: "us"
+        default: "eu"
+      server_runner:
+        type: string
+        default: "bench-server"
 
 permissions:
   contents: read
   actions: read
 
-# Two at once would share the Photon Apps' limits of players online
+# Two at once would share bench-server and the Photon Apps' limits of players online
 concurrency:
-  group: prediction-scale
+  group: netcode-scaling-bench
   cancel-in-progress: false
+  queue: max
 
 env:
   SERVER_HOST: csp-srv-${{ github.run_id }}-${{ github.run_attempt }}
@@ -109,31 +118,64 @@ jobs:
           PER_MACHINE: ${{ inputs.per_machine }}
         run: python3 .github/scripts/prediction-fleet.py plan
 
-  server:
+  start_server:
+    name: Start benchmark server
     needs: plan
+    if: ${{ inputs.server_runner == 'bench-server' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.BENCH_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.BENCH_EC2_REGION || 'eu-north-1' }}
+      - name: Start bench-server EC2 instance
+        env:
+          INSTANCE_ID: ${{ vars.BENCH_EC2_INSTANCE_ID }}
+        run: |
+          set -euo pipefail
+          state=$(aws ec2 describe-instances --instance-ids "$INSTANCE_ID" --query 'Reservations[0].Instances[0].State.Name' --output text)
+          echo "bench-server ($INSTANCE_ID) initial state: $state"
+          if [ "$state" = "stopping" ]; then
+            aws ec2 wait instance-stopped --instance-ids "$INSTANCE_ID"
+            state="stopped"
+          fi
+          if [ "$state" = "stopped" ]; then
+            aws ec2 start-instances --instance-ids "$INSTANCE_ID" >/dev/null
+          fi
+          aws ec2 wait instance-running --instance-ids "$INSTANCE_ID"
+          echo "bench-server ($INSTANCE_ID) is running"
+
+  server:
+    needs: [plan, start_server]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.start_server.result == 'success' || needs.start_server.result == 'skipped') }}
+    runs-on: ${{ inputs.server_runner }}
     timeout-minutes: 350
     env:
       PLAN: ${{ needs.plan.outputs.plan }}
     steps:
       - &checkout
         uses: actions/checkout@v7
-      - &players
-        name: Players
+      # bench-server is shared with other repositories' benchmarks: this waits for theirs, as Benchmark does
+      - name: Wait for the machine
+        run: if command -v bench-lock >/dev/null; then bench-lock acquire; fi
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: prediction-player-*
+          path: downloaded-players
+          run-id: ${{ inputs.players_run }}
+          github-token: ${{ github.token }}
+      - name: Players
         env:
-          GH_TOKEN: ${{ github.token }}
-          RUN: ${{ inputs.players_run }}
           SOLUTIONS: ${{ inputs.solutions }}
         run: |
           command -v xvfb-run >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb >/dev/null; }
-          for solution in ${SOLUTIONS//,/ }; do
-            for attempt in 1 2 3 4 5; do
-              gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "prediction-player-$solution" -D "downloaded-players/prediction-player-$solution" && break
-              rm -rf "downloaded-players/prediction-player-$solution"; sleep $((attempt * 10))
-            done
-          done
           python3 .github/scripts/prediction-arrange.py --solutions "$SOLUTIONS"
-          echo "CPU: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs) x$(nproc)"
+          echo "CPU: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs) x$(nproc --all)"
       - name: Connect Tailscale
         id: tailscale
         continue-on-error: true
@@ -162,10 +204,14 @@ jobs:
           name: scale-part-server
           path: prediction-results/
           retention-days: 3
+      - name: Release the machine
+        if: always()
+        run: if command -v bench-lock >/dev/null; then bench-lock release; fi
 
   clients:
     name: ${{ matrix.id }}
-    needs: plan
+    needs: [plan, start_server]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.start_server.result == 'success' || needs.start_server.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -176,7 +222,21 @@ jobs:
       WORKER_ID: ${{ matrix.id }}
     steps:
       - *checkout
-      - *players
+      - name: Players
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.players_run }}
+          SOLUTIONS: ${{ inputs.solutions }}
+        run: |
+          command -v xvfb-run >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb >/dev/null; }
+          for solution in ${SOLUTIONS//,/ }; do
+            for attempt in 1 2 3 4 5; do
+              gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "prediction-player-$solution" -D "downloaded-players/prediction-player-$solution" && break
+              rm -rf "downloaded-players/prediction-player-$solution"; sleep $((attempt * 10))
+            done
+          done
+          python3 .github/scripts/prediction-arrange.py --solutions "$SOLUTIONS"
+          echo "CPU: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs) x$(nproc)"
       - name: Connect Tailscale
         id: tailscale
         continue-on-error: true
@@ -196,7 +256,8 @@ jobs:
           hostname: csp-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Run this machine's clients
         run: |
-          for i in $(seq 1 300); do
+          # Up to an hour: the server may wait for bench-server while another job measures there
+          for i in $(seq 1 1800); do
             SERVER_IP=$(tailscale ip -4 "$SERVER_HOST" 2>/dev/null | head -n1) || true
             if [ -n "$SERVER_IP" ]; then break; fi
             sleep 2
@@ -236,3 +297,31 @@ jobs:
           path: prediction-report/
           if-no-files-found: error
           retention-days: 30
+
+  stop_server:
+    name: Stop benchmark server
+    needs: [start_server, server]
+    if: ${{ always() && needs.start_server.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.BENCH_AWS_ROLE_ARN }}
+          aws-region: ${{ vars.BENCH_EC2_REGION || 'eu-north-1' }}
+      - name: Stop bench-server EC2 instance
+        env:
+          INSTANCE_ID: ${{ vars.BENCH_EC2_INSTANCE_ID }}
+        run: |
+          set -euo pipefail
+          state=$(aws ec2 describe-instances --instance-ids "$INSTANCE_ID" --query 'Reservations[0].Instances[0].State.Name' --output text)
+          echo "bench-server ($INSTANCE_ID) state before stop: $state"
+          if [ "$state" = "running" ] || [ "$state" = "pending" ]; then
+            aws ec2 stop-instances --instance-ids "$INSTANCE_ID" >/dev/null
+            aws ec2 wait instance-stopped --instance-ids "$INSTANCE_ID"
+          fi
+          echo "bench-server ($INSTANCE_ID) is stopped"

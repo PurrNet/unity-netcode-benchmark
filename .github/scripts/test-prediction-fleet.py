@@ -126,6 +126,27 @@ class Distance(unittest.TestCase):
         self.assertLess(apart, 50)
 
 
+class ServerCpus(unittest.TestCase):
+    def test_the_server_keeps_to_the_cpus_the_machine_has_for_it(self):
+        self.assertEqual(fleet.own_cpus(dict(BENCH_CPUS='2-5')), {2, 3, 4, 5})
+        self.assertEqual(fleet.own_cpus(dict(BENCH_CPUS='1,3-4')), {1, 3, 4})
+        self.assertIsNone(fleet.own_cpus({}))
+
+    def test_busy_seconds_of_some_cpus(self):
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(fleet.BENCH.os, 'sysconf', lambda _: 100, create=True):
+            (Path(directory) / 'stat').write_text('cpu  60 0 0 900 0 0 0 0 0 0\n' + 'cpu0 10 0 0 300 0 0 0 0 0 0\n'
+                'cpu1 20 0 0 300 0 0 0 0 0 0\n' + 'cpu12 30 0 0 300 0 0 0 0 0 0\nintr 5\n')
+            busy = lambda cpus: fleet.BENCH.machine_busy_seconds(Path(directory), cpus)
+            if os.name != 'nt':
+                self.assertEqual([busy(None), busy({0, 12}), busy({1})], [.6, .4, .2])
+
+    def test_the_fuller_part_of_the_machine_is_reported(self):
+        report = fleet.load('prediction_report', 'prediction-report.py')
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / 'machine-server.json').write_text(json.dumps(dict(busyCores=1, cores=4, besides=dict(busyCores=1.5, cores=2))))
+            self.assertEqual(report.machine_use(Path(directory), 'machine-server.json'), 75)
+
+
 class Barriers(unittest.TestCase):
     def test_other_machines_learn_when_players_were_let_go(self):
         with fleet.BENCH.coordinator(['server'], 10) as (url, barrier):
