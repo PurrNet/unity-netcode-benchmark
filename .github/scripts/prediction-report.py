@@ -70,16 +70,13 @@ def render(source, output):
             folder = path.parent / f'case-{case["id"]:04d}'
             try:
                 recorded = {item['id']: item['error'] for item in json.loads((path.parent / 'failures.json').read_text())}
-                if recorded.get(case['id'], '').startswith(('Not run', 'Clients failed', 'The server ended')):
+                # A case that failed stays failed, whatever reports its players wrote before.
+                if case['id'] in recorded:
                     raise ValueError(recorded[case['id']])
                 reports = {peer: json.loads((folder / f'{peer}.json').read_text(encoding='utf-8-sig'))
                            for peer in ['server', *(f'client-{i}' for i in range(1, case['clients'] + 1))]}
                 BENCH.validate_case(case, reports)
                 traffic = link_traffic(folder) if case.get('link') and case['solution'] not in BENCH.CLOUD else cloud_traffic(reports)
-                # A process failure after writing JSON still invalidates a case.
-                execution_failures = json.loads((path.parent / 'failures.json').read_text())
-                if any(item['id'] == case['id'] for item in execution_failures):
-                    raise ValueError('Player orchestration failed after report creation')
             except (OSError, ValueError, KeyError) as error:
                 failures.append({'case': case, 'error': str(error)})
                 continue

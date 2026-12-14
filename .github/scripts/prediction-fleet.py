@@ -248,6 +248,8 @@ def server(plan, env, run=run_server):
             (folder / 'failures.json').write_text(json.dumps(failures, indent=2))
         state.publish(len(plan['cases']) + 1)
         state.wait_for(lambda: state.finished == state.workers, 120, 'every machine to finish')
+        if len(failures) == len(plan['cases']):
+            raise RuntimeError(f'No case finished. The first: {failures[0]["error"]}')
     finally:
         state.abort('The server stopped')
         control.shutdown()

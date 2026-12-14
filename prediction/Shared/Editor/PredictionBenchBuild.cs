@@ -42,6 +42,8 @@ namespace PredictionBench.Editor
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "-reuseScene") < 0) MakeScene();
                 else if (!File.Exists(Scene)) throw new FileNotFoundException("-reuseScene needs PrepareScene run first", Scene);
                 PlayerSettings.runInBackground = true;
+                // The barriers are plain HTTP, on another machine where the server and the clients are apart.
+                PlayerSettings.insecureHttpOption = InsecureHttpOption.AlwaysAllowed;
                 PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, backend);
                 string output = PredictionRunner.Arg("-customBuildPath",
                     PredictionRunner.Arg("-buildOutput", target == BuildTarget.StandaloneWindows64 ? "build/PredictionBench.exe" : "build/PredictionBench"));

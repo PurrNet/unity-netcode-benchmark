@@ -91,6 +91,10 @@ class Run(unittest.TestCase):
                 self.assertIn('Not run' if case['clients'] == 16 else 'Clients failed on clients-1', errors[case['id']])
                 self.assertEqual(case['id'] in {i for i, _ in played}, case['clients'] == 4)
 
+    def test_a_run_that_measured_nothing_fails(self):
+        with self.assertRaisesRegex(RuntimeError, 'No case finished'):
+            self.play(lambda case, numbers: True)
+
     def test_one_failed_repeat_does_not_stop_more_clients(self):
         _, _, failures = self.play(lambda case, numbers: case['solution'] == 'quantum' and case['clients'] == 4 and case['repeat'] == 1)
         self.assertEqual(len(failures), 1)
