@@ -232,6 +232,7 @@ class Barrier:
         self.arrivals = {phase: set() for phase in ('ready', 'stopped', 'done')}
         self.aborted = False
         self.released = {}  # When each phase let every peer go on
+        self.ended = None  # The fight's end, as the server had it: the bytes it sent
 
     def arrive(self, phase, peer):
         with self.condition:
@@ -265,22 +266,32 @@ def coordinator(peers, timeout, bind='127.0.0.1', port=0):
             pass
 
         def do_GET(self):
-            # Another machine of the same case learns here when its players were let go: /released/ready
+            # Another machine of the same case learns here when its players were let go: /released/ready. And a client
+            # what the fight ended as: /ended
             phase = self.path.rpartition('/')[2]
+            there = (lambda: barrier.ended is not None) if phase == 'ended' else (lambda: phase in barrier.released)
             with barrier.condition:
-                barrier.condition.wait_for(lambda: barrier.aborted or phase in barrier.released, timeout)
-                status = 200 if phase in barrier.released else 410
+                barrier.condition.wait_for(lambda: barrier.aborted or there(), timeout)
+                status = 200 if there() else 410
+                payload = barrier.ended if phase == 'ended' and barrier.ended else b''
             try:
                 self.send_response(status)
-                self.send_header('Content-Length', '0')
+                self.send_header('Content-Length', str(len(payload)))
                 self.end_headers()
+                self.wfile.write(payload)
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
         def do_POST(self):
             try:
-                phase, peer = self.path.strip('/').split('/')
-                barrier.arrive(phase, peer)
+                body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+                if self.path == '/ended':
+                    with barrier.condition:
+                        barrier.ended = body
+                        barrier.condition.notify_all()
+                else:
+                    phase, peer = self.path.strip('/').split('/')
+                    barrier.arrive(phase, peer)
                 status, payload = 200, b'{}'
             except (ValueError, TimeoutError) as error:
                 status, payload = 400, str(error).encode()

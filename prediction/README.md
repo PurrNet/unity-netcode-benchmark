@@ -169,7 +169,9 @@ during measurement fails the case.
 
 After sampling, clients stop creating new commands but keep supplying their final command to
 the native input path. A second barrier ensures every peer has stopped, followed by five seconds
-of settlement. Every object's exact final state must equal server authority, indices must be
+of settlement. In the arena a client that fell
+behind has up to a minute more to come to the server's last tick and hash, and `settledSeconds` in its
+report says how long it took. Every object's exact final state must equal server authority, indices must be
 unique and complete, ownership must cover every object exactly once, all inputs must be active,
 and every client must have exercised owned forward prediction during timing. Networking stays
 alive until all peers have captured their snapshots. Failed processes, missing reports, incomplete

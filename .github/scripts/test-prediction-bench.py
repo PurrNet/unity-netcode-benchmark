@@ -6,9 +6,11 @@ import json
 import signal
 from pathlib import Path
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
+from urllib.request import Request, urlopen
 
 SCRIPTS = Path(__file__).resolve().parent
 
@@ -385,6 +387,14 @@ class Barriers(unittest.TestCase):
             waiter = pool.submit(barrier.arrive, 'ready', 'server')
             barrier.abort()
             with self.assertRaises(TimeoutError): waiter.result(timeout=1)
+
+    def test_a_client_waits_for_the_fights_end_and_reads_the_servers(self):
+        with bench.coordinator(['server', 'client-1'], 10) as (url, _), ThreadPoolExecutor() as pool:
+            read = pool.submit(lambda: urlopen(url + '/ended', timeout=5).read())
+            time.sleep(.2)
+            self.assertFalse(read.done())
+            urlopen(Request(url + '/ended', data=b'{"tick":7,"hash":-3}', method='POST'), timeout=5).close()
+            self.assertEqual(read.result(timeout=5), b'{"tick":7,"hash":-3}')
 
     def test_unknown_peer_cannot_release_barrier(self):
         barrier = bench.Barrier(['server'], .1)

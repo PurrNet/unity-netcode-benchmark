@@ -43,6 +43,7 @@ namespace PredictionBench
         public int tick, hash;
         public int expectedHash;        // Scripted: what ArenaWorld alone comes to
         public double ticksPerSecond;   // Over the measured window
+        public double settledSeconds;   // From the inputs' stop until this peer had the fight's end as the server has it
         public int alive, flying;
         public long kills, deaths, shots;
     }
@@ -56,6 +57,12 @@ namespace PredictionBench
             public bool direct;
         }
 
+        [Serializable]
+        private struct Ended
+        {
+            public int tick, hash;
+        }
+
         public PredictionAdapter adapter;
         private PredictionConfig _config;
         private PredictionReport _report;
@@ -63,6 +70,7 @@ namespace PredictionBench
         private bool _finished;
         private readonly LoadSampler _sampler = new LoadSampler();
         private string _error;
+        private double _settled;
 
         private void Awake()
         {
@@ -221,6 +229,52 @@ namespace PredictionBench
                 while (adapter.ArenaTick < _config.arenaUntil && _error == null && Time.realtimeSinceStartup < deadline) yield return null;
                 yield return new WaitForSecondsRealtime(3); // The last of it was predicted.
             }
+            if (_config.Arena)
+            {
+                // A client that fell behind is still on its way to the fight's end, and until then its last ticks are
+                // predicted. The server says what it ended as; a client has until then, or a minute, to come to the same.
+                // Another end is left as it is, for the harness to refuse.
+                double stopped = LoadSampler.MonotonicSeconds() - 5;
+                if (adapter.Server)
+                {
+                    int tick = adapter.ArenaTick;
+                    double since = LoadSampler.MonotonicSeconds();
+                    while (LoadSampler.MonotonicSeconds() - since < 3 && LoadSampler.MonotonicSeconds() - stopped < 60)
+                    {
+                        yield return null;
+                        if (adapter.ArenaTick == tick) continue;
+                        tick = adapter.ArenaTick;
+                        since = LoadSampler.MonotonicSeconds();
+                    }
+                    var mine = ReadWorld();
+                    _settled = LoadSampler.MonotonicSeconds() - stopped;
+                    using (var request = UnityWebRequest.Post(_config.coordinator + "/ended",
+                        JsonUtility.ToJson(new Ended { tick = mine.tick, hash = mine.Hash() }), "application/json"))
+                    {
+                        request.timeout = 60;
+                        yield return request.SendWebRequest();
+                        if (request.result != UnityWebRequest.Result.Success) { Finish(false, "The fight's end: " + request.error); yield break; }
+                    }
+                }
+                else
+                {
+                    Ended end;
+                    using (var request = UnityWebRequest.Get(_config.coordinator + "/ended"))
+                    {
+                        request.timeout = 90;
+                        yield return request.SendWebRequest();
+                        if (request.result != UnityWebRequest.Result.Success) { Finish(false, "The fight's end: " + request.error); yield break; }
+                        end = JsonUtility.FromJson<Ended>(request.downloadHandler.text);
+                    }
+                    double until = LoadSampler.MonotonicSeconds() + 60;
+                    while (_error == null && LoadSampler.MonotonicSeconds() < until)
+                    {
+                        if (adapter.ArenaTick == end.tick && ReadWorld().Hash() == end.hash) break;
+                        yield return new WaitForSecondsRealtime(0.25f);
+                    }
+                    _settled = LoadSampler.MonotonicSeconds() - stopped;
+                }
+            }
             _report.finalState = adapter.Snapshot().OrderBy(p => p.index).ToArray();
             if (_config.Arena) _report.arena = ReadArena(ticksPerSecond);
             // Optional retained-heap diagnostic, after timing, input shutdown and final state capture.
@@ -261,13 +315,19 @@ namespace PredictionBench
             Application.Quit(_report.success ? 0 : 1);
         }
 
-        private ArenaReport ReadArena(double ticksPerSecond)
+        private ArenaWorld ReadWorld()
         {
             var world = new ArenaWorld(_config.objects, _config.clients);
             Array.Clear(world.shots, 0, world.shots.Length);
             adapter.ReadArena(world);
             world.tick = adapter.ArenaTick;
-            var result = new ArenaReport { tick = world.tick, hash = world.Hash(), ticksPerSecond = ticksPerSecond,
+            return world;
+        }
+
+        private ArenaReport ReadArena(double ticksPerSecond)
+        {
+            var world = ReadWorld();
+            var result = new ArenaReport { tick = world.tick, hash = world.Hash(), ticksPerSecond = ticksPerSecond, settledSeconds = _settled,
                 alive = world.actors.Count(a => a.health > 0), flying = world.shots.Count(s => s.life > 0),
                 kills = world.actors.Sum(a => (long)a.kills), deaths = world.actors.Sum(a => (long)a.deaths), shots = world.actors.Sum(a => (long)a.shots) };
             if (_config.arenaUntil == 0) return result;
