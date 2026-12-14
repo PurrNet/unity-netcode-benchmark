@@ -136,7 +136,9 @@ namespace Quantum
 
         private static void Fly(Frame f, ref Work w)
         {
-            var victims = Numbers(f, f.ComponentCount<ArenaBullet>());
+            var flying = f.ComponentCount<ArenaBullet>();
+            if (flying == 0) return;
+            var victims = Numbers(f, flying);
             var shots = 0;
             foreach (var pair in f.Unsafe.GetComponentBlockIterator<ArenaBullet>())
             {
