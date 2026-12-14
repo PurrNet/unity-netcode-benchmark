@@ -41,6 +41,40 @@ on:
         default: "us"
         required: true
 
+  # Prediction Benchmark's runner "fleet" calls it, which also runs it from a branch before the default one has it
+  workflow_call:
+    inputs:
+      players_run:
+        type: string
+        required: true
+      solutions:
+        type: string
+        required: true
+      clients:
+        type: string
+        required: true
+      objects_each:
+        type: string
+        required: true
+      rtt:
+        type: string
+        default: ""
+      seconds:
+        type: string
+        required: true
+      warmup:
+        type: string
+        required: true
+      repeats:
+        type: string
+        required: true
+      per_machine:
+        type: string
+        default: "6"
+      region:
+        type: string
+        default: "us"
+
 permissions:
   contents: read
   actions: read
