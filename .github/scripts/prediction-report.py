@@ -50,6 +50,18 @@ def link_traffic(folder):
     return {peer: window for part in parts for peer, window in json.loads(part.read_text()).items()}
 
 
+def distances(raw):
+    """How far each case's machines were from its server's, where the links made that up to one round trip."""
+    parts = [part for run in raw for part in run['distances']]
+    if not parts:
+        return None
+    apart, total = [part['apartMs'] for part in parts], [part['apartMs'] + part['addedMs'] for part in parts]
+    text = (f'The clients\' machines were {min(apart):.0f} to {max(apart):.0f} ms from the server\'s, there and back, and each client\'s link '
+            f'added what that left of the round trip, so RTT is the whole of it: {min(total):.0f} to {max(total):.0f} ms.')
+    far = sum(part['apartMs'] > part['askedMs'] + 1 for part in parts)
+    return text + (f' **{far} of {len(parts)} machine shares were further away than the round trip asked for.**' if far else '')
+
+
 def machine_use(folder, pattern):
     """The busiest machine's use of its processors in percent; None where nobody sampled it."""
     parts = [json.loads(path.read_text()) for path in folder.glob(pattern)]
@@ -98,7 +110,8 @@ def render(source, output):
             for peer, report in reports.items():
                 if peer != 'server':
                     report['finalState'] = 'the same as the server\'s'
-            raw.append({'case': case, 'reports': reports, 'manifest': manifest, 'link': traffic})
+            raw.append({'case': case, 'reports': reports, 'manifest': manifest, 'link': traffic,
+                        'distances': [json.loads(part.read_text()) for part in sorted(folder.glob('distance-*.json'))]})
             for role in ('server', 'client'):
                 peers = [report for report in reports.values() if report['role'] == role]
                 if any(peer.get('serverIsObserver') for peer in peers) and role == 'server':
@@ -170,6 +183,7 @@ def render(source, output):
     lines = ['# Prediction benchmark', '',
         'Separate from the replication benchmark. Workload: **held-input-v3**, a 12-byte input and 32-byte integer state; the last command goes on moving its object every tick; no physics or graphics.', '',
         '' + '; '.join(sorted({run['manifest']['execution'] for run in raw if run['manifest'].get('execution')}) or ['Cases run sequentially']) + '. This is a diagnostic baseline, not a ranking. Fusion and Quantum use Photon Cloud; the others use loopback or, between machines, Tailscale. Quantum has no server that runs the game: the harness\'s server peer only watches its match, so it has no server rows. Cases with an RTT went through a link of the harness\'s own that delays, drops and counts each client\'s datagrams; `direct` ones had none. Quantum\'s client adds what Photon\'s own distance leaves of that round trip, and counts its own traffic; that delaying costs more processor time than its match, so its CPU is shown only without it. Traffic includes UDP and IPv4 headers.', '',
+        *([distances(raw), ''] if distances(raw) else []),
         'Client figures average peers within a run, then take the median across repeats. CPU is whole-process, all threads, as a percentage of one core. Frame time includes the 60 fps cap. RSS is the process-lifetime high-water mark. Machine is how much of all its processors the peer\'s machine used, the busiest one\'s for clients: near 100% the machine held its players back, and the figures are its limit and not the solution\'s. Estimated GC allocation is marked with `~`.', '',
         '**Native replay counts have different definitions and prediction scopes.** They explain work within an adapter; they are not interchangeable amounts of service.', '',
         'Input distribution is native: Fusion, Quantum and the Framework collect one 12-byte command per player per tick, shared by that player\'s pawns; PurrDiction/FishNet collect commands per owned pawn. Input record counts are not normalized. This workload does not compare independently controlled objects.', '',

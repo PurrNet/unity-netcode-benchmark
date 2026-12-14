@@ -112,6 +112,20 @@ class Run(unittest.TestCase):
         self.assertEqual(len(failures), 1)
 
 
+class Distance(unittest.TestCase):
+    def test_links_add_only_what_the_distance_leaves(self):
+        case = dict(link=dict(rttMs=67.0, lossPercent=2.0))
+        self.assertEqual(fleet.topped_up(case, 47)['link'], dict(rttMs=20, lossPercent=2.0))
+        self.assertEqual(fleet.topped_up(case, 80)['link']['rttMs'], 0)
+        self.assertEqual(case['link']['rttMs'], 67.0)  # The case itself stays what was asked, which groups its repeats
+
+    def test_distance_is_measured_to_a_server_that_only_listens(self):
+        with fleet.socket.create_server(('127.0.0.1', 0)) as listening:
+            apart = fleet.distance('127.0.0.1', listening.getsockname()[1], 5)
+        self.assertGreaterEqual(apart, 0)
+        self.assertLess(apart, 50)
+
+
 class Barriers(unittest.TestCase):
     def test_other_machines_learn_when_players_were_let_go(self):
         with fleet.BENCH.coordinator(['server'], 10) as (url, barrier):

@@ -16,6 +16,7 @@ import json
 import math
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import threading
@@ -103,7 +104,7 @@ class Machine:
         self.thread.join()
         cores = os.cpu_count()
         used = BENCH.other_cores(self.samples, start, start + seconds, 0)
-        path.write_text(json.dumps(dict(busyCores=used, cores=cores,
+        path.write_text(json.dumps(dict(busyCores=used, cores=cores, cpuModels=BENCH.host_snapshot()['cpuModels'],
             scope='Cores everything on this machine used over the measured window'), indent=2))
 
 
@@ -140,6 +141,22 @@ def keep_copy(address, folder, case, port=FILES_PORT):
         path = folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
+
+
+def distance(address, port=CONTROL_PORT, tries=15):
+    """Round trip to the server's machine in milliseconds: the quickest of several connections, each of which takes one."""
+    taken = []
+    for _ in range(tries):
+        start = time.perf_counter()
+        with socket.create_connection((address, port), timeout=10):
+            taken.append(1000 * (time.perf_counter() - start))
+        time.sleep(.02)
+    return min(taken)
+
+
+def topped_up(case, apart):
+    """The case as this machine's links carry it: they add what the machines' own distance leaves of its round trip."""
+    return dict(case, link=dict(case['link'], rttMs=max(0, case['link']['rttMs'] - apart)))
 
 
 def launch(command, stream, display):
@@ -202,6 +219,12 @@ def run_clients(case, folder, numbers, address, session, region):
         except OSError:
             pass  # The case failed before it was measured, which the server's own report says.
 
+    linked_case = None
+    if linked:
+        apart = distance(address)
+        linked_case = topped_up(case, apart)
+        (folder / f'distance-{numbers[0]}.json').write_text(json.dumps(dict(
+            apartMs=apart, addedMs=linked_case['link']['rttMs'], askedMs=case['link']['rttMs'])))
     machine = Machine()
     threading.Thread(target=follow, daemon=True).start()
     try:
@@ -210,7 +233,7 @@ def run_clients(case, folder, numbers, address, session, region):
             if linked:
                 stream = (folder / f'{peer}.link.jsonl').open('wb')
                 streams.append(stream)
-                links[peer] = BENCH.start_link(case, place, stream, address)
+                links[peer] = BENCH.start_link(linked_case, place, stream, address)
             command = BENCH.player_command(case, peer, binary(case), folder, url, session, region,
                                            '127.0.0.1' if linked else address, BENCH.PORT + place if linked else BENCH.PORT)
             stream = (folder / f'{peer}.stdout.log').open('wb')
@@ -245,7 +268,7 @@ def server(plan, env, run=run_server):
     region, address = env.get('REGION', 'us'), env['CONTROL_BIND']
     manifest = dict(schemaVersion=1, suite='prediction', cases=plan['cases'], dryRun=False,
         execution=f"Sequential cases; the server alone on one machine, the clients {plan['perMachine']} to a machine on others",
-        network='Between machines over Tailscale, through a delaying, counting link for each client; Photon Cloud for Fusion and Quantum, at its own distance',
+        network='Between machines over Tailscale, through a counting link for each client that adds what their distance leaves of the round trip; Photon Cloud for Fusion and Quantum, at its own distance',
         comparison='Diagnostic baseline, not an overall ranking. Prediction scopes and transport routes differ.',
         machine=dict(logicalProcessors=os.cpu_count(), hostSnapshot=BENCH.host_snapshot()), workflowRun=env.get('GITHUB_RUN_ID'),
         benchmarkCommit=env.get('GITHUB_SHA'), region=region,

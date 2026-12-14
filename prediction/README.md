@@ -241,8 +241,10 @@ That workflow starts it too, with the runner `fleet`.
   clients isn't tried with more, and the report says so: that is its ceiling here.
 - `Machine %` in the report is the busiest machine's use of its processors. Near 100% the machine held its
   players back, so run fewer clients on each.
-- `rtt` is added to what the machines are apart, by the same link as above. Fusion and Quantum have none: they play
-  at Photon's own distance, which Quantum's raw `naturalRttMs` has (50 to 60 ms from GitHub's machines to `us`).
+- `rtt` is the whole round trip: GitHub's machines can be 50 ms apart, so before each case a machine measures how far
+  the server's is and its clients' links add only the rest. The report says how far they were, and raw `distances`
+  has each machine's. Runs before 2026-12-14 added all of `rtt` to that distance. Fusion and Quantum have no link:
+  they play at Photon's own distance, which Quantum's raw `naturalRttMs` has (50 to 60 ms from GitHub's machines to `us`).
 - Quantum's server peer counts as one of the Photon App's players online.
 - A server that leaves its machine less than 1 GiB of memory ends its case, which the report says. One machine of
   clients keeps a copy of the server's results, so a lost server costs only the case it was in and those after it.
