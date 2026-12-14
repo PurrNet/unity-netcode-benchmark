@@ -118,6 +118,7 @@ jobs:
     secrets: inherit
     with:
       players_run: ${{ inputs.reuse_run }}
+      purrdiction_run: ${{ inputs.purrdiction_run }}
       solutions: ${{ inputs.solutions }}
       clients: ${{ inputs.client_counts }}
       objects_each: ${{ inputs.object_counts }}

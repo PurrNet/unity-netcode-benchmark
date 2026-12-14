@@ -21,15 +21,14 @@ the game does next to nothing.
 ## What is each solution's own
 
 - How the state is kept, sent, rolled back and spread over threads, as its documentation has it done.
-- How its code finds who is near: the Framework searches its entities by tile, the others look up the same tiles in
-  arrays the arena's world fills each tick.
-- What a shot is. In the Framework and Quantum it's an entity, spawned and destroyed. In PurrDiction, FishNet and Fusion
-  it's one of three slots in its shooter's state: a networked object for each, which lives half a second, costs them far
-  more.
+- The main Framework player uses the same tile grid and three shot slots per actor as PurrDiction, FishNet and
+  Fusion. It fills temporary arrays each tick. The plain C# players reuse their arrays.
+- `framework-search` searches entities by tile and spawns shots as entities. Quantum uses a grid and shot entities.
 
 | Solution | Where a tick is played |
 |---|---|
-| Framework | A `[Simulate]` method a phase, over each kind of component |
+| Framework | One `[Simulate]` step over arrays gathered from the actor components |
+| Framework search | A `[Simulate]` method per phase over the relevant components |
 | Quantum | One `SystemMainThread`, over its components |
 | PurrDiction | One `PredictedIdentity`'s `LateSimulate`, over the actors, as its documentation has shared changes made |
 | FishNet | After every actor's `[Replicate]`, in `OnPostTick` and after each replayed tick. A bot's input is one `true`: FishNet stops sending the state of an object with no input |

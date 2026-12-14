@@ -53,6 +53,9 @@ def make_plan(env):
     rtt = env.get('RTT', '').strip()
     seconds, warmup, repeats = float(env['SECONDS_MEASURED']), float(env['WARMUP']), int(env['REPEATS'])
     solutions = [s.strip() for s in env['SOLUTIONS'].split(',')]
+    override = env.get('PURRDICTION_RUN')
+    if override and (not override.isdecimal() or not any(s.startswith('purrdiction') for s in solutions)):
+        raise ValueError('purrdiction_run requires a numeric run ID and a selected PurrDiction adapter')
     workload, counts = BENCH.workload_of(env['OBJECTS_EACH'])
     arena = workload['workload'] == BENCH.ARENA  # Its counts are of all its actors, as its players are a part of them
     prefix = env['OBJECTS_EACH'].partition(':')[0] + ':' if arena else ''

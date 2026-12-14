@@ -52,6 +52,9 @@ on:
       players_run:
         type: string
         required: true
+      purrdiction_run:
+        type: string
+        default: ""
       solutions:
         type: string
         required: true
@@ -116,6 +119,7 @@ jobs:
           WARMUP: ${{ inputs.warmup }}
           REPEATS: ${{ inputs.repeats }}
           PER_MACHINE: ${{ inputs.per_machine }}
+          PURRDICTION_RUN: ${{ inputs.purrdiction_run }}
         run: python3 .github/scripts/prediction-fleet.py plan
 
   start_server:
@@ -169,12 +173,23 @@ jobs:
           path: downloaded-players
           run-id: ${{ inputs.players_run }}
           github-token: ${{ github.token }}
+      - name: Download frozen PurrDiction overrides
+        if: inputs.purrdiction_run != ''
+        uses: actions/download-artifact@v8
+        with:
+          pattern: prediction-player-purrdiction*
+          path: overridden-players
+          run-id: ${{ inputs.purrdiction_run }}
+          github-token: ${{ github.token }}
       - name: Players
         env:
           SOLUTIONS: ${{ inputs.solutions }}
+          PURRDICTION_RUN: ${{ inputs.purrdiction_run }}
         run: |
           command -v xvfb-run >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb >/dev/null; }
-          python3 .github/scripts/prediction-arrange.py --solutions "$SOLUTIONS"
+          override=()
+          if [[ -n "$PURRDICTION_RUN" ]]; then override=(--purrdiction-source overridden-players); fi
+          python3 .github/scripts/prediction-arrange.py --solutions "$SOLUTIONS" "${override[@]}"
           echo "CPU: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs) x$(nproc --all)"
       - name: Connect Tailscale
         id: tailscale
@@ -226,12 +241,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.players_run }}
+          PURRDICTION_RUN: ${{ inputs.purrdiction_run }}
           SOLUTIONS: ${{ inputs.solutions }}
         run: |
           command -v xvfb-run >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb >/dev/null; }
           for solution in ${SOLUTIONS//,/ }; do
+            source_run="$RUN"
+            if [[ "$solution" == purrdiction* && -n "$PURRDICTION_RUN" ]]; then source_run="$PURRDICTION_RUN"; fi
             for attempt in 1 2 3 4 5; do
-              gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "prediction-player-$solution" -D "downloaded-players/prediction-player-$solution" && break
+              gh run download "$source_run" -R "$GITHUB_REPOSITORY" -n "prediction-player-$solution" -D "downloaded-players/prediction-player-$solution" && break
               rm -rf "downloaded-players/prediction-player-$solution"; sleep $((attempt * 10))
             done
           done

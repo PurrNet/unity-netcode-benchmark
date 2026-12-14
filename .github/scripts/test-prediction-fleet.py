@@ -16,6 +16,16 @@ ENV = dict(SOLUTIONS='framework,quantum,fusion', CLIENTS='4,16', OBJECTS_EACH='1
 
 
 class Plan(unittest.TestCase):
+    def test_purrdiction_override(self):
+        env = dict(ENV, PURRDICTION_RUN='123', SOLUTIONS='framework,framework-search,purrdiction',
+                   CLIENTS='8', OBJECTS_EACH='arena:1024', REPEATS='1', PER_MACHINE='1')
+        plan = fleet.make_plan(env)
+        self.assertEqual(len(plan['workers']), 8)
+        self.assertEqual([case['solution'] for case in plan['cases']], env['SOLUTIONS'].split(','))
+        for invalid in (dict(env, SOLUTIONS='framework'), dict(env, PURRDICTION_RUN='bad')):
+            with self.assertRaisesRegex(ValueError, 'purrdiction_run'):
+                fleet.make_plan(invalid)
+
     def test_cases_and_machines(self):
         plan = fleet.make_plan(ENV)
         self.assertEqual(len(plan['cases']), 3 * 2 * 2 * 2)

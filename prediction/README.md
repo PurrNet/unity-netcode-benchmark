@@ -243,7 +243,10 @@ raw `matchWindowJson` has the distance as `naturalRttMs`. Photon's delaying take
 **Prediction Scaling Benchmark** (`.github/workflows/prediction-scale.yml`) goes to 99 clients, which no one
 machine can run: the server runs on `bench-server`, the AWS machine in Stockholm that the replication benchmark's
 servers run on, and the clients are spread over GitHub's (`per_machine`), joined by Tailscale. It takes the players of a **Prediction Benchmark** run made with `build_only`.
-That workflow starts it too, with the runner `fleet`.
+That workflow starts it too, with the runner `fleet` or `fleet-1` (one client per machine).
+For a quick comparison after a Framework change, set `reuse_run` to its new build and `purrdiction_run` to a
+previous build with the same Unity version and workload. Both the server and clients take PurrDiction from
+that build and run the selected players on the same machines. Use `arena:1024` for one size.
 
 - The server's player has four CPUs and 8 GiB of memory there, as the replication benchmark's, so its CPU is comparable
   between runs. The clients' is not: GitHub gives whichever machines it has, and one is two or three times another's speed.
