@@ -200,14 +200,27 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
           hostname: ${{ env.SERVER_HOST }}
+      # The action can report success after every connection attempt timed out.
+      # Check this machine independently of whether the other peers are ready.
+      - &check_link
+        name: Check this machine joined Tailscale
+        id: joined
+        continue-on-error: true
+        run: &has_address |
+          address=$(timeout 15s tailscale ip -4)
+          test -n "$address"
       - name: Connect Tailscale (retry)
-        if: steps.tailscale.outcome == 'failure'
+        if: steps.tailscale.outcome == 'failure' || steps.joined.outcome == 'failure'
         uses: tailscale/github-action@v3
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
           hostname: ${{ env.SERVER_HOST }}
+      - &require_link
+        name: Require a Tailscale address after retry
+        if: steps.tailscale.outcome == 'failure' || steps.joined.outcome == 'failure'
+        run: *has_address
       - name: Measure
         run: |
           export CONTROL_BIND="$(tailscale ip -4 | head -n1)"
@@ -264,14 +277,16 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
           hostname: csp-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - *check_link
       - name: Connect Tailscale (retry)
-        if: steps.tailscale.outcome == 'failure'
+        if: steps.tailscale.outcome == 'failure' || steps.joined.outcome == 'failure'
         uses: tailscale/github-action@v3
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
           hostname: csp-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - *require_link
       - name: Run this machine's clients
         run: |
           # Up to an hour: the server may wait for bench-server while another job measures there
