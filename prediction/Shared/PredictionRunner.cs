@@ -258,18 +258,18 @@ namespace PredictionBench
                 }
                 else
                 {
-                    Ended end;
+                    Ended ended;
                     using (var request = UnityWebRequest.Get(_config.coordinator + "/ended"))
                     {
                         request.timeout = 90;
                         yield return request.SendWebRequest();
                         if (request.result != UnityWebRequest.Result.Success) { Finish(false, "The fight's end: " + request.error); yield break; }
-                        end = JsonUtility.FromJson<Ended>(request.downloadHandler.text);
+                        ended = JsonUtility.FromJson<Ended>(request.downloadHandler.text);
                     }
                     double until = LoadSampler.MonotonicSeconds() + 60;
                     while (_error == null && LoadSampler.MonotonicSeconds() < until)
                     {
-                        if (adapter.ArenaTick == end.tick && ReadWorld().Hash() == end.hash) break;
+                        if (adapter.ArenaTick == ended.tick && ReadWorld().Hash() == ended.hash) break;
                         yield return new WaitForSecondsRealtime(0.25f);
                     }
                     _settled = LoadSampler.MonotonicSeconds() - stopped;
