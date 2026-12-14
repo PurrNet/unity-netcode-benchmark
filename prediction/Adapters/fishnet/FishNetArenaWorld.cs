@@ -14,6 +14,7 @@ namespace PredictionBench
 
         public struct InputData : IReplicateData
         {
+            public bool playing; // Always, as an actor's
             private uint _tick;
             public void Dispose() { }
             public uint GetTick() => _tick;
@@ -43,7 +44,7 @@ namespace PredictionBench
             PredictionManager.OnPostReplicateReplay -= Replayed;
         }
 
-        protected override void TimeManager_OnTick() => Run(default);
+        protected override void TimeManager_OnTick() => Run(new InputData { playing = true });
 
         protected override void TimeManager_OnPostTick()
         {

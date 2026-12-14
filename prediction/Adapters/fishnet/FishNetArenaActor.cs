@@ -11,6 +11,7 @@ namespace PredictionBench
         public struct InputData : IReplicateData
         {
             public DriveInput input;
+            public bool playing; // Always: FishNet stops sending the state of who has no input, and a bot has none
             private uint _tick;
             public void Dispose() { }
             public uint GetTick() => _tick;
@@ -48,7 +49,7 @@ namespace PredictionBench
         }
 
         protected override void TimeManager_OnTick()
-            => RunInput(new InputData { input = IsOwner ? PredictionWorkload.Next(ref _sequence) : default });
+            => RunInput(new InputData { playing = true, input = IsOwner ? PredictionWorkload.Next(ref _sequence) : default });
 
         public override void CreateReconcile() => Restore(new StateData { actor = actor, shot0 = shot0, shot1 = shot1, shot2 = shot2 });
 

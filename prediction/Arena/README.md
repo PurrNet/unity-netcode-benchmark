@@ -32,7 +32,7 @@ the game does next to nothing.
 | Framework | A `[Simulate]` method a phase, over each kind of component |
 | Quantum | One `SystemMainThread`, over its components |
 | PurrDiction | One `PredictedIdentity`'s `LateSimulate`, over the actors, as its documentation has shared changes made |
-| FishNet | After every actor's `[Replicate]`, in `OnPostTick` and after each replayed tick |
+| FishNet | After every actor's `[Replicate]`, in `OnPostTick` and after each replayed tick. A bot's input is one `true`: FishNet stops sending the state of an object with no input |
 | Fusion | One `NetworkBehaviour`'s `FixedUpdateNetwork`, run after the actors' |
 
 ## Running it
