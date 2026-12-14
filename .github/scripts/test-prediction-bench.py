@@ -482,7 +482,7 @@ class Arena(unittest.TestCase):
         self.assertEqual(bench.workload_of('1,10'), (dict(workload=bench.WORKLOAD), '1,10'))
         self.assertEqual(bench.workload_of('arena:128,512'), (dict(workload=bench.ARENA, scripted=False), '128,512'))
         with self.assertRaisesRegex(ValueError, 'arena-scripted'):
-            bench.workload_of('arena:128')
+            bench.workload_of('area:128')
         with self.assertRaisesRegex(ValueError, 'full prediction'):
             bench.make_plan('fishnet-owned', '1', '60', 'arena:2', 1, 2, 1)
 
