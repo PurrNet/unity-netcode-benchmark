@@ -151,8 +151,13 @@ def render(source, output):
                     (peer['forwardCalls'] + peer['replayCalls']) / peer['load']['wallSeconds'] for peer in peers)
                 counted = not any(peer['replayDefinition'].startswith('unavailable') for peer in peers)
                 sample['replayCallbacksPerSecond'] = statistics.mean(peer['replayCalls'] / peer['load']['wallSeconds'] for peer in peers) if counted else None
-                depths = [json.loads(peer.get('matchWindowJson') or '{}').get('meanUnconfirmedTicks') for peer in peers]
+                windows = [json.loads(peer.get('matchWindowJson') or '{}') for peer in peers]
+                depths = [window.get('meanUnconfirmedTicks') for window in windows]
                 sample['unconfirmedTicks'] = statistics.mean(depths) if all(depth is not None for depth in depths) else None
+                sample['replaysPerForward'] = (statistics.mean(peer['replayCalls'] / peer['forwardCalls'] for peer in peers)
+                    if role == 'client' and counted and all(peer['forwardCalls'] > 0 for peer in peers) else None)
+                sample['endDelayTicks'] = (statistics.mean(window['delayTicks'] for window in windows)
+                    if role == 'client' and all(window.get('delayTicks') is not None for window in windows) else None)
                 sample['gcBytesPerSecond'] = statistics.mean(peer['load']['gcAllocBytes'] / peer['load']['wallSeconds'] for peer in peers)
                 sample['machinePercent'] = machine_use(folder, 'machine-server.json' if role == 'server' else 'machine-[0-9]*.json')
                 arenas = [peer['arena']['ticksPerSecond'] for peer in peers] if case.get('workload') == BENCH.ARENA else []
@@ -212,6 +217,20 @@ def render(source, output):
             '-' if row['lossPercent'] is None else f"{row['lossPercent']:g}", row['role'], details, str(row['repeats']),
             number(row['cpuPercent']), '-' if row['machinePercent'] is None else number(row['machinePercent']), number(row['p95FrameMs']), number(row['managedHeapBytes'], 1048576), number(row['peakRssBytes'], 1048576),
             ('~' if row['gcEstimated'] else '') + number(row['gcBytesPerSecond']), number(row['callbacksPerSecond']), number(row['replayCallbacksPerSecond']), number(row['unconfirmedTicks']), number(row['uploadBytesPerSecond'], 1024), number(row['downloadBytesPerSecond'], 1024), '-' if row['arenaTicksPerSecond'] is None else number(row['arenaTicksPerSecond'])]) + ' |')
+    clients = [row for row in aggregates if row['role'] == 'client']
+    for scope, title, _ in SCOPES:
+        rows = [row for row in clients if row['scope'] == scope]
+        if not rows:
+            continue
+        lines += ['', f'## Client prediction ({title})', '',
+                  'Each adapter counts replays differently. The ratio averages replay calls divided by forward calls per client. Unconfirmed ticks measure the average prediction lead. Input delay is sampled at the end of the window. A changing sequence number makes even held buttons a new input.', '',
+                  '| Adapter | Workload | Clients | Hz | Objects | RTT ms | Loss % | Replays per forward call | Unconfirmed ticks | End input delay (ticks) |',
+                  '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|']
+        for row in rows:
+            lines.append('| ' + ' | '.join([row['solution'], row['workload'], str(row['clients']), str(row['tickRate']),
+                str(row['objects']), 'direct' if row['rttMs'] is None else number(row['rttMs']),
+                '-' if row['lossPercent'] is None else number(row['lossPercent']), number(row['replaysPerForward']),
+                number(row['unconfirmedTicks']), number(row['endDelayTicks'])]) + ' |')
     lines += ['', '## Adapter semantics', '']
     for solution in sorted({row['solution'] for row in aggregates}):
         row = next(row for row in aggregates if row['solution'] == solution)

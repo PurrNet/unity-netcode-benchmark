@@ -783,6 +783,18 @@ class Scopes(unittest.TestCase):
             for report in reports.values(): report['replayDefinition'] = 'unavailable: not counted'
         data, _, _ = self.render(['framework'], edit)
         self.assertTrue(all(row['replayCallbacksPerSecond'] is None for row in data['groups']))
+        self.assertTrue(all(row['replaysPerForward'] is None for row in data['groups']))
+
+    def test_client_replay_rate_is_distinct_from_lead_and_delay(self):
+        def edit(solution, reports):
+            reports['client-1']['matchWindowJson'] = json.dumps(dict(meanUnconfirmedTicks=13.75, delayTicks=0))
+        data, markdown, _ = self.render(['framework'], edit)
+        client, server = data['groups']
+        self.assertEqual(client['replaysPerForward'], 0.5)
+        self.assertEqual(client['endDelayTicks'], 0)
+        self.assertIn('| 0.50 | 13.75 | 0.00 |', markdown)
+        self.assertIsNone(server['replaysPerForward'])
+        self.assertIsNone(server['endDelayTicks'])
 
     def test_a_round_trip_is_refused_where_nothing_can_make_one(self):
         self.assertEqual(len(bench.make_plan('quantum,framework', '2', '60', '32', 1, 5, 1, '67')), 2)

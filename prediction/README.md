@@ -144,6 +144,9 @@ it does not make the adapters identical or measure interactions between predicte
 Replay counters also have native meanings: PurrDiction `isReplaying` includes verified, gap,
 and speculative passes; FishNet uses `ContainsReplayed`; Fusion uses `IsResimulation`;
 the Framework counts predicted ticks run again after a wrong guess, without the confirmed tick each starts from.
+Quantum counts a simulated tick whose number has already been reached, including verified ticks.
+The client report averages each peer's replay calls divided by its forward calls. It shows the mean
+unconfirmed lead and the final input delay separately. Missing counters stay unavailable.
 PurrDiction additionally exports its existing pass telemetry, replay depth, batch sizes, and
 timings. Restore deltas from FishNet are **not visual correction errors**: restoring an older
 tick changes state even when prediction was correct. Unsupported metrics stay unavailable.
