@@ -149,7 +149,7 @@ TEMPLATE = r"""<!doctype html>
   .tablewrap { overflow-x: auto; border: 1px solid var(--ring); border-radius: 8px; background: var(--surface); }
   table { border-collapse: collapse; width: 100%; font-size: 13px; }
   th, td { padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-  #detail th, #detail td { padding: 7px 9px; font-size: 12px; }
+  #detail th, #detail td { padding: 6px 6px; font-size: 11.5px; }
   th { color: var(--muted); font-weight: 500; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; font-family: "Instrument Sans", system-ui, sans-serif; }
   th:first-child, td:first-child { text-align: left; }
   tr:last-child td { border-bottom: 0; }
@@ -215,9 +215,9 @@ TEMPLATE = r"""<!doctype html>
     <details class="explanation">
       <summary>How to read this</summary>
       <p>This suite is separate from the replication benchmark: every client predicts and re-simulates <strong>all</strong> actors (full prediction), validated after timing by asserting exact final-state equality with server authority.</p>
-      <p><strong>Framework</strong> uses the same spatial grid over arrays as Quantum, Fusion, PurrDiction and FishNet so all adapters execute equivalent arena simulation logic.</p>
-      <p><strong>Quantum</strong> is input-relay (deterministic simulation runs on clients only; its server peer only observes, so it has no server row), runs with its default 3 ticks (50 ms at 60 Hz) of input delay, and reconciles on 20 Hz input bundles. <strong>Fusion</strong> reconciles on ~15–20 Hz server snapshots and uses Photon Cloud, where link traffic counters are unavailable. <strong>Framework</strong> runs at 0 ticks (0 ms) input delay and 60 Hz reconciliation.</p>
-      <p><strong>Input &#8594; screen</strong> measures median client wall-clock delay from input poll to visible local actor reaction in LateUpdate (same-frame zero-delay engines sit near 0&#8211;17 ms; artificial input delay adds directly on top). <strong>Auth update</strong> measures mean wall-clock gap and frequency between fresh authoritative updates per remote player (16.7 ms &#8776; 60 Hz; 50 ms &#8776; 20 Hz). Green marks the best healthy values (within 1% tolerance, or 1.5 ms for responsiveness).</p>
+      <p><strong>PurrNet Cheetah</strong> uses the same spatial grid over arrays as Quantum, Fusion, PurrDiction and FishNet so all adapters execute equivalent arena simulation logic.</p>
+      <p><strong>PurrNet Cheetah</strong> runs with 0 ticks (0 ms) local input delay and adaptive rollback pacing (40&#8211;51 Hz at 256 actors; 20 Hz at 1,024 actors under continuous per-tick misprediction, with immediate flushes for discrete commands and local late inputs). <strong>Quantum</strong> is input-relay (no authoritative game server) and adds its default 3 ticks (50 ms at 60 Hz) of local input delay. <strong>Fusion</strong> uses Photon Cloud (no link traffic counters) and throttles remote actor updates down to ~15&#8211;16 Hz at 256 actors and ~3&#8211;4 Hz (242&#8211;305 ms gaps) at 1,024 actors.</p>
+      <p><strong>Input &#8594; screen</strong> measures median client wall-clock delay from input poll to visible local actor reaction in LateUpdate. <strong>Auth update</strong> measures mean wall-clock gap and frequency between fresh authoritative updates per remote player (16.7 ms &#8776; 60 Hz; lower gap is fresher). Green marks the best healthy values (within 1% tolerance, or 1.5&#8211;2 ms for responsiveness).</p>
     </details>
   </section>
 
@@ -228,7 +228,7 @@ TEMPLATE = r"""<!doctype html>
       <div class="row"><span class="lbl">Metric</span><div class="seg" id="metrics" role="group" aria-label="Metric"></div></div>
       <div class="row">
         <span class="lbl">View</span>
-        <button class="toggle" id="normalize" aria-pressed="false" title="Ratio to Framework in the same workload and role">Relative to Framework</button>
+        <button class="toggle" id="normalize" aria-pressed="false" title="Ratio to PurrNet Cheetah in the same workload and role">Relative to Cheetah</button>
         <button class="toggle" id="logscale" aria-pressed="false">Log scale</button>
         <span class="hint" id="metric-hint"></span>
       </div>
@@ -263,7 +263,7 @@ const DATA = __DATA__;
 
 const ORDER = ["framework", "quantum", "fusion", "purrdiction", "fishnet"];
 const NAMES = {
-  "framework": "Framework",
+  "framework": "PurrNet Cheetah",
   "quantum": "Quantum",
   "fusion": "Fusion",
   "purrdiction": "PurrDiction",
@@ -512,16 +512,6 @@ function buildWinners() {
     { label: "Lowest GC Alloc", get: r => r.gcBytesPerSecond != null ? r.gcBytesPerSecond / 1024 : null, fmt: fmtRate },
     { label: "Lowest Heap", get: r => r.managedHeapBytes, fmt: fmtMem }
   ];
-  const hasResp = solutions.some(s => {
-    const r = rowFor(s, wKey, "client");
-    return r && (r.inputToScreenP50Ms != null || r.remoteUpdateGapAvgMs != null);
-  });
-  if (hasResp) {
-    cols.push(
-      { label: "Input \u2192 Screen", get: r => r.inputToScreenP50Ms, fmt: v => v.toFixed(1) + " ms" },
-      { label: "Auth Update Gap", get: r => r.remoteUpdateGapAvgMs, fmt: (v, r) => `${v.toFixed(1)} ms${r.remoteUpdateHz != null ? " (" + Math.round(r.remoteUpdateHz) + " Hz)" : ""}` }
-    );
-  }
   let html = "<thead><tr><th>Role</th>" + cols.map(c => `<th>${c.label}</th>`).join("") + "</tr></thead><tbody>";
   ROLES.forEach(role => {
     const rows = solutions.map(s => rowFor(s, wKey, role.id)).filter(Boolean);
@@ -711,7 +701,7 @@ function buildCharts() {
                 label: ctx => {
                   const v = ctx.parsed.y;
                   if (v == null) return null;
-                  return `${ctx.dataset.label}: ${state.normalize ? v.toFixed(2) + "x Framework" : metric.fmt(v)}`;
+                  return `${ctx.dataset.label}: ${state.normalize ? v.toFixed(2) + "x Cheetah" : metric.fmt(v)}`;
                 }
               }
             }
@@ -770,7 +760,7 @@ function buildCharts() {
               callbacks: {
                 label: ctx => {
                   const v = ctx.parsed.x;
-                  return state.normalize ? `${v.toFixed(2)}x Framework` : metric.fmt(v);
+                  return state.normalize ? `${v.toFixed(2)}x Cheetah` : metric.fmt(v);
                 }
               }
             }
@@ -814,10 +804,13 @@ function buildDetail() {
     });
   });
 
-  const headers = ["Solution", "Role", "N", "CPU %", "Mach %", "p95", "Heap", "RSS", "GC/s", "Up", "Down", "In\u2192Scr", "Auth Gap", "Auth Hz", "Replays", "Lead", "Delay", "Ticks/s"];
+  const headers = ["Solution", "Role", "N", "CPU %", "Mach %", "p95", "Heap", "RSS", "GC/s", "Up", "Down", "In\u2192Scr", "Auth", "Replays", "Lead", "Delay", "Ticks/s"];
   let html = "<thead><tr>" + headers.map(h => `<th>${h}</th>`).join("") + "</tr></thead><tbody>";
   rows.forEach(r => {
     const gcPrefix = r.gcEstimated ? "~" : "";
+    const authCell = r.remoteUpdateGapAvgMs != null
+      ? `${r.remoteUpdateGapAvgMs.toFixed(1)} ms (${r.remoteUpdateHz != null ? Math.round(r.remoteUpdateHz) + " Hz" : ""})`
+      : "n/a";
     html += `<tr class="${isRowOverloaded(r) ? "overloaded" : ""}">`
       + `<td class="name"><span class="sw" style="background:${colorOf(r.solution)}"></span>${nameOf(r.solution)}</td>`
       + `<td>${r.role}</td>`
@@ -831,11 +824,10 @@ function buildDetail() {
       + `<td class="${r.uploadBytesPerSecond == null ? "na" : ""}">${r.uploadBytesPerSecond != null ? fmtRate(r.uploadBytesPerSecond / 1024) : "n/a"}</td>`
       + `<td class="${r.downloadBytesPerSecond == null ? "na" : ""}">${r.downloadBytesPerSecond != null ? fmtRate(r.downloadBytesPerSecond / 1024) : "n/a"}</td>`
       + `<td class="${r.inputToScreenP50Ms == null ? "na" : ""}">${r.inputToScreenP50Ms != null ? r.inputToScreenP50Ms.toFixed(1) + " ms" : "n/a"}</td>`
-      + `<td class="${r.remoteUpdateGapAvgMs == null ? "na" : ""}">${r.remoteUpdateGapAvgMs != null ? r.remoteUpdateGapAvgMs.toFixed(1) + " ms" : "n/a"}</td>`
-      + `<td class="${r.remoteUpdateHz == null ? "na" : ""}">${r.remoteUpdateHz != null ? r.remoteUpdateHz.toFixed(1) + " Hz" : "n/a"}</td>`
+      + `<td class="${r.remoteUpdateGapAvgMs == null ? "na" : ""}">${authCell}</td>`
       + `<td class="${r.replaysPerForward == null ? "na" : ""}">${r.replaysPerForward != null ? r.replaysPerForward.toFixed(2) + "x" : "n/a"}</td>`
       + `<td class="${r.unconfirmedTicks == null ? "na" : ""}">${r.unconfirmedTicks != null ? r.unconfirmedTicks.toFixed(2) : "n/a"}</td>`
-      + `<td class="${r.endDelayTicks == null ? "na" : ""}">${r.endDelayTicks != null ? r.endDelayTicks.toFixed(1) + " ticks" : "n/a"}</td>`
+      + `<td class="${r.endDelayTicks == null ? "na" : ""}">${r.endDelayTicks != null ? r.endDelayTicks.toFixed(1) + " t" : "n/a"}</td>`
       + `<td>${r.arenaTicksPerSecond != null ? r.arenaTicksPerSecond.toFixed(2) : "n/a"}</td>`
       + `</tr>`;
   });
