@@ -383,15 +383,22 @@ function rowFor(sol, wKey, role) {
   return DATA.groups.find(g => g.solution === sol && workloadKey(g) === wKey && g.role === role) || null;
 }
 
-function isOverloaded(r) {
+function isRowOverloaded(r) {
   if (!r) return false;
   if (r.arenaTicksPerSecond != null && r.arenaTicksPerSecond < r.tickRate * 0.95) return true;
   if (r.p95FrameMs != null && r.p95FrameMs > 25) return true;
   return false;
 }
 
+function isCaseOverloaded(r) {
+  if (!r) return false;
+  if (isRowOverloaded(r)) return true;
+  const otherRole = r.role === "client" ? "server" : "client";
+  return isRowOverloaded(rowFor(r.solution, workloadKey(r), otherRole));
+}
+
 function bestValue(rows, getter) {
-  const vals = rows.filter(r => r && !isOverloaded(r)).map(getter).filter(v => v != null && Number.isFinite(v));
+  const vals = rows.filter(r => r && !isCaseOverloaded(r)).map(getter).filter(v => v != null && Number.isFinite(v));
   if (vals.length < 2) return null;
   const min = Math.min(...vals);
   const max = Math.max(...vals);
@@ -399,7 +406,7 @@ function bestValue(rows, getter) {
   return min;
 }
 function isBest(val, best, r) {
-  if (val == null || best == null || isOverloaded(r)) return false;
+  if (val == null || best == null || isCaseOverloaded(r)) return false;
   return val <= best * 1.01 + 1e-9;
 }
 
@@ -508,7 +515,7 @@ function buildWinners() {
     const rows = solutions.map(s => rowFor(s, wKey, role.id)).filter(Boolean);
     html += `<tr><td class="name">${role.label}</td>`;
     cols.forEach(col => {
-      const valid = rows.filter(r => !isOverloaded(r) && col.get(r) != null);
+      const valid = rows.filter(r => !isCaseOverloaded(r) && col.get(r) != null);
       if (!valid.length) { html += `<td class="na">\u2014</td>`; return; }
       valid.sort((a, b) => col.get(a) - col.get(b));
       const win = valid[0];
@@ -548,7 +555,7 @@ function buildScorecard() {
         + `<td class="na" colspan="${headers.length - 1}" style="text-align:left">${reason}</td></tr>`;
       return;
     }
-    const over = isOverloaded(r);
+    const over = isCaseOverloaded(r);
     if (over) anyOverload = true;
     const cell = (val, text, best) => {
       if (val == null) return `<td class="na">n/a</td>`;
@@ -586,7 +593,7 @@ function buildScorecard() {
     : "";
   const overEl = document.getElementById("score-overload");
   overEl.hidden = !anyOverload;
-  overEl.textContent = "Amber rows fell behind the target tick rate or 60 fps frame budget and are excluded from best highlights.";
+  overEl.textContent = "Amber rows belong to a case where the client or server fell behind the target tick rate or 60 fps frame budget and are excluded from best highlights.";
 }
 
 function buildCharts() {
@@ -782,7 +789,7 @@ function buildDetail() {
   let html = "<thead><tr>" + headers.map(h => `<th>${h}</th>`).join("") + "</tr></thead><tbody>";
   rows.forEach(r => {
     const gcPrefix = r.gcEstimated ? "~" : "";
-    html += `<tr class="${isOverloaded(r) ? "overloaded" : ""}">`
+    html += `<tr class="${isRowOverloaded(r) ? "overloaded" : ""}">`
       + `<td class="name"><span class="sw" style="background:${colorOf(r.solution)}"></span>${nameOf(r.solution)}</td>`
       + `<td>${r.role}</td>`
       + `<td>${r.repeats}</td>`
