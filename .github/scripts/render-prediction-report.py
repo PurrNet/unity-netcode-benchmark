@@ -791,7 +791,7 @@ function buildCharts() {
 function buildDetail() {
   const w = activeWorkload();
   const wKey = w ? w.key : "";
-  document.getElementById("detail-title").textContent = w ? `${workloadLabel(w)} \u2014 full breakdown` : "Full breakdown";
+  document.getElementById("detail-title").textContent = w ? `${workloadLabel(w)}: full breakdown` : "Full breakdown";
   document.getElementById("detail-hint").textContent = w
     ? `All client and server rows for ${workloadLabel(w)} (${workloadSub(w)}).`
     : "";

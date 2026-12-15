@@ -383,7 +383,7 @@ def main():
         footer=footer,
     ), date, args.out)
 
-    # 3. Client Bandwidth (64 players, 1,024 actors — input-sync total down+up)
+    # 3. Client Bandwidth (64 players, 1,024 actors, input-sync total down+up)
     fw_down = c64["framework"]["downloadBytesPerSecond"] / 1024
     fw_up = c64["framework"]["uploadBytesPerSecond"] / 1024
     q_down = c64["quantum"]["downloadBytesPerSecond"] / 1024
@@ -452,7 +452,7 @@ def main():
         slug="05-responsiveness",
         title="Input-to-screen responsiveness",
         takeaway=(f"PurrNet Cheetah reacts in {c64['framework']['inputToScreenP50Ms']:.1f} ms "
-                  f"vs Photon Quantum's {c64['quantum']['inputToScreenP50Ms']:.1f} ms — without Fusion's 3.3 Hz remote stalls."),
+                  f"vs Photon Quantum's {c64['quantum']['inputToScreenP50Ms']:.1f} ms, without Fusion's 3.3 Hz remote stalls."),
         kicker="Arena · 1,024 actors · 64 players · 60 Hz · 170 ms RTT",
         subtitle="Median client wall-clock delay from input poll to visible local actor reaction (ms), lower is better",
         rows=rows, healthy_first=True, axis_max=82, tick_step=10, value_format="{:.1f} ms",
@@ -492,8 +492,8 @@ def main():
     # 0. Single-image executive overview card (2x2 grid at 64 players, 1,024 actors)
     draw_overview_card(dict(
         slug="00-cheetah-overview",
-        title="PurrNet Cheetah — 64-player full prediction",
-        takeaway=(f"Lowest client CPU, server CPU, bandwidth, and memory at 1,024 predicted actors — with 0 ms input delay and < 1 KiB/s GC."),
+        title="PurrNet Cheetah: 64-player full prediction",
+        takeaway="Lowest client CPU, server CPU, bandwidth, and memory at 1,024 predicted actors, with 0 ms input delay and < 1 KiB/s GC.",
         kicker="Arena · 1,024 actors · 64 players · 60 Hz · 170 ms RTT · lower is better",
         panels=[
             dict(

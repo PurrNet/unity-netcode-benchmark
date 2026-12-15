@@ -5,7 +5,7 @@
   "validatedCases": 78,
   "totalCases": 80,
   "runUrl": "https://github.com/PurrNet/unity-netcode-benchmark/actions/runs/49591353318",
-  "rendered": "2026-12-15 18:10 UTC",
+  "rendered": "2026-12-15 19:02 UTC",
   "meta": {
     "execution": "Sequential cases; the server alone on one machine, the clients 4 to a machine on others",
     "distances": "Client machines were 82 to 230 ms from their match, with harness link delay bringing total RTT to 170-230 ms. Photon Cloud regions were 82 to 145 ms away.",
