@@ -7,7 +7,8 @@ on a dedicated server, with bandwidth, CPU, frame time and memory compared side 
 ## Results
 
 Live report: **https://purrnet.github.io/unity-netcode-benchmark/** (scorecard, scaling table, comparison
-metrics per test and session). Raw datapoints of the latest run are in `docs/latest.json`.
+metrics per test and session). Client-side prediction / CSP results are published separately at
+**https://purrnet.github.io/unity-netcode-benchmark/prediction/**. Raw datapoints of the latest run are in `docs/latest.json`.
 Detailed workload/delivery diagnostics stay in the raw data. Run notes show only problems, not successful checks or routine measurements.
 RTT measurements remain in the raw data only; they are not used for comparisons.
 

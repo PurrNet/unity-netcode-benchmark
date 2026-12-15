@@ -94,7 +94,12 @@
 
   header { display: grid; gap: 10px; }
   header h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+  .topbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
   .eyebrow { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  .suite-nav { display: inline-flex; gap: 4px; padding: 3px; background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; }
+  .suite-nav a { text-decoration: none; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 5px; color: var(--ink-2); }
+  .suite-nav a:hover { background: var(--wash); color: var(--ink); }
+  .suite-nav a[aria-current="page"] { background: var(--ink); color: var(--page); }
   .chips { display: flex; flex-wrap: wrap; gap: 8px 10px; }
   .chip { display: inline-flex; gap: 6px; align-items: baseline; padding: 4px 10px; border: 1px solid var(--ring); border-radius: 999px; color: var(--ink-2); font-size: 12px; background: var(--surface); }
   .chip b { color: var(--ink); font-weight: 500; font-size: 12px; }
@@ -155,7 +160,13 @@
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Unity netcode benchmark</div>
+    <div class="topbar">
+      <div class="eyebrow">Unity netcode benchmark</div>
+      <nav class="suite-nav" aria-label="Benchmark suite">
+        <a href="./" aria-current="page">Replication</a>
+        <a href="prediction/">Prediction (CSP)</a>
+      </nav>
+    </div>
     <h1 id="title">Netcode Scaling Report</h1>
     <div class="chips" id="meta"></div>
     <div class="chips" id="versions"></div>
