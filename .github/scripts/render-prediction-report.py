@@ -211,7 +211,7 @@ TEMPLATE = r"""<!doctype html>
     <details class="explanation">
       <summary>How to read this</summary>
       <p>This suite is separate from the replication benchmark: every client predicts and re-simulates <strong>all</strong> actors (full prediction), validated after timing by asserting exact final-state equality with server authority.</p>
-      <p><strong>Framework</strong> uses the same hand-written spatial grid over arrays as Quantum, Fusion, PurrDiction and FishNet so all adapters do identical simulation work. <strong>Framework (search)</strong> implements the same arena rules using idiomatic <code>Match.FindAll&lt;T&gt;()</code> entity queries so the gap between hand-tuned grids and automatic compiler indexing stays visible.</p>
+      <p><strong>Framework</strong> uses the same spatial grid over arrays as Quantum, Fusion, PurrDiction and FishNet so all adapters execute equivalent arena simulation logic.</p>
       <p><strong>Quantum</strong> is input-relay (deterministic simulation runs on clients only; its server peer only observes, so it has no server row) and runs with its default 3 ticks (50 ms at 60 Hz) of input delay. <strong>Framework</strong> runs at 0 ticks (0 ms) input delay on this workload. <strong>Fusion</strong> uses Photon Cloud, where link traffic counters are unavailable.</p>
       <p>Green marks the best healthy values within 1% tolerance. CPU % is whole-process CPU time across all threads as a percentage of one core. Native replay counts have different definitions across adapters and are shown for context rather than highlighted as best.</p>
     </details>
@@ -256,10 +256,9 @@ TEMPLATE = r"""<!doctype html>
 <script>
 const DATA = __DATA__;
 
-const ORDER = ["framework", "framework-search", "quantum", "fusion", "purrdiction", "fishnet"];
+const ORDER = ["framework", "quantum", "fusion", "purrdiction", "fishnet"];
 const NAMES = {
   "framework": "Framework",
-  "framework-search": "Framework (search)",
   "quantum": "Quantum",
   "fusion": "Fusion",
   "purrdiction": "PurrDiction",
@@ -267,7 +266,6 @@ const NAMES = {
 };
 const COLOR_VAR = {
   "framework": "--s-framework",
-  "framework-search": "--s-framework-search",
   "quantum": "--s-quantum",
   "fusion": "--s-fusion",
   "purrdiction": "--s-purrdiction",
@@ -714,21 +712,29 @@ new MutationObserver(rethemes).observe(document.documentElement, { attributes: t
 """
 
 
-def extract_summary(src: dict, run_url: str, rendered: str) -> dict:
+def extract_summary(src: dict, run_url: str, rendered: str, exclude: set[str]) -> dict:
     """Build a compact publishable JSON summary from prediction-report.py output (or an existing summary)."""
-    groups = src.get("groups", [])
-    failures = src.get("failures", [])
+    groups = [g for g in src.get("groups", []) if g.get("solution") not in exclude]
+    failures = [f for f in src.get("failures", []) if f.get("case", {}).get("solution") not in exclude]
     raw = src.get("raw")
 
     if raw is None and "meta" in src:
         summary = dict(src)
+        summary["groups"] = groups
+        summary["failures"] = failures
+        if "versions" in summary:
+            summary["versions"] = {k: v for k, v in summary["versions"].items() if k not in exclude}
+        if exclude and src.get("groups"):
+            kept_cases = sum(g.get("repeats", 1) for g in groups if g.get("role") == "client")
+            summary["validatedCases"] = kept_cases
+            summary["totalCases"] = kept_cases + len(failures)
         if run_url:
             summary["runUrl"] = run_url
         if rendered:
             summary["rendered"] = rendered
         return summary
 
-    raw = raw or []
+    raw = [r for r in (raw or []) if r.get("case", {}).get("solution") not in exclude]
     meta = {}
     versions = {}
 
@@ -799,11 +805,13 @@ def main() -> int:
     ap.add_argument("--run-url", default="")
     ap.add_argument("--title", default="Prediction & CSP Benchmark Report")
     ap.add_argument("--rendered", default="")
+    ap.add_argument("--exclude", default="framework-search", help="comma-separated solution IDs to omit from the public overview")
     args = ap.parse_args()
 
+    exclude = {s.strip() for s in args.exclude.split(",") if s.strip()}
     src = json.loads(args.source.read_text(encoding="utf-8"))
     rendered = args.rendered or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    summary = extract_summary(src, args.run_url, rendered)
+    summary = extract_summary(src, args.run_url, rendered, exclude)
 
     if args.json_out:
         args.json_out.parent.mkdir(parents=True, exist_ok=True)
