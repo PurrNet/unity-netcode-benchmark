@@ -89,6 +89,19 @@ namespace PredictionBench
         private FusionArenaWorld World => _world ? _world : _world = FindFirstObjectByType<FusionArenaWorld>();
         public override int ArenaTick => Config.Arena && World && World.Object && World.Object.IsValid ? World.ArenaTick : 0;
         public override void ReadArena(ArenaWorld into) => World.Load(into);
+        public override int ReadPlayerSequences(int[] sequences)
+        {
+            if (!Config.Arena || FusionArenaWorld.Actors == null || FusionArenaWorld.Actors.Length < sequences.Length) return -1;
+            int own = -1;
+            for (int i = 0; i < sequences.Length; i++)
+            {
+                var a = FusionArenaWorld.Actors[i];
+                if (!a || !a.Object || !a.Object.IsValid) return -1;
+                sequences[i] = a.State.actor.lastSequence;
+                if (a.Object.HasInputAuthority) own = i;
+            }
+            return own;
+        }
         public override PawnSnapshot[] Snapshot() => Config.Arena ? FusionArenaWorld.Actors.Where(a => a && a.Object && a.Object.IsValid).Select(Seen).ToArray()
             : FindObjectsByType<FusionPredictionPawn>(FindObjectsSortMode.None)
             .Where(p => p.Object && p.Object.IsValid).Select(p => new PawnSnapshot {

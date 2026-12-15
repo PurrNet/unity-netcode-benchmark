@@ -62,6 +62,7 @@ namespace PredictionBench
         }
         public override int ArenaTick => _arena?.Tick ?? 0;
         public override void ReadArena(ArenaWorld into) => _arena.Read(into);
+        public override int ReadPlayerSequences(int[] sequences) => _arena?.ReadPlayerSequences(sequences) ?? -1;
         public override PawnSnapshot[] Snapshot() => _arena != null ? _arena.Snapshot() : FindObjectsByType<PurrDictionPredictionPawn>(FindObjectsSortMode.None)
             .Where(p => p.predictionManager && p.gameObject.activeInHierarchy)
             .Select(p => new PawnSnapshot { index = p.Index, owned = p.IsOwner(), state = p.currentState.value }).ToArray();

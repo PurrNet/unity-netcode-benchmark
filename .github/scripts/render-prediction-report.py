@@ -216,8 +216,8 @@ TEMPLATE = r"""<!doctype html>
       <summary>How to read this</summary>
       <p>This suite is separate from the replication benchmark: every client predicts and re-simulates <strong>all</strong> actors (full prediction), validated after timing by asserting exact final-state equality with server authority.</p>
       <p><strong>Framework</strong> uses the same spatial grid over arrays as Quantum, Fusion, PurrDiction and FishNet so all adapters execute equivalent arena simulation logic.</p>
-      <p><strong>Quantum</strong> is input-relay (deterministic simulation runs on clients only; its server peer only observes, so it has no server row) and runs with its default 3 ticks (50 ms at 60 Hz) of input delay. <strong>Framework</strong> runs at 0 ticks (0 ms) input delay on this workload. <strong>Fusion</strong> uses Photon Cloud, where link traffic counters are unavailable.</p>
-      <p>Green marks the best healthy values within 1% tolerance. CPU % is whole-process CPU time across all threads as a percentage of one core. Native replay counts have different definitions across adapters and are shown for context rather than highlighted as best.</p>
+      <p><strong>Quantum</strong> is input-relay (deterministic simulation runs on clients only; its server peer only observes, so it has no server row), runs with its default 3 ticks (50 ms at 60 Hz) of input delay, and reconciles on 20 Hz input bundles. <strong>Fusion</strong> reconciles on ~15–20 Hz server snapshots and uses Photon Cloud, where link traffic counters are unavailable. <strong>Framework</strong> runs at 0 ticks (0 ms) input delay and 60 Hz reconciliation.</p>
+      <p><strong>Input &#8594; screen</strong> measures median client wall-clock delay from input poll to visible local actor reaction in LateUpdate (same-frame zero-delay engines sit near 0&#8211;17 ms; artificial input delay adds directly on top). <strong>Auth update</strong> measures mean wall-clock gap and frequency between fresh authoritative updates per remote player (16.7 ms &#8776; 60 Hz; 50 ms &#8776; 20 Hz). Green marks the best healthy values (within 1% tolerance, or 1.5 ms for responsiveness).</p>
     </details>
   </section>
 
@@ -290,6 +290,8 @@ const METRICS = [
   { id: "heap", label: "Heap", unit: "MiB", hint: "Managed heap size at window end", get: r => r.managedHeapBytes != null ? r.managedHeapBytes / 1048576 : null, fmt: v => v.toFixed(2) + " MiB" },
   { id: "rss", label: "Peak RSS", unit: "MiB", hint: "Process-lifetime peak resident memory", get: r => r.peakRssBytes != null ? r.peakRssBytes / 1048576 : null, fmt: v => v.toFixed(1) + " MiB" },
   { id: "frame", label: "Frame p95", unit: "ms", hint: "95th percentile frame time (16.67 ms = 60 fps cap)", get: r => r.p95FrameMs, fmt: v => v.toFixed(2) + " ms" },
+  { id: "inputDelay", label: "Input \u2192 screen", unit: "ms", hint: "Median wall-clock delay from input poll to visible local actor reaction in LateUpdate (lower is better)", get: r => r.inputToScreenP50Ms, fmt: v => v.toFixed(1) + " ms" },
+  { id: "remoteGap", label: "Auth update gap", unit: "ms", hint: "Mean wall-clock interval between fresh authoritative updates per remote player (16.7 ms = 60 Hz; lower is better)", get: r => r.remoteUpdateGapAvgMs, fmt: v => v.toFixed(1) + " ms" },
   { id: "replays", label: "Replays / fwd", unit: "x", hint: "Native replay calls divided by forward calls (adapter-specific definitions)", get: r => r.replaysPerForward, fmt: v => v.toFixed(2) + "x", score: false }
 ];
 
@@ -397,17 +399,17 @@ function isCaseOverloaded(r) {
   return isRowOverloaded(rowFor(r.solution, workloadKey(r), otherRole));
 }
 
-function bestValue(rows, getter) {
+function bestValue(rows, getter, minSpread = 0) {
   const vals = rows.filter(r => r && !isCaseOverloaded(r)).map(getter).filter(v => v != null && Number.isFinite(v));
   if (vals.length < 2) return null;
   const min = Math.min(...vals);
   const max = Math.max(...vals);
-  if (max - min <= Math.max(1e-9, Math.abs(min) * 0.005)) return null;
+  if (max - min <= Math.max(1e-9, Math.abs(min) * 0.005, minSpread)) return null;
   return min;
 }
-function isBest(val, best, r) {
+function isBest(val, best, r, absTol = 0) {
   if (val == null || best == null || isCaseOverloaded(r)) return false;
-  return val <= best * 1.01 + 1e-9;
+  return val <= Math.max(best * 1.01 + 1e-9, best + absTol);
 }
 
 function buildHeader() {
@@ -510,6 +512,16 @@ function buildWinners() {
     { label: "Lowest GC Alloc", get: r => r.gcBytesPerSecond != null ? r.gcBytesPerSecond / 1024 : null, fmt: fmtRate },
     { label: "Lowest Heap", get: r => r.managedHeapBytes, fmt: fmtMem }
   ];
+  const hasResp = solutions.some(s => {
+    const r = rowFor(s, wKey, "client");
+    return r && (r.inputToScreenP50Ms != null || r.remoteUpdateGapAvgMs != null);
+  });
+  if (hasResp) {
+    cols.push(
+      { label: "Input \u2192 Screen", get: r => r.inputToScreenP50Ms, fmt: v => v.toFixed(1) + " ms" },
+      { label: "Auth Update Gap", get: r => r.remoteUpdateGapAvgMs, fmt: (v, r) => `${v.toFixed(1)} ms${r.remoteUpdateHz != null ? " (" + Math.round(r.remoteUpdateHz) + " Hz)" : ""}` }
+    );
+  }
   let html = "<thead><tr><th>Role</th>" + cols.map(c => `<th>${c.label}</th>`).join("") + "</tr></thead><tbody>";
   ROLES.forEach(role => {
     const rows = solutions.map(s => rowFor(s, wKey, role.id)).filter(Boolean);
@@ -519,7 +531,7 @@ function buildWinners() {
       if (!valid.length) { html += `<td class="na">\u2014</td>`; return; }
       valid.sort((a, b) => col.get(a) - col.get(b));
       const win = valid[0];
-      html += `<td class="who">${col.fmt(col.get(win))}<span class="sw" style="background:${colorOf(win.solution)}"></span>${nameOf(win.solution)}</td>`;
+      html += `<td class="who">${col.fmt(col.get(win), win)}<span class="sw" style="background:${colorOf(win.solution)}"></span>${nameOf(win.solution)}</td>`;
     });
     html += "</tr>";
   });
@@ -541,9 +553,14 @@ function buildScorecard() {
   const bGc = bestValue(present, r => r.gcBytesPerSecond);
   const bHeap = bestValue(present, r => r.managedHeapBytes);
   const bRss = bestValue(present, r => r.peakRssBytes);
+  const bInScr = bestValue(present, r => r.inputToScreenP50Ms, 2.0);
+  const bAuthGap = bestValue(present, r => r.remoteUpdateGapAvgMs, 2.0);
+  const hasResp = isClient && present.some(r => r.inputToScreenP50Ms != null || r.remoteUpdateGapAvgMs != null);
 
   const headers = isClient
-    ? ["Solution", "CPU %", "Frame p95", "Down", "Up", "GC alloc/s", "Heap", "Peak RSS", "Replays / fwd", "Input delay"]
+    ? (hasResp
+      ? ["Solution", "CPU %", "Frame p95", "Down", "Up", "GC alloc/s", "Heap", "Peak RSS", "Input \u2192 screen", "Auth update", "Replays / fwd"]
+      : ["Solution", "CPU %", "Frame p95", "Down", "Up", "GC alloc/s", "Heap", "Peak RSS", "Replays / fwd", "Input delay"])
     : ["Solution", "CPU %", "Frame p95", "Up", "Down", "GC alloc/s", "Heap", "Peak RSS", "Machine %"];
 
   let html = "<thead><tr>" + headers.map(h => `<th>${h}</th>`).join("") + "</tr></thead><tbody>";
@@ -557,9 +574,9 @@ function buildScorecard() {
     }
     const over = isCaseOverloaded(r);
     if (over) anyOverload = true;
-    const cell = (val, text, best) => {
+    const cell = (val, text, best, absTol = 0) => {
       if (val == null) return `<td class="na">n/a</td>`;
-      return `<td class="${isBest(val, best, r) ? "best" : ""}">${text}</td>`;
+      return `<td class="${isBest(val, best, r, absTol) ? "best" : ""}">${text}</td>`;
     };
     const gcPrefix = r.gcEstimated ? "~" : "";
     const frameText = r.p95FrameMs != null ? r.p95FrameMs.toFixed(2) + " ms" : "n/a";
@@ -579,8 +596,20 @@ function buildScorecard() {
     html += cell(r.managedHeapBytes, r.managedHeapBytes != null ? fmtMem(r.managedHeapBytes) : "", bHeap);
     html += cell(r.peakRssBytes, r.peakRssBytes != null ? fmtRss(r.peakRssBytes) : "", bRss);
     if (isClient) {
-      html += `<td class="${r.replaysPerForward == null ? "na" : ""}">${r.replaysPerForward != null ? r.replaysPerForward.toFixed(2) + "x" : "n/a"}</td>`;
-      html += `<td class="${r.endDelayTicks == null ? "na" : ""}">${delayText}</td>`;
+      if (hasResp) {
+        const inText = r.inputToScreenP50Ms != null
+          ? `${r.inputToScreenP50Ms.toFixed(1)} ms${r.inputToScreenP95Ms != null ? `<span class="sub">p95 ${r.inputToScreenP95Ms.toFixed(1)}</span>` : ""}`
+          : "";
+        const authText = r.remoteUpdateGapAvgMs != null
+          ? `${r.remoteUpdateGapAvgMs.toFixed(1)} ms${r.remoteUpdateHz != null ? `<span class="sub">${Math.round(r.remoteUpdateHz)} Hz</span>` : ""}`
+          : "";
+        html += cell(r.inputToScreenP50Ms, inText, bInScr, 1.5);
+        html += cell(r.remoteUpdateGapAvgMs, authText, bAuthGap, 2.0);
+        html += `<td class="${r.replaysPerForward == null ? "na" : ""}">${r.replaysPerForward != null ? r.replaysPerForward.toFixed(2) + "x" : "n/a"}</td>`;
+      } else {
+        html += `<td class="${r.replaysPerForward == null ? "na" : ""}">${r.replaysPerForward != null ? r.replaysPerForward.toFixed(2) + "x" : "n/a"}</td>`;
+        html += `<td class="${r.endDelayTicks == null ? "na" : ""}">${delayText}</td>`;
+      }
     } else {
       html += `<td class="${r.machinePercent == null ? "na" : ""}">${r.machinePercent != null ? r.machinePercent.toFixed(2) + "%" : "n/a"}</td>`;
     }
@@ -785,7 +814,7 @@ function buildDetail() {
     });
   });
 
-  const headers = ["Solution", "Role", "N", "CPU %", "Mach %", "p95", "Heap", "RSS", "GC/s", "Up", "Down", "Replays", "Lead", "Delay", "Ticks/s"];
+  const headers = ["Solution", "Role", "N", "CPU %", "Mach %", "p95", "Heap", "RSS", "GC/s", "Up", "Down", "In\u2192Scr", "Auth Gap", "Auth Hz", "Replays", "Lead", "Delay", "Ticks/s"];
   let html = "<thead><tr>" + headers.map(h => `<th>${h}</th>`).join("") + "</tr></thead><tbody>";
   rows.forEach(r => {
     const gcPrefix = r.gcEstimated ? "~" : "";
@@ -801,6 +830,9 @@ function buildDetail() {
       + `<td>${r.gcBytesPerSecond != null ? gcPrefix + fmtRate(r.gcBytesPerSecond / 1024) : "n/a"}</td>`
       + `<td class="${r.uploadBytesPerSecond == null ? "na" : ""}">${r.uploadBytesPerSecond != null ? fmtRate(r.uploadBytesPerSecond / 1024) : "n/a"}</td>`
       + `<td class="${r.downloadBytesPerSecond == null ? "na" : ""}">${r.downloadBytesPerSecond != null ? fmtRate(r.downloadBytesPerSecond / 1024) : "n/a"}</td>`
+      + `<td class="${r.inputToScreenP50Ms == null ? "na" : ""}">${r.inputToScreenP50Ms != null ? r.inputToScreenP50Ms.toFixed(1) + " ms" : "n/a"}</td>`
+      + `<td class="${r.remoteUpdateGapAvgMs == null ? "na" : ""}">${r.remoteUpdateGapAvgMs != null ? r.remoteUpdateGapAvgMs.toFixed(1) + " ms" : "n/a"}</td>`
+      + `<td class="${r.remoteUpdateHz == null ? "na" : ""}">${r.remoteUpdateHz != null ? r.remoteUpdateHz.toFixed(1) + " Hz" : "n/a"}</td>`
       + `<td class="${r.replaysPerForward == null ? "na" : ""}">${r.replaysPerForward != null ? r.replaysPerForward.toFixed(2) + "x" : "n/a"}</td>`
       + `<td class="${r.unconfirmedTicks == null ? "na" : ""}">${r.unconfirmedTicks != null ? r.unconfirmedTicks.toFixed(2) : "n/a"}</td>`
       + `<td class="${r.endDelayTicks == null ? "na" : ""}">${r.endDelayTicks != null ? r.endDelayTicks.toFixed(1) + " ticks" : "n/a"}</td>`

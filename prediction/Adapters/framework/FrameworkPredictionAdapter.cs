@@ -8,6 +8,7 @@ using UnityEngine;
 namespace PredictionBench
 {
     // Its actors are read in Arena/ or ArenaSearch/FrameworkArenaAdapter.cs, whichever arena the player is built with.
+    [DefaultExecutionOrder(-10001)]
     public partial class FrameworkPredictionAdapter : PredictionAdapter
     {
         // What the match did over the measured window, read at its ends and once a frame, outside the simulation.

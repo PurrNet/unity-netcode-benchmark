@@ -158,6 +158,17 @@ def render(source, output):
                     if role == 'client' and counted and all(peer['forwardCalls'] > 0 for peer in peers) else None)
                 sample['endDelayTicks'] = (statistics.mean(window['delayTicks'] for window in windows)
                     if role == 'client' and all(window.get('delayTicks') is not None for window in windows) else None)
+                resps = [peer.get('responsiveness') or {} for peer in peers]
+                has_input = role == 'client' and all((r.get('inputSamples') or 0) > 0 for r in resps)
+                has_remote = role == 'client' and all((r.get('remoteUpdateSamples') or 0) > 0 for r in resps)
+                sample['inputToScreenAvgMs'] = statistics.mean(r['inputToScreenAvgMs'] for r in resps) if has_input else None
+                sample['inputToScreenP50Ms'] = statistics.mean(r['inputToScreenP50Ms'] for r in resps) if has_input else None
+                sample['inputToScreenP95Ms'] = statistics.mean(r['inputToScreenP95Ms'] for r in resps) if has_input else None
+                sample['remoteUpdateHz'] = statistics.mean(r['remoteUpdateHz'] for r in resps) if has_remote else None
+                sample['remoteUpdateGapAvgMs'] = statistics.mean(r['remoteUpdateGapAvgMs'] for r in resps) if has_remote else None
+                sample['remoteUpdateGapP50Ms'] = statistics.mean(r['remoteUpdateGapP50Ms'] for r in resps) if has_remote else None
+                sample['remoteUpdateGapP95Ms'] = statistics.mean(r['remoteUpdateGapP95Ms'] for r in resps) if has_remote else None
+                sample['remoteTicksPerUpdate'] = statistics.mean(r['remoteTicksPerUpdate'] for r in resps) if has_remote else None
                 sample['gcBytesPerSecond'] = statistics.mean(peer['load']['gcAllocBytes'] / peer['load']['wallSeconds'] for peer in peers)
                 sample['machinePercent'] = machine_use(folder, 'machine-server.json' if role == 'server' else 'machine-[0-9]*.json')
                 arenas = [peer['arena']['ticksPerSecond'] for peer in peers] if case.get('workload') == BENCH.ARENA else []
@@ -223,14 +234,15 @@ def render(source, output):
         if not rows:
             continue
         lines += ['', f'## Client prediction ({title})', '',
-                  'Each adapter counts replays differently. The ratio averages replay calls divided by forward calls per client. Unconfirmed ticks measure the average prediction lead. Input delay is sampled at the end of the window. A changing sequence number makes even held buttons a new input.', '',
-                  '| Adapter | Workload | Clients | Hz | Objects | RTT ms | Loss % | Replays per forward call | Unconfirmed ticks | End input delay (ticks) |',
-                  '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|']
+                  'Each adapter counts replays differently. The ratio averages replay calls divided by forward calls per client. Unconfirmed ticks measure the average prediction lead. Input delay is sampled at the end of the window. Input → screen p50 measures client wall-clock ms from input poll until the local actor reflects it in LateUpdate; remote gap/Hz measure how often each remote player receives a fresh authoritative update in LateUpdate. A changing sequence number makes even held buttons a new input.', '',
+                  '| Adapter | Workload | Clients | Hz | Objects | RTT ms | Loss % | Replays per forward call | Unconfirmed ticks | End input delay (ticks) | Input → screen p50 (ms) | Remote gap avg (ms) | Remote update Hz |',
+                  '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
         for row in rows:
             lines.append('| ' + ' | '.join([row['solution'], row['workload'], str(row['clients']), str(row['tickRate']),
                 str(row['objects']), 'direct' if row['rttMs'] is None else number(row['rttMs']),
                 '-' if row['lossPercent'] is None else number(row['lossPercent']), number(row['replaysPerForward']),
-                number(row['unconfirmedTicks']), number(row['endDelayTicks'])]) + ' |')
+                number(row['unconfirmedTicks']), number(row['endDelayTicks']),
+                number(row.get('inputToScreenP50Ms')), number(row.get('remoteUpdateGapAvgMs')), number(row.get('remoteUpdateHz'))]) + ' |')
     lines += ['', '## Adapter semantics', '']
     for solution in sorted({row['solution'] for row in aggregates}):
         row = next(row for row in aggregates if row['solution'] == solution)
@@ -252,7 +264,7 @@ def render(source, output):
     if failures:
         lines += ['', '## Incomplete cases', '']
         lines += [f'- {item["case"]["solution"]}, {item["case"]["clients"]} clients, {item["case"]["objects"]} objects, case {item["case"]["id"]}: {item["error"]}' for item in failures]
-    lines += ['', 'Raw JSON contains per-peer counters, exact final state, native PurrDiction pass telemetry and build/source provenance. Validation happens after timing and requires every final state to equal server authority. This does not measure visual correction quality, input-to-display latency, physics interactions, or history growth under long latency.', '']
+    lines += ['', 'Raw JSON contains per-peer counters, exact final state, responsiveness timings, native PurrDiction pass telemetry and build/source provenance. Validation happens after timing and requires every final state to equal server authority. This does not measure visual correction quality, physics interactions, or history growth under long latency.', '']
     (output / 'latest.md').write_text('\n'.join(lines))
     # Standalone artifact: no external dependencies, script tags or injected report HTML.
     def table(scope):

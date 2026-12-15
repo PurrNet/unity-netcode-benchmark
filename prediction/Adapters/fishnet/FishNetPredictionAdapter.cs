@@ -74,6 +74,19 @@ namespace PredictionBench
         private FishNetArenaWorld World => _world ? _world : _world = FindFirstObjectByType<FishNetArenaWorld>();
         public override int ArenaTick => Config.Arena && World ? World.arenaTick : 0;
         public override void ReadArena(ArenaWorld into) => World.Load(into);
+        public override int ReadPlayerSequences(int[] sequences)
+        {
+            if (!Config.Arena || FishNetArenaWorld.Actors == null || FishNetArenaWorld.Actors.Length < sequences.Length) return -1;
+            int own = -1;
+            for (int i = 0; i < sequences.Length; i++)
+            {
+                var a = FishNetArenaWorld.Actors[i];
+                if (!a || !a.IsSpawned) return -1;
+                sequences[i] = a.actor.lastSequence;
+                if (a.IsOwner) own = i;
+            }
+            return own;
+        }
         public override PawnSnapshot[] Snapshot() => Config.Arena
             ? FishNetArenaWorld.Actors.Where(a => a && a.IsSpawned).Select(a => new PawnSnapshot { index = a.Index, owned = a.IsOwner,
                 state = new DriveState { x = a.actor.x, z = a.actor.z, lastSequence = a.actor.lastSequence } }).ToArray()

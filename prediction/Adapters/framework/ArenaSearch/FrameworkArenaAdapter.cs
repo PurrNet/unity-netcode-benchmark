@@ -9,6 +9,8 @@ namespace PredictionBench
         public override string Solution => "framework-search";
 
         private FrameworkArenaBody[] _actors = Array.Empty<FrameworkArenaBody>();
+        private FrameworkArenaPilot[] _pilots;
+        private int _ownPlayerIndex = -1;
 
         private static int LastSequence(FrameworkArenaBody actor) => actor.GetComponent<FrameworkArenaPilot>().lastSequence;
 
@@ -31,6 +33,32 @@ namespace PredictionBench
             var flying = 0;
             foreach (var shot in PurrNet.Simulation.Match.FindAll<FrameworkArenaShot>())
                 into.shots[flying++] = new ArenaShot { x = shot.x, z = shot.z, aim = shot.aim, life = shot.life, owner = shot.owner };
+        }
+
+        public override int ReadPlayerSequences(int[] sequences)
+        {
+            if (!Config.Arena) return -1;
+            if (_pilots == null || _pilots.Length != sequences.Length || _ownPlayerIndex < 0)
+            {
+                FindActors();
+                if (_actors.Length != Config.objects) return -1;
+                _pilots = new FrameworkArenaPilot[sequences.Length];
+                _ownPlayerIndex = -1;
+                for (int i = 0; i < _actors.Length; i++)
+                {
+                    var a = _actors[i];
+                    if (a && a.index >= 0 && a.index < sequences.Length)
+                    {
+                        _pilots[a.index] = a.GetComponent<FrameworkArenaPilot>();
+                        if (a.isOwner) _ownPlayerIndex = a.index;
+                    }
+                }
+                for (int i = 0; i < _pilots.Length; i++)
+                    if (!_pilots[i]) { _pilots = null; _ownPlayerIndex = -1; return -1; }
+            }
+            for (int i = 0; i < _pilots.Length; i++)
+                sequences[i] = _pilots[i].lastSequence;
+            return _ownPlayerIndex;
         }
 
         private PawnSnapshot[] ArenaSnapshot()

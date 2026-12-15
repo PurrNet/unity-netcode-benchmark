@@ -181,6 +181,20 @@ namespace PredictionBench
                     life = pair.Component.Life, owner = pair.Component.Owner };
         }
 
+        public override int ReadPlayerSequences(int[] sequences)
+        {
+            if (!Config.Arena || !Running || _runner.Game.Frames.Predicted == null) return -1;
+            int own = -1, n = sequences.Length;
+            foreach (var pair in _runner.Game.Frames.Predicted.GetComponentIterator<ArenaPawn>())
+            {
+                var a = pair.Component;
+                if (a.Index < 0 || a.Index >= n) continue;
+                sequences[a.Index] = a.LastSequence;
+                if (_runner.Session.IsLocalPlayer(a.Player)) own = a.Index;
+            }
+            return own;
+        }
+
         public override PawnSnapshot[] Snapshot() => Config.Arena ? Actors().Select(a => new PawnSnapshot { index = a.Index,
             owned = _runner.Session.IsLocalPlayer(a.Player), state = new DriveState { x = a.X, z = a.Z, lastSequence = a.LastSequence } }).ToArray() : Pawns().Select(p => new PawnSnapshot {
             index = p.Index, owned = _runner.Session.IsLocalPlayer(p.Player), state = new DriveState { x = p.X, z = p.Z, lastSequence = p.LastSequence,

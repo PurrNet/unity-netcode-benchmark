@@ -51,6 +51,8 @@ namespace PredictionBench
         // The arena as this peer has it: its tick, and all of it put in `into`.
         public virtual int ArenaTick => 0;
         public virtual void ReadArena(ArenaWorld into) => throw new NotSupportedException(Solution + " doesn't play the arena");
+        // Zero-allocation read of each player actor's visible lastSequence (indices 0..clients-1); returns this peer's own index or -1.
+        public virtual int ReadPlayerSequences(int[] sequences) => -1;
         public virtual void BeginWorkCounters() { }
         public virtual string EndWorkCounters() => null;
         public virtual void BeginDiagnostics() { }

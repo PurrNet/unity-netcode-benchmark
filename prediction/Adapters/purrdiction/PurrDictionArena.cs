@@ -55,6 +55,20 @@ namespace PredictionBench
         public int Tick => World ? World.currentState.tick : 0;
         public void Read(ArenaWorld into) => PurrDictionArenaWorld.Load(into, Tick);
 
+        public int ReadPlayerSequences(int[] sequences)
+        {
+            if (PurrDictionArenaWorld.Actors == null || PurrDictionArenaWorld.Actors.Length < sequences.Length) return -1;
+            int own = -1;
+            for (int i = 0; i < sequences.Length; i++)
+            {
+                var a = PurrDictionArenaWorld.Actors[i];
+                if (!a || !a.predictionManager) return -1;
+                sequences[i] = a.currentState.actor.lastSequence;
+                if (a.IsOwner()) own = i;
+            }
+            return own;
+        }
+
         public PawnSnapshot[] Snapshot() => PurrDictionArenaWorld.Actors.Where(a => a && a.predictionManager).Select(a => new PawnSnapshot {
             index = a.Index, owned = a.IsOwner(), state = new DriveState { x = a.currentState.actor.x, z = a.currentState.actor.z,
                 lastSequence = a.currentState.actor.lastSequence } }).ToArray();

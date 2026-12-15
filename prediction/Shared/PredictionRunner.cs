@@ -1,11 +1,13 @@
 using System;
 using System.Collections;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
 using PurrNet.NetBench;
 using UnityEngine;
 using UnityEngine.Networking;
+using Debug = UnityEngine.Debug;
 
 namespace PredictionBench
 {
@@ -35,6 +37,22 @@ namespace PredictionBench
         public LoadStats load;
         public PawnSnapshot[] finalState;
         public ArenaReport arena;
+        public ResponsivenessReport responsiveness;
+    }
+
+    [Serializable]
+    public class ResponsivenessReport
+    {
+        public double inputToScreenAvgMs;
+        public double inputToScreenP50Ms;
+        public double inputToScreenP95Ms;
+        public int inputSamples;
+        public double remoteUpdateHz;
+        public double remoteUpdateGapAvgMs;
+        public double remoteUpdateGapP50Ms;
+        public double remoteUpdateGapP95Ms;
+        public double remoteTicksPerUpdate;
+        public int remoteUpdateSamples;
     }
 
     [Serializable]
@@ -48,6 +66,7 @@ namespace PredictionBench
         public long kills, deaths, shots;
     }
 
+    [DefaultExecutionOrder(10000)]
     public class PredictionRunner : MonoBehaviour
     {
         [Serializable]
@@ -71,6 +90,13 @@ namespace PredictionBench
         private readonly LoadSampler _sampler = new LoadSampler();
         private string _error;
         private double _settled;
+        private int[] _seqNow, _prevRemoteSeq;
+        private long[] _lastRemoteChangeAt;
+        private double[] _inputLatencies, _remoteGaps;
+        private int _prevOwnSeq, _inputLatencyCount, _remoteGapCount;
+        private long _remoteTickStepsSum;
+        private bool _respInitialized;
+        private static readonly double TicksToMs = 1000.0 / Stopwatch.Frequency;
 
         private void Awake()
         {
@@ -183,6 +209,7 @@ namespace PredictionBench
             GC.WaitForPendingFinalizers();
             GC.Collect();
             _report.rttMs = adapter.RttMs;
+            PrepareResponsiveness();
             adapter.BeginWorkCounters();
             adapter.BeginDiagnostics();
             PredictionWorkload.Begin();
@@ -202,6 +229,7 @@ namespace PredictionBench
             double ticksPerSecond = (adapter.ArenaTick - arenaTick) / (LoadSampler.MonotonicSeconds() - started);
             _report.cpuMetricsAvailable = _report.load.cpuPercent >= 0;
             PredictionWorkload.Sampling = false;
+            _report.responsiveness = BuildResponsiveness();
             _report.diagnosticJson = adapter.EndDiagnostics();
             _report.workCountersJson = adapter.EndWorkCounters();
             _report.matchWindowJson = adapter.MatchWindowJson();
@@ -313,6 +341,100 @@ namespace PredictionBench
                 { _report.success = false; _report.error = "Final barrier: " + request.error; WriteReport(); }
             }
             Application.Quit(_report.success ? 0 : 1);
+        }
+
+        private void PrepareResponsiveness()
+        {
+            _respInitialized = false;
+            _prevOwnSeq = -1;
+            _inputLatencyCount = 0;
+            _remoteGapCount = 0;
+            _remoteTickStepsSum = 0;
+            if (adapter.Server || !_config.Arena || _config.clients <= 0) return;
+            _seqNow = new int[_config.clients];
+            _prevRemoteSeq = new int[_config.clients];
+            _lastRemoteChangeAt = new long[_config.clients];
+            int inputCap = Math.Max(4096, (int)Math.Ceiling(_config.tickRate * _config.seconds) + 2048);
+            int remoteCap = Math.Max(4096, Math.Max(1, _config.clients - 1) * (int)Math.Ceiling(_config.tickRate * _config.seconds) + 4096);
+            _inputLatencies = new double[inputCap];
+            _remoteGaps = new double[remoteCap];
+        }
+
+        private void LateUpdate()
+        {
+            if (!PredictionWorkload.Sampling || _seqNow == null) return;
+            int own = adapter.ReadPlayerSequences(_seqNow);
+            if (own < 0 || own >= _seqNow.Length) return;
+            long now = Stopwatch.GetTimestamp();
+            if (!_respInitialized)
+            {
+                _prevOwnSeq = _seqNow[own];
+                Array.Copy(_seqNow, _prevRemoteSeq, _seqNow.Length);
+                _respInitialized = true;
+                return;
+            }
+            int ownSeq = _seqNow[own];
+            if (ownSeq > _prevOwnSeq)
+            {
+                for (int s = _prevOwnSeq + 1; s <= ownSeq; s++)
+                {
+                    if (PredictionWorkload.TryGetInputTimestamp(s, out long sentAt) && now >= sentAt && _inputLatencyCount < _inputLatencies.Length)
+                        _inputLatencies[_inputLatencyCount++] = (now - sentAt) * TicksToMs;
+                }
+                _prevOwnSeq = ownSeq;
+            }
+            for (int i = 0; i < _seqNow.Length; i++)
+            {
+                if (i == own) continue;
+                int cur = _seqNow[i];
+                int prev = _prevRemoteSeq[i];
+                if (cur <= prev) continue;
+                long last = _lastRemoteChangeAt[i];
+                if (last > 0 && now >= last && _remoteGapCount < _remoteGaps.Length)
+                {
+                    _remoteGaps[_remoteGapCount++] = (now - last) * TicksToMs;
+                    _remoteTickStepsSum += cur - prev;
+                }
+                _lastRemoteChangeAt[i] = now;
+                _prevRemoteSeq[i] = cur;
+            }
+        }
+
+        private ResponsivenessReport BuildResponsiveness()
+        {
+            if (_seqNow == null || (_inputLatencyCount == 0 && _remoteGapCount == 0)) return null;
+            var result = new ResponsivenessReport { inputSamples = _inputLatencyCount, remoteUpdateSamples = _remoteGapCount };
+            if (_inputLatencyCount > 0)
+            {
+                double sum = 0;
+                for (int i = 0; i < _inputLatencyCount; i++) sum += _inputLatencies[i];
+                Array.Sort(_inputLatencies, 0, _inputLatencyCount);
+                result.inputToScreenAvgMs = sum / _inputLatencyCount;
+                result.inputToScreenP50Ms = Percentile(_inputLatencies, _inputLatencyCount, 0.50);
+                result.inputToScreenP95Ms = Percentile(_inputLatencies, _inputLatencyCount, 0.95);
+            }
+            if (_remoteGapCount > 0)
+            {
+                double sum = 0;
+                for (int i = 0; i < _remoteGapCount; i++) sum += _remoteGaps[i];
+                Array.Sort(_remoteGaps, 0, _remoteGapCount);
+                double avg = sum / _remoteGapCount;
+                result.remoteUpdateGapAvgMs = avg;
+                result.remoteUpdateGapP50Ms = Percentile(_remoteGaps, _remoteGapCount, 0.50);
+                result.remoteUpdateGapP95Ms = Percentile(_remoteGaps, _remoteGapCount, 0.95);
+                result.remoteUpdateHz = avg > 0 ? 1000.0 / avg : 0;
+                result.remoteTicksPerUpdate = (double)_remoteTickStepsSum / _remoteGapCount;
+            }
+            return result;
+        }
+
+        private static double Percentile(double[] sorted, int count, double p)
+        {
+            if (count <= 0) return 0;
+            int idx = (int)Math.Ceiling(p * count) - 1;
+            if (idx < 0) idx = 0;
+            if (idx >= count) idx = count - 1;
+            return sorted[idx];
         }
 
         private ArenaWorld ReadWorld()

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 
 namespace PredictionBench
 {
@@ -27,11 +28,33 @@ namespace PredictionBench
         public static long ForwardCalls, ReplayCalls, AppliedInputs, Corrections;
         public static long OwnedForwardCalls, OwnedReplayCalls;
         public static long CorrectionDistance;
+        private const int InputRingSize = 2048;
+        private const int InputRingMask = InputRingSize - 1;
+        private static readonly int[] InputSubmittedSeq = new int[InputRingSize];
+        private static readonly long[] InputSubmittedTick = new long[InputRingSize];
+
+        public static bool TryGetInputTimestamp(int sequence, out long timestamp)
+        {
+            int slot = sequence & InputRingMask;
+            if (InputSubmittedSeq[slot] == sequence)
+            {
+                timestamp = InputSubmittedTick[slot];
+                return timestamp > 0;
+            }
+            timestamp = 0;
+            return false;
+        }
 
         public static DriveInput Next(ref int sequence)
         {
             if (Running) sequence++;
             if (sequence == 0) return default;
+            if (Sampling && Running)
+            {
+                int slot = sequence & InputRingMask;
+                InputSubmittedSeq[slot] = sequence;
+                InputSubmittedTick[slot] = Stopwatch.GetTimestamp();
+            }
             // Once input generation stopped, every tick sends the same last command, which lets go.
             if (!Running) return new DriveInput { sequence = sequence + 1, z = Arena ? ArenaRules.Stop >> 4 : 0 };
             if (Arena)
@@ -95,6 +118,8 @@ namespace PredictionBench
         {
             ForwardCalls = ReplayCalls = AppliedInputs = Corrections = CorrectionDistance = 0;
             OwnedForwardCalls = OwnedReplayCalls = 0;
+            Array.Clear(InputSubmittedSeq, 0, InputSubmittedSeq.Length);
+            Array.Clear(InputSubmittedTick, 0, InputSubmittedTick.Length);
             Sampling = true;
         }
     }
