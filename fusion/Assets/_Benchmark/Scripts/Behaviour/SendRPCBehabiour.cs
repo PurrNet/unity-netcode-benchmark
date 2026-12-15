@@ -99,7 +99,7 @@ public class SendRPCBehabiour : NetworkBehaviour
     private void SomeDataClientRpc(float data)
     {
         if (!Runner.IsServer) BenchRegistry.RpcsReceived++;
-        _text.SetText(data.ToString());
+        if (!BenchRegistry.SkipRpcText) _text.SetText(data.ToString());
     }
 
     [Rpc(sources: RpcSources.All, targets: RpcTargets.StateAuthority)]

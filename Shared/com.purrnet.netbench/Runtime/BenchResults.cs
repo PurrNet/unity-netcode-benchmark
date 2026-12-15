@@ -106,6 +106,7 @@ namespace PurrNet.NetBench
         public int expectedClients;
         public int connectedAtStart;
         public int benchObjects;
+        public bool skipRpcText;
         public double benchSeconds;
         public double warmupSeconds;
         public string error;

@@ -79,6 +79,15 @@ class Plans(unittest.TestCase):
                 cmd, _, _ = fleet.player_command(case, role, 1, 1, Path.cwd(), env)
                 self.assertEqual(cmd[cmd.index('-benchObjects') + 1], objects)
 
+    def test_rpc_text_is_opt_in_for_every_role(self):
+        env = environment(SERVER_IP='127.0.0.1')
+        case = fleet.make_plan(env)['cases'][0]
+        for role in ('server', 'client', 'loadgen'):
+            for value in ('', 'false', 'true'):
+                env['BENCH_SKIP_RPC_TEXT'] = value
+                cmd, _, _ = fleet.player_command(case, role, 1, 1, Path.cwd(), env)
+                self.assertEqual('-skipRpcText' in cmd, value == 'true')
+
     def test_invalid_inputs_fail_before_building(self):
         for key, value in [('SESSIONS', '0@20'), ('SESSIONS', '10@'), ('SESSIONS', '10@20,10'),
                            ('SESSIONS', '100@20,100@20x2000'), ('SESSIONS', '100@30x0'), ('SESSIONS', '100@30x'),
