@@ -198,14 +198,19 @@ def draw_bar_card(card, date, out):
             continue
 
         val = row["value"]
-        left_edge = xmin if is_log else 0
-        bar_w = (val - left_edge) if not is_log else (val - left_edge)
-        ax.barh(i, bar_w, left=left_edge, height=0.44, color=color, zorder=3,
+        clipped = row.get("clipped", False)
+        draw_val = xmax * 0.80 if clipped else val
+        ax.barh(i, draw_val, height=0.44, color=color, zorder=3,
                 alpha=0.40 if over else 1.0,
                 hatch="///" if over else None,
                 edgecolor=color if over else "none", linewidth=0)
+        if clipped:
+            # Diagonal break slash near the right edge to show bar exceeds axis
+            bx = draw_val * 0.91
+            ax.plot([bx - xmax * 0.012, bx + xmax * 0.012], [i + 0.28, i - 0.28], color=BG, lw=4.5, zorder=5)
+            ax.plot([bx + xmax * 0.008, bx + xmax * 0.032], [i + 0.28, i - 0.28], color=BG, lw=4.5, zorder=5)
         val_text = row.get("value_text") or card["value_format"].format(val)
-        txt_x = (val * 1.14) if is_log else (val + 0.014 * xmax)
+        txt_x = draw_val + 0.014 * xmax
         ax.text(
             txt_x, i, val_text,
             va="center", fontsize=15.5,
@@ -321,21 +326,70 @@ def draw_overview_scaling_card(card, date, out):
         ax_right = px + panel_w - 134
         ax_top = py + 50
         ax_bottom = py + panel_h - 56
-        ax = fig.add_axes(
-            [ax_left / W, 1 - ax_bottom / H, (ax_right - ax_left) / W, (ax_bottom - ax_top) / H],
-            facecolor=PANEL_BG,
-        )
-        is_log = panel.get("log", False)
-        if is_log:
-            ax.set_yscale("log")
-            ax.set_ylim(panel["ymin"], panel["ymax"])
-            ax.set_yticks(panel["ticks"])
-            ax.yaxis.set_major_formatter(ticker.FuncFormatter(panel["tick_fmt"]))
-            ax.yaxis.set_minor_locator(ticker.NullLocator())
+
+        if panel.get("broken_top"):
+            # Two stacked linear axes with a clean // break: top band for state-sync (off-scale), bottom band linear 0..ymax
+            top_h = 44
+            gap_h = 16
+            ax_top_band = fig.add_axes(
+                [ax_left / W, 1 - (ax_top + top_h) / H, (ax_right - ax_left) / W, top_h / H],
+                facecolor=PANEL_BG,
+            )
+            ax = fig.add_axes(
+                [ax_left / W, 1 - ax_bottom / H, (ax_right - ax_left) / W, (ax_bottom - (ax_top + top_h + gap_h)) / H],
+                facecolor=PANEL_BG,
+            )
+            bt = panel["broken_top"]
+            ax_top_band.set_ylim(bt["ymin"], bt["ymax"])
+            ax_top_band.set_yticks(bt["ticks"])
+            ax_top_band.yaxis.set_major_formatter(ticker.FuncFormatter(bt["tick_fmt"]))
+            ax_top_band.set_xlim(-0.15, len(xs) - 0.85)
+            ax_top_band.set_xticks([])
+            ax_top_band.yaxis.grid(True, color="#252d36", linewidth=0.7)
+            ax_top_band.xaxis.grid(True, color="#202730", linewidth=0.5)
+            ax_top_band.set_axisbelow(True)
+            ax_top_band.tick_params(axis="y", length=0, labelsize=9.5, pad=6, colors=MUTED)
+            for spine in ax_top_band.spines.values():
+                spine.set_visible(False)
+            # Subtle dashed divider indicating axis break
+            br_y = ax_top + top_h + gap_h * 0.5
+            fig.add_artist(Line2D(
+                [(ax_left - 8) / W, ax_right / W], [1 - br_y / H, 1 - br_y / H],
+                transform=fig.transFigure, color=DIM, linewidth=0.9, linestyle=(0, (3, 3)),
+            ))
+            text(fig, ax_left - 24, br_y - 6, "//", 8.5, color=DIM, weight="bold")
+            for s in bt["series"]:
+                sol = s["solution"]
+                col = SOL_COLORS[sol]
+                pts = [(xi, v) for xi, v in zip(x_pos, s["values"]) if v is not None]
+                if not pts:
+                    continue
+                sx, sy = zip(*pts)
+                ax_top_band.plot(sx, sy, color=col, lw=1.9, marker="o", ms=4.2, zorder=3)
+                if s.get("timeout_last"):
+                    tx = x_pos[-1]
+                    ax_top_band.plot([sx[-1], tx], [sy[-1], sy[-1]], color=FAIL, lw=1.3, ls=":", alpha=0.8, zorder=2)
+                    ax_top_band.plot(tx, sy[-1], marker="x", ms=7.0, mew=2.0, color=FAIL, zorder=8)
+                    ax_top_band.annotate(
+                        s["end_label"], xy=(tx, sy[-1]), xytext=(8, s.get("label_dy_pts", 0)),
+                        textcoords="offset points", ha="left", va="center",
+                        fontsize=10, color=FAIL, annotation_clip=False,
+                    )
+                else:
+                    ax_top_band.annotate(
+                        s["end_label"], xy=(sx[-1], sy[-1]), xytext=(8, s.get("label_dy_pts", 0)),
+                        textcoords="offset points", ha="left", va="center",
+                        fontsize=10, color=col, annotation_clip=False,
+                    )
         else:
-            ax.set_ylim(0, panel["ymax"])
-            ax.set_yticks(panel["ticks"])
-            ax.yaxis.set_major_formatter(ticker.FuncFormatter(panel["tick_fmt"]))
+            ax = fig.add_axes(
+                [ax_left / W, 1 - ax_bottom / H, (ax_right - ax_left) / W, (ax_bottom - ax_top) / H],
+                facecolor=PANEL_BG,
+            )
+
+        ax.set_ylim(0, panel["ymax"])
+        ax.set_yticks(panel["ticks"])
+        ax.yaxis.set_major_formatter(ticker.FuncFormatter(panel["tick_fmt"]))
 
         ax.set_xlim(-0.15, len(xs) - 0.85)
         ax.set_xticks(x_pos)
@@ -483,17 +537,17 @@ def main():
     pd_bw = series_metric("purrdiction", "client", total_bw_kib)
     fn_bw = series_metric("fishnet", "client", total_bw_kib)
 
-    fw_in = series_metric("framework", "client", lambda r: r.get("inputToScreenP50Ms"))
-    q_in = series_metric("quantum", "client", lambda r: r.get("inputToScreenP50Ms"))
-    fu_in = series_metric("fusion", "client", lambda r: r.get("inputToScreenP50Ms"))
-    pd_in = series_metric("purrdiction", "client", lambda r: r.get("inputToScreenP50Ms"))
-    fn_in = series_metric("fishnet", "client", lambda r: r.get("inputToScreenP50Ms"))
+    fw_heap = series_metric("framework", "client", lambda r: r["managedHeapBytes"] / 1048576 if r.get("managedHeapBytes") else None)
+    q_heap = series_metric("quantum", "client", lambda r: r["managedHeapBytes"] / 1048576 if r.get("managedHeapBytes") else None)
+    fu_heap = series_metric("fusion", "client", lambda r: r["managedHeapBytes"] / 1048576 if r.get("managedHeapBytes") else None)
+    pd_heap = series_metric("purrdiction", "client", lambda r: r["managedHeapBytes"] / 1048576 if r.get("managedHeapBytes") else None)
+    fn_heap = series_metric("fishnet", "client", lambda r: r["managedHeapBytes"] / 1048576 if r.get("managedHeapBytes") else None)
 
     draw_overview_scaling_card(dict(
         slug="00-cheetah-overview",
         cheetah_ver=cheetah_ver,
         title="PurrNet Cheetah: 8 to 64-player prediction scaling",
-        takeaway="Lowest client CPU, server CPU, bandwidth, and GC across 8 to 64 players at 1,024 actors, with 0 ms input delay.",
+        takeaway="Lowest client CPU, server CPU, bandwidth, and heap across 8 to 64 players at 1,024 actors, with 0 ms input delay.",
         clients=clients,
         panels=[
             dict(
@@ -522,35 +576,38 @@ def main():
                 footnote="Quantum: input relay (no game server) · 64p: 60% lower than Fusion*",
             ),
             dict(
-                title="Client bandwidth (down + up)",
-                unit="KiB/s · log scale · lower is better",
-                log=True, ymin=5, ymax=10000, ticks=[10, 100, 1000, 10000],
-                tick_fmt=lambda v, _: f"{int(v):,}",
+                title="Client managed heap",
+                unit="MiB · lower is better",
+                ymax=115, ticks=[0, 25, 50, 75, 100], tick_fmt=lambda v, _: f"{v:g}",
                 series=[
-                    dict(solution="fishnet", values=fn_bw, timeout_last=True, end_label=f"{fn_bw[2]/1024:.1f} MiB/s"),
-                    dict(solution="purrdiction", values=pd_bw, end_label=f"{pd_bw[-1]:.0f} KiB/s"),
-                    dict(solution="quantum", values=q_bw, end_label=f"{q_bw[-1]:.1f} KiB/s", label_dy_pts=4),
-                    dict(solution="framework", values=fw_bw, end_label=f"{fw_bw[-1]:.1f} KiB/s", label_dy_pts=-5),
+                    dict(solution="purrdiction", values=pd_heap, end_label=f"{pd_heap[-1]:.1f} MiB"),
+                    dict(solution="fishnet", values=fn_heap, timeout_last=True, end_label=f"{fn_heap[2]:.0f} MiB timeout"),
+                    dict(solution="fusion", values=fu_heap, overloaded_last=True, end_label=f"{fu_heap[-1]:.1f} MiB*", label_dy_pts=10),
+                    dict(solution="quantum", values=q_heap, end_label=f"{q_heap[-1]:.1f} MiB", label_dy_pts=3),
+                    dict(solution="framework", values=fw_heap, end_label=f"{fw_heap[-1]:.1f} MiB", label_dy_pts=-7),
                 ],
-                footnote="Fusion: Photon Cloud (wire bytes unmeasured) · 47% lower than Quantum, 34× lower than PurrDiction",
+                footnote="Also lowest GC alloc: < 1 KiB/s on both client and server",
             ),
             dict(
-                title="Input-to-screen delay",
-                unit="ms (p50) · log scale · lower is better",
-                log=True, ymin=0.2, ymax=85, ticks=[0.5, 1, 5, 20, 60],
-                tick_fmt=lambda v, _: f"{v:g} ms",
+                title="Client bandwidth (down + up)",
+                unit="KiB/s · linear (broken top) · lower is better",
+                ymax=35, ticks=[0, 15, 30], tick_fmt=lambda v, _: f"{v:g}",
+                broken_top=dict(
+                    ymin=0, ymax=4600, ticks=[500, 3500], tick_fmt=lambda v, _: f"{int(v):,}",
+                    series=[
+                        dict(solution="fishnet", values=fn_bw, timeout_last=True, end_label=f"{fn_bw[2]/1024:.1f} MiB/s", label_dy_pts=2),
+                        dict(solution="purrdiction", values=pd_bw, end_label=f"{pd_bw[-1]:.0f} KiB/s", label_dy_pts=-1),
+                    ],
+                ),
                 series=[
-                    dict(solution="quantum", values=q_in, end_label=f"{q_in[-1]:.1f} ms"),
-                    dict(solution="purrdiction", values=pd_in, end_label=f"{pd_in[-1]:.1f} ms", label_dy_pts=4),
-                    dict(solution="fishnet", values=fn_in, timeout_last=True, end_label=f"timeout", label_dy_pts=-4),
-                    dict(solution="framework", values=fw_in, end_label=f"{fw_in[-1]:.1f} ms", label_dy_pts=2),
-                    dict(solution="fusion", values=fu_in, overloaded_last=True, end_label=f"{fu_in[-1]:.1f} ms*", label_dy_pts=-2),
+                    dict(solution="quantum", values=q_bw, end_label=f"{q_bw[-1]:.1f} KiB/s", label_dy_pts=2),
+                    dict(solution="framework", values=fw_bw, end_label=f"{fw_bw[-1]:.1f} KiB/s", label_dy_pts=-2),
                 ],
-                footnote="Quantum adds 3 ticks (51 ms) input delay · Fusion* remote actors stalled at 3.3 Hz (305 ms)",
+                footnote="Fusion: Photon Cloud (unmeasured) · 47% lower than Quantum, 34× lower than PurrDiction",
             ),
         ],
         note="* Photon Fusion server fell behind 60 fps at 64 players (44.0 ms p95) and throttled remote updates to 3.3 Hz. FishNet overloaded at 8-32 players and timed out at 64.",
-        method=f"Arena (1,024 actors, 60 Hz, 170 ms RTT). PurrNet Cheetah {cheetah_ver} also led GC (< 1 KiB/s client & server) and heap (4.6 MiB client). Identical arena rules across all 5 adapters.",
+        method=f"Arena (1,024 actors, 60 Hz, 170 ms RTT). Input-to-screen delay: PurrNet Cheetah 0.7 ms (0 ticks) vs Photon Quantum 50.7 ms (3 ticks). Identical arena rules across all 5 adapters.",
         footer=footer + " · purrnet.github.io/unity-netcode-benchmark/prediction/",
     ), date, args.out)
 
@@ -597,14 +654,14 @@ def main():
         footer=footer,
     ), date, args.out)
 
-    # 3. Client Bandwidth (64 players, 1,024 actors, log scale, all 5 solutions shown)
+    # 3. Client Bandwidth (64 players, 1,024 actors, linear with clipped bar for PurrDiction, all 5 solutions shown)
     rows = [
         dict(solution="framework", label=label_for("framework"), value=fw_tot,
              value_text=f"{fw_tot:.1f} KiB/s  ({fw_down:.1f} down + {fw_up:.1f} up)"),
         dict(solution="quantum", label=label_for("quantum"), value=q_tot,
              value_text=f"{q_tot:.1f} KiB/s  ({q_down:.1f} down + {q_up:.1f} up)"),
-        dict(solution="purrdiction", label=label_for("purrdiction"), value=pd_tot,
-             value_text=f"{pd_tot:.0f} KiB/s  ({pd_down:.0f} down + {pd_up:.1f} up)"),
+        dict(solution="purrdiction", label=label_for("purrdiction"), value=pd_tot, clipped=True,
+             value_text=f"{pd_tot:.0f} KiB/s  (34× Cheetah)"),
         dict(solution="fusion", label="Photon Fusion*", status="Photon Cloud (wire bytes unmeasured)", status_order=0),
         dict(solution="fishnet", label="FishNet", status="timed out at 64 players (3,060 KiB/s at 32p)", failed=True, status_order=1),
     ]
@@ -614,9 +671,8 @@ def main():
         takeaway=(f"PurrNet Cheetah used {pct_lower(fw_tot, q_tot)}% less total client bandwidth than Photon Quantum "
                   f"and {round(pd_tot / fw_tot)}× less than PurrDiction."),
         kicker="Arena · 1,024 actors · 64 players · 60 Hz · 170 ms RTT · UDP + IPv4 headers included",
-        subtitle="Total client wire traffic (download + upload), KiB/s, log scale, lower is better",
-        rows=rows, log=True, axis_min=5, axis_max=5000, ticks=[10, 100, 1000],
-        tick_fmt=lambda v, _: f"{int(v):,}", value_format="{:.1f}",
+        subtitle="Total client wire traffic (download + upload), KiB/s, lower is better",
+        rows=rows, axis_max=45, tick_step=10, value_format="{:.1f}",
         note="* Photon Fusion routes through Photon Cloud without link byte counters and overloaded on server at 64 players.",
         method=f"PurrNet Cheetah {cheetah_ver} (Protocol 30) includes per-tick 64-bit world hashes and single-drop input redundancy.",
         footer=footer,
