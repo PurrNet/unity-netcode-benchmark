@@ -171,8 +171,11 @@ TEMPLATE = r"""<!doctype html>
   .card[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
   .card h3 { margin: 0; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
   .card h3 small { font-weight: 400; color: var(--muted); font-size: 11px; text-align: right; }
-  .card .cv { position: relative; height: 205px; }
+  .card .cv { position: relative; height: 225px; }
   .card canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 10px; height: 10px; border-radius: 2px; }
 
   .semantics { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
   .semantics li { padding: 8px 12px; background: var(--surface); border: 1px solid var(--ring); border-radius: 6px; color: var(--ink-2); font-size: 13px; }
@@ -202,6 +205,7 @@ TEMPLATE = r"""<!doctype html>
   <section>
     <h2>At a glance <span class="hint">&#xb7; lower is better</span></h2>
     <div class="row"><span class="lbl">Workload</span><div class="seg workloads" role="group" aria-label="Workload"></div></div>
+    <div class="row" id="clients-row" hidden><span class="lbl">Clients</span><div class="seg clients" role="group" aria-label="Clients"></div></div>
     <div class="tablewrap"><table id="winners"></table></div>
     <p class="hint" id="winners-hint"></p>
     <div class="row"><span class="lbl">Peer role</span><div class="seg roles" role="group" aria-label="Peer role"></div></div>
@@ -229,6 +233,7 @@ TEMPLATE = r"""<!doctype html>
         <span class="hint" id="metric-hint"></span>
       </div>
     </div>
+    <div class="legend" id="chart-legend" hidden></div>
     <div class="grid" id="charts"></div>
   </section>
 
@@ -300,6 +305,10 @@ function css(name) { return getComputedStyle(document.documentElement).getProper
 function colorOf(sol) { return css(COLOR_VAR[sol] || "--accent"); }
 function nameOf(sol) { return NAMES[sol] || sol; }
 
+function seriesKey(r) {
+  const rtt = r.rttMs == null ? "direct" : String(r.rttMs);
+  return `${r.workload}|${r.objects}|${r.tickRate}|${rtt}`;
+}
 function workloadKey(r) {
   const rtt = r.rttMs == null ? "direct" : String(r.rttMs);
   return `${r.workload}|${r.objects}|${r.clients}|${r.tickRate}|${rtt}`;
@@ -312,32 +321,63 @@ function workloadSub(w) {
   const rtt = w.rttMs == null ? "direct" : `${w.rttMs} ms RTT`;
   return `${w.clients} clients \u00b7 ${w.tickRate} Hz \u00b7 ${rtt}`;
 }
+function seriesSub(s) {
+  const rtt = s.rttMs == null ? "direct" : `${s.rttMs} ms RTT`;
+  const cLabel = s.clientCounts.length > 1
+    ? `${s.clientCounts[0]}\u2013${s.clientCounts[s.clientCounts.length - 1]} clients`
+    : `${s.clientCounts[0]} clients`;
+  return `${cLabel} \u00b7 ${s.tickRate} Hz \u00b7 ${rtt}`;
+}
 
 const solutions = ORDER.filter(s => DATA.groups.some(g => g.solution === s))
   .concat([...new Set(DATA.groups.map(g => g.solution))].filter(s => !ORDER.includes(s)));
 
 const workloadMap = new Map();
+const seriesMap = new Map();
 DATA.groups.forEach(g => {
   const k = workloadKey(g);
   if (!workloadMap.has(k)) {
     workloadMap.set(k, {
-      key: k, workload: g.workload, objects: g.objects,
+      key: k, seriesKey: seriesKey(g), workload: g.workload, objects: g.objects,
       clients: g.clients, tickRate: g.tickRate, rttMs: g.rttMs, lossPercent: g.lossPercent
     });
   }
+  const sk = seriesKey(g);
+  if (!seriesMap.has(sk)) {
+    seriesMap.set(sk, {
+      key: sk, workload: g.workload, objects: g.objects, tickRate: g.tickRate,
+      rttMs: g.rttMs, clientCounts: []
+    });
+  }
+  const ser = seriesMap.get(sk);
+  if (!ser.clientCounts.includes(g.clients)) ser.clientCounts.push(g.clients);
 });
-const workloads = [...workloadMap.values()].sort((a, b) =>
-  a.workload.localeCompare(b.workload) || a.objects - b.objects || a.clients - b.clients || a.tickRate - b.tickRate
+seriesMap.forEach(ser => ser.clientCounts.sort((a, b) => a - b));
+const seriesList = [...seriesMap.values()].sort((a, b) =>
+  a.workload.localeCompare(b.workload) || a.objects - b.objects || a.tickRate - b.tickRate
 );
+const allClientCounts = [...new Set(DATA.groups.map(g => g.clients))].sort((a, b) => a - b);
+
+const defaultSeries = seriesList[seriesList.length - 1];
+const defaultClients = defaultSeries ? defaultSeries.clientCounts[0] : (allClientCounts[0] || 8);
 
 let state = {
-  workload: workloads[workloads.length - 1]?.key || "",
+  series: defaultSeries?.key || "",
+  clients: defaultClients,
   role: "client",
   metric: "cpu",
   normalize: false,
   logscale: false
 };
 const charts = new Map();
+
+function activeWorkload() {
+  const ser = seriesMap.get(state.series);
+  if (!ser) return null;
+  const c = ser.clientCounts.includes(state.clients) ? state.clients : ser.clientCounts[0];
+  const rtt = ser.rttMs == null ? "direct" : String(ser.rttMs);
+  return workloadMap.get(`${ser.workload}|${ser.objects}|${c}|${ser.tickRate}|${rtt}`) || null;
+}
 
 function rowFor(sol, wKey, role) {
   return DATA.groups.find(g => g.solution === sol && workloadKey(g) === wKey && g.role === role) || null;
@@ -368,9 +408,12 @@ function buildHeader() {
   const chips = [];
   if (m.unityVersion) chips.push(`Unity <b>${m.unityVersion}</b>${m.scriptingBackend ? " (" + m.scriptingBackend + ")" : ""}`);
   if (m.cpuModel) chips.push(`Server CPU <b>${m.cpuModel}</b>`);
-  if (workloads.length) {
-    const w0 = workloads[0];
-    chips.push(`Session <b>${w0.clients} clients \u00b7 ${w0.tickRate} Hz${w0.rttMs != null ? " \u00b7 " + w0.rttMs + " ms RTT" : ""}</b>`);
+  if (seriesList.length) {
+    const s0 = seriesList[0];
+    const cSpan = allClientCounts.length > 1
+      ? `${allClientCounts[0]}\u2013${allClientCounts[allClientCounts.length - 1]} clients`
+      : `${allClientCounts[0]} clients`;
+    chips.push(`Session <b>${cSpan} \u00b7 ${s0.tickRate} Hz${s0.rttMs != null ? " \u00b7 " + s0.rttMs + " ms RTT" : ""}</b>`);
   }
   if (m.repeats) chips.push(`Repeats <b>${m.repeats}</b>`);
   chips.push(`Validated <b>${DATA.validatedCases} / ${DATA.totalCases}</b>`);
@@ -394,13 +437,29 @@ function buildHeader() {
 
 function buildControls() {
   document.querySelectorAll(".workloads").forEach(el => {
-    el.innerHTML = workloads.map(w =>
-      `<button type="button" data-w="${w.key}" aria-pressed="${w.key === state.workload}">${workloadLabel(w)}</button>`
+    el.innerHTML = seriesList.map(s =>
+      `<button type="button" data-s="${s.key}" aria-pressed="${s.key === state.series}">${workloadLabel(s)}</button>`
     ).join("");
     el.addEventListener("click", e => {
-      const btn = e.target.closest("button[data-w]");
+      const btn = e.target.closest("button[data-s]");
       if (!btn) return;
-      state.workload = btn.dataset.w;
+      state.series = btn.dataset.s;
+      const ser = seriesMap.get(state.series);
+      if (ser && !ser.clientCounts.includes(state.clients)) state.clients = ser.clientCounts[0];
+      refresh();
+    });
+  });
+
+  const cRow = document.getElementById("clients-row");
+  cRow.hidden = allClientCounts.length <= 1;
+  document.querySelectorAll(".clients").forEach(el => {
+    el.innerHTML = allClientCounts.map(c =>
+      `<button type="button" data-c="${c}" aria-pressed="${c === state.clients}">${c} clients</button>`
+    ).join("");
+    el.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-c]");
+      if (!btn) return;
+      state.clients = Number(btn.dataset.c);
       refresh();
     });
   });
@@ -435,7 +494,8 @@ function buildControls() {
 }
 
 function buildWinners() {
-  const w = workloadMap.get(state.workload);
+  const w = activeWorkload();
+  const wKey = w ? w.key : "";
   const cols = [
     { label: "Lowest CPU %", get: r => r.cpuPercent, fmt: fmtCpu },
     { label: "Lowest Download", get: r => r.downloadBytesPerSecond != null ? r.downloadBytesPerSecond / 1024 : null, fmt: fmtRate },
@@ -445,7 +505,7 @@ function buildWinners() {
   ];
   let html = "<thead><tr><th>Role</th>" + cols.map(c => `<th>${c.label}</th>`).join("") + "</tr></thead><tbody>";
   ROLES.forEach(role => {
-    const rows = solutions.map(s => rowFor(s, state.workload, role.id)).filter(Boolean);
+    const rows = solutions.map(s => rowFor(s, wKey, role.id)).filter(Boolean);
     html += `<tr><td class="name">${role.label}</td>`;
     cols.forEach(col => {
       const valid = rows.filter(r => !isOverloaded(r) && col.get(r) != null);
@@ -462,9 +522,10 @@ function buildWinners() {
 }
 
 function buildScorecard() {
-  const w = workloadMap.get(state.workload);
+  const w = activeWorkload();
+  const wKey = w ? w.key : "";
   const isClient = state.role === "client";
-  const rows = solutions.map(s => ({ sol: s, r: rowFor(s, state.workload, state.role) }));
+  const rows = solutions.map(s => ({ sol: s, r: rowFor(s, wKey, state.role) }));
   const present = rows.map(x => x.r).filter(Boolean);
 
   const bCpu = bestValue(present, r => r.cpuPercent);
@@ -535,93 +596,175 @@ function buildCharts() {
   charts.clear();
 
   const metric = METRICS.find(m => m.id === state.metric);
+  const anyMulti = seriesList.some(s => s.clientCounts.length > 1);
   document.getElementById("metric-hint").textContent = metric.hint;
-  document.getElementById("charts-hint").textContent = `\u00b7 ${state.role === "client" ? "client" : "server"} \u00b7 click a card to inspect full breakdown`;
+  document.getElementById("charts-hint").textContent = anyMulti
+    ? `\u00b7 ${state.role === "client" ? "client" : "server"} scaling over client count \u00b7 click a card to inspect`
+    : `\u00b7 ${state.role === "client" ? "client" : "server"} \u00b7 click a card to inspect full breakdown`;
 
-  workloads.forEach(w => {
+  const legendEl = document.getElementById("chart-legend");
+  legendEl.hidden = !anyMulti;
+  if (anyMulti) {
+    legendEl.innerHTML = solutions.map(s =>
+      `<span><span class="sw" style="background:${colorOf(s)}"></span>${nameOf(s)}</span>`
+    ).join("");
+  }
+
+  seriesList.forEach(ser => {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "card";
-    card.setAttribute("aria-pressed", String(w.key === state.workload));
-    card.innerHTML = `<h3><span>${workloadLabel(w)}</span><small>${workloadSub(w)}</small></h3><div class="cv"><canvas></canvas></div>`;
-    card.addEventListener("click", () => { state.workload = w.key; refresh(); });
-    grid.appendChild(card);
-
-    const fwRow = rowFor("framework", w.key, state.role);
-    const baseVal = fwRow ? metric.get(fwRow) : null;
-    const labels = [];
-    const values = [];
-    const colors = [];
-
-    solutions.forEach(s => {
-      const r = rowFor(s, w.key, state.role);
-      const raw = r ? metric.get(r) : null;
-      if (raw == null) return;
-      let v = raw;
-      if (state.normalize && baseVal != null && baseVal > 0) v = raw / baseVal;
-      if (state.logscale && v <= 0) return;
-      labels.push(nameOf(s));
-      values.push(v);
-      colors.push(colorOf(s));
+    card.setAttribute("aria-pressed", String(ser.key === state.series));
+    card.innerHTML = `<h3><span>${workloadLabel(ser)}</span><small>${seriesSub(ser)}</small></h3><div class="cv"><canvas></canvas></div>`;
+    card.addEventListener("click", () => {
+      state.series = ser.key;
+      if (!ser.clientCounts.includes(state.clients)) state.clients = ser.clientCounts[0];
+      refresh();
     });
+    grid.appendChild(card);
 
     const ctx = card.querySelector("canvas").getContext("2d");
     const gridColor = css("--grid");
     const tickColor = css("--muted");
-    const chart = new Chart(ctx, {
-      type: "bar",
-      data: {
-        labels,
-        datasets: [{
-          data: values,
-          backgroundColor: colors,
-          borderRadius: 4,
-          maxBarThickness: 26
-        }]
-      },
-      options: {
-        indexAxis: "y",
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: ctx => {
-                const v = ctx.parsed.x;
-                return state.normalize ? `${v.toFixed(2)}x Framework` : metric.fmt(v);
+    const rtt = ser.rttMs == null ? "direct" : String(ser.rttMs);
+
+    if (ser.clientCounts.length > 1) {
+      const datasets = [];
+      solutions.forEach(s => {
+        const pts = ser.clientCounts.map(c => {
+          const wk = `${ser.workload}|${ser.objects}|${c}|${ser.tickRate}|${rtt}`;
+          const r = rowFor(s, wk, state.role);
+          const raw = r ? metric.get(r) : null;
+          if (raw == null) return null;
+          if (state.normalize) {
+            const fw = rowFor("framework", wk, state.role);
+            const baseVal = fw ? metric.get(fw) : null;
+            if (baseVal == null || baseVal <= 0) return null;
+            const v = raw / baseVal;
+            return state.logscale && v <= 0 ? null : v;
+          }
+          return state.logscale && raw <= 0 ? null : raw;
+        });
+        if (!pts.some(v => v != null)) return;
+        const col = colorOf(s);
+        datasets.push({
+          label: nameOf(s),
+          data: pts,
+          borderColor: col,
+          backgroundColor: col,
+          borderWidth: 2.2,
+          tension: 0.12,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          spanGaps: false
+        });
+      });
+      const chart = new Chart(ctx, {
+        type: "line",
+        data: { labels: ser.clientCounts.map(c => `${c}c`), datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: items => items.length ? `${ser.clientCounts[items[0].dataIndex]} clients` : "",
+                label: ctx => {
+                  const v = ctx.parsed.y;
+                  if (v == null) return null;
+                  return `${ctx.dataset.label}: ${state.normalize ? v.toFixed(2) + "x Framework" : metric.fmt(v)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { family: "JetBrains Mono, monospace", size: 11 } }
+            },
+            y: {
+              type: state.logscale ? "logarithmic" : "linear",
+              beginAtZero: !state.logscale,
+              grid: { color: gridColor },
+              ticks: {
+                color: tickColor,
+                font: { family: "JetBrains Mono, monospace", size: 11 },
+                callback: v => state.normalize ? v + "x" : (metric.unit === "%" ? v + "%" : v)
               }
             }
           }
+        }
+      });
+      charts.set(ser.key, chart);
+    } else {
+      const wk = `${ser.workload}|${ser.objects}|${ser.clientCounts[0]}|${ser.tickRate}|${rtt}`;
+      const fwRow = rowFor("framework", wk, state.role);
+      const baseVal = fwRow ? metric.get(fwRow) : null;
+      const labels = [];
+      const values = [];
+      const colors = [];
+      solutions.forEach(s => {
+        const r = rowFor(s, wk, state.role);
+        const raw = r ? metric.get(r) : null;
+        if (raw == null) return;
+        let v = raw;
+        if (state.normalize && baseVal != null && baseVal > 0) v = raw / baseVal;
+        if (state.logscale && v <= 0) return;
+        labels.push(nameOf(s));
+        values.push(v);
+        colors.push(colorOf(s));
+      });
+      const chart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{ data: values, backgroundColor: colors, borderRadius: 4, maxBarThickness: 26 }]
         },
-        scales: {
-          x: {
-            type: state.logscale ? "logarithmic" : "linear",
-            beginAtZero: !state.logscale,
-            grid: { color: gridColor },
-            ticks: {
-              color: tickColor,
-              font: { family: "JetBrains Mono, monospace", size: 11 },
-              callback: v => state.normalize ? v + "x" : (metric.unit === "%" ? v + "%" : v)
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const v = ctx.parsed.x;
+                  return state.normalize ? `${v.toFixed(2)}x Framework` : metric.fmt(v);
+                }
+              }
             }
           },
-          y: {
-            grid: { display: false },
-            ticks: {
-              color: css("--ink-2"),
-              font: { family: "Instrument Sans, sans-serif", size: 12 }
+          scales: {
+            x: {
+              type: state.logscale ? "logarithmic" : "linear",
+              beginAtZero: !state.logscale,
+              grid: { color: gridColor },
+              ticks: {
+                color: tickColor,
+                font: { family: "JetBrains Mono, monospace", size: 11 },
+                callback: v => state.normalize ? v + "x" : (metric.unit === "%" ? v + "%" : v)
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { color: css("--ink-2"), font: { family: "Instrument Sans, sans-serif", size: 12 } }
             }
           }
         }
-      }
-    });
-    charts.set(w.key, chart);
+      });
+      charts.set(ser.key, chart);
+    }
   });
 }
 
 function buildDetail() {
-  const w = workloadMap.get(state.workload);
+  const w = activeWorkload();
+  const wKey = w ? w.key : "";
   document.getElementById("detail-title").textContent = w ? `${workloadLabel(w)} \u2014 full breakdown` : "Full breakdown";
   document.getElementById("detail-hint").textContent = w
     ? `All client and server rows for ${workloadLabel(w)} (${workloadSub(w)}).`
@@ -630,7 +773,7 @@ function buildDetail() {
   const rows = [];
   solutions.forEach(s => {
     ["client", "server"].forEach(role => {
-      const r = rowFor(s, state.workload, role);
+      const r = rowFor(s, wKey, role);
       if (r) rows.push(r);
     });
   });
@@ -687,7 +830,14 @@ function buildSemanticsAndNotes() {
 }
 
 function refresh() {
-  document.querySelectorAll(".workloads button[data-w]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.w === state.workload)));
+  const ser = seriesMap.get(state.series);
+  if (ser && !ser.clientCounts.includes(state.clients)) state.clients = ser.clientCounts[0];
+  document.querySelectorAll(".workloads button[data-s]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.s === state.series)));
+  document.querySelectorAll(".clients button[data-c]").forEach(b => {
+    const c = Number(b.dataset.c);
+    b.hidden = ser ? !ser.clientCounts.includes(c) : false;
+    b.setAttribute("aria-pressed", String(c === state.clients));
+  });
   document.querySelectorAll(".roles button[data-r]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.r === state.role)));
   document.querySelectorAll("#metrics button[data-m]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === state.metric)));
   document.getElementById("normalize").setAttribute("aria-pressed", String(state.normalize));
