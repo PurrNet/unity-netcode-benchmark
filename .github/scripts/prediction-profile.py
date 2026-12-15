@@ -124,7 +124,8 @@ def main():
     parser.add_argument('--output', type=Path, default=Path('prediction-native-profile'))
     parser.add_argument('--clients', type=int, default=4)
     parser.add_argument('--ticks', type=int, default=60)
-    parser.add_argument('--objects', type=int, default=128)
+    parser.add_argument('--objects', default='128')
+    parser.add_argument('--rtts', default='')
     parser.add_argument('--seconds', type=float, default=50)
     parser.add_argument('--warmup', type=float, default=20)
     parser.add_argument('--region', default='eu')
@@ -135,7 +136,8 @@ def main():
     spec = importlib.util.spec_from_file_location('prediction_bench', Path(__file__).with_name('prediction-bench.py'))
     bench = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bench)
-    bench.make_plan(args.solution, str(args.clients), str(args.ticks), str(args.objects), 1, args.seconds, args.warmup)
+    bench.make_plan(args.solution, str(args.clients), str(args.ticks), str(args.objects), 1, args.seconds, args.warmup,
+                    rtts=args.rtts or None)
     if args.solution not in bench.SOLUTIONS or not args.player_run.isdigit() or args.seconds < 10:
         parser.error('Select one adapter, a numeric artifact run ID and at least ten measurement seconds')
     duration = min(25, args.seconds - 5)
@@ -231,6 +233,8 @@ def main():
         '--objects', str(args.objects), '--seconds', str(args.seconds), '--warmup', str(args.warmup),
         '--repeats', '1', '--diagnostics', 'off', '--region', args.region,
         '--players', str(args.players.resolve()), '--output', str(output / 'validation')]
+    if args.rtts:
+        sys.argv.extend(['--rtts', args.rtts])
     try:
         bench.main()
     finally:

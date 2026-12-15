@@ -462,10 +462,12 @@ jobs:
           OBJECTS: ${{ inputs.object_counts }}
           SECONDS: ${{ inputs.seconds }}
           WARMUP: ${{ inputs.warmup_seconds }}
+          RTTS: ${{ inputs.rtts }}
           ALL_THREADS: ${{ inputs.profile_all_threads }}
         run: |
           scope=()
           if [[ "$ALL_THREADS" == 'true' ]]; then scope=(--all-threads); fi
+          if [[ -n "$RTTS" ]]; then scope+=(--rtts "$RTTS"); fi
           python3 .github/scripts/prediction-profile.py --dry-run --solution "$SOLUTION" --player-run "$PLAYER_RUN" --players profile-players --clients "$CLIENTS" --ticks "$TICKS" --objects "$OBJECTS" --seconds "$SECONDS" --warmup "$WARMUP" "${scope[@]}"
       - uses: actions/download-artifact@v8
         with:
@@ -491,11 +493,13 @@ jobs:
           SECONDS: ${{ inputs.seconds }}
           WARMUP: ${{ inputs.warmup_seconds }}
           REGION: ${{ inputs.region }}
+          RTTS: ${{ inputs.rtts }}
           ALL_THREADS: ${{ inputs.profile_all_threads }}
         run: |
           chmod +x "profile-players/$SOLUTION/PredictionBench"
           scope=()
           if [[ "$ALL_THREADS" == 'true' ]]; then scope=(--all-threads); fi
+          if [[ -n "$RTTS" ]]; then scope+=(--rtts "$RTTS"); fi
           sudo python3 .github/scripts/prediction-profile.py --solution "$SOLUTION" --player-run "$PLAYER_RUN" --players profile-players --perf "$NATIVE_PERF" --clients "$CLIENTS" --ticks "$TICKS" --objects "$OBJECTS" --seconds "$SECONDS" --warmup "$WARMUP" --region "$REGION" "${scope[@]}"
       - name: Make diagnostic output readable by the runner
         if: always()
