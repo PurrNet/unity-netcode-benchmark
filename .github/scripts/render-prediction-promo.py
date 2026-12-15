@@ -537,17 +537,22 @@ def main():
     pd_bw = series_metric("purrdiction", "client", total_bw_kib)
     fn_bw = series_metric("fishnet", "client", total_bw_kib)
 
-    fw_heap = series_metric("framework", "client", lambda r: r["managedHeapBytes"] / 1048576 if r.get("managedHeapBytes") else None)
-    q_heap = series_metric("quantum", "client", lambda r: r["managedHeapBytes"] / 1048576 if r.get("managedHeapBytes") else None)
-    fu_heap = series_metric("fusion", "client", lambda r: r["managedHeapBytes"] / 1048576 if r.get("managedHeapBytes") else None)
-    pd_heap = series_metric("purrdiction", "client", lambda r: r["managedHeapBytes"] / 1048576 if r.get("managedHeapBytes") else None)
-    fn_heap = series_metric("fishnet", "client", lambda r: r["managedHeapBytes"] / 1048576 if r.get("managedHeapBytes") else None)
+    def perceived_delay_ms(r):
+        if not r or r.get("inputToScreenP50Ms") is None or r.get("remoteUpdateGapAvgMs") is None:
+            return None
+        return r["inputToScreenP50Ms"] + r["remoteUpdateGapAvgMs"]
+
+    fw_del = series_metric("framework", "client", perceived_delay_ms)
+    q_del = series_metric("quantum", "client", perceived_delay_ms)
+    fu_del = series_metric("fusion", "client", perceived_delay_ms)
+    pd_del = series_metric("purrdiction", "client", perceived_delay_ms)
+    fn_del = series_metric("fishnet", "client", perceived_delay_ms)
 
     draw_overview_scaling_card(dict(
         slug="00-cheetah-overview",
         cheetah_ver=cheetah_ver,
         title="PurrNet Cheetah: 8 to 64-player prediction scaling",
-        takeaway="Lowest client CPU, server CPU, bandwidth, and heap across 8 to 64 players at 1,024 actors, with 0 ms input delay.",
+        takeaway="Lowest client CPU, server CPU, bandwidth, and GC across 8 to 64 players at 1,024 actors, with 0 ms input delay.",
         clients=clients,
         panels=[
             dict(
@@ -576,17 +581,17 @@ def main():
                 footnote="Quantum: input relay (no game server) · 64p: 60% lower than Fusion*",
             ),
             dict(
-                title="Client managed heap",
-                unit="MiB · lower is better",
-                ymax=115, ticks=[0, 25, 50, 75, 100], tick_fmt=lambda v, _: f"{v:g}",
+                title="Perceived delay (input + remote gap)",
+                unit="ms · lower is better",
+                ymax=340, ticks=[0, 80, 160, 240, 320], tick_fmt=lambda v, _: f"{v:g} ms",
                 series=[
-                    dict(solution="purrdiction", values=pd_heap, end_label=f"{pd_heap[-1]:.1f} MiB"),
-                    dict(solution="fishnet", values=fn_heap, timeout_last=True, end_label=f"{fn_heap[2]:.0f} MiB timeout"),
-                    dict(solution="fusion", values=fu_heap, overloaded_last=True, end_label=f"{fu_heap[-1]:.1f} MiB*", label_dy_pts=10),
-                    dict(solution="quantum", values=q_heap, end_label=f"{q_heap[-1]:.1f} MiB", label_dy_pts=3),
-                    dict(solution="framework", values=fw_heap, end_label=f"{fw_heap[-1]:.1f} MiB", label_dy_pts=-7),
+                    dict(solution="fusion", values=fu_del, overloaded_last=True, end_label=f"{fu_del[-1]:.0f} ms*"),
+                    dict(solution="quantum", values=q_del, end_label=f"{q_del[-1]:.0f} ms", label_dy_pts=8),
+                    dict(solution="framework", values=fw_del, end_label=f"{fw_del[-1]:.0f} ms", label_dy_pts=4),
+                    dict(solution="fishnet", values=fn_del, timeout_last=True, end_label=f"{fn_del[2]:.0f} ms timeout", label_dy_pts=-3),
+                    dict(solution="purrdiction", values=pd_del, end_label=f"{pd_del[-1]:.0f} ms", label_dy_pts=-9),
                 ],
-                footnote="Also lowest GC alloc: < 1 KiB/s on both client and server",
+                footnote="Own input-to-screen + remote auth update interval (excludes 170 ms RTT)",
             ),
             dict(
                 title="Client bandwidth (down + up)",
@@ -606,8 +611,8 @@ def main():
                 footnote="Fusion: Photon Cloud (unmeasured) · 47% lower than Quantum, 34× lower than PurrDiction",
             ),
         ],
-        note="* Photon Fusion server fell behind 60 fps at 64 players (44.0 ms p95) and throttled remote updates to 3.3 Hz. FishNet overloaded at 8-32 players and timed out at 64.",
-        method=f"Arena (1,024 actors, 60 Hz, 170 ms RTT). Input-to-screen delay: PurrNet Cheetah 0.7 ms (0 ticks) vs Photon Quantum 50.7 ms (3 ticks). Identical arena rules across all 5 adapters.",
+        note="* Photon Fusion server fell behind 60 fps at 64 players (44.0 ms p95) and throttled remote updates to 3.3 Hz (305 ms gaps). FishNet timed out at 64.",
+        method=f"Arena (1,024 actors, 60 Hz, 170 ms RTT). PurrNet Cheetah {cheetah_ver} also led GC (< 1 KiB/s client & server) and heap (4.6 MiB client). Identical arena rules across all 5 adapters.",
         footer=footer + " · purrnet.github.io/unity-netcode-benchmark/prediction/",
     ), date, args.out)
 
