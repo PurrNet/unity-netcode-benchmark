@@ -2,7 +2,8 @@
 """Render PurrNet Cheetah promotional PNG/SVG charts from docs/prediction/latest.json.
 
 Matches the visual language of render-promo.py (1920x1080 dark canvas, PurrNet logo,
-coral-orange highlight, slate-grey competitors, hatched bars for overloaded cases).
+coral-orange highlight, hatched bars for overloaded cases) while showing all 5 solutions
+and 8-64 player scaling curves without hiding any competitor.
 
 Usage:
   python .github/scripts/render-prediction-promo.py
@@ -25,13 +26,15 @@ ROOT = Path(__file__).resolve().parents[2]
 LOGO = ROOT / "docs/promo/assets/purrnet-logo-orange.png"
 
 BG = "#111417"
+PANEL_BG = "#161a1f"
+PANEL_BORDER = "#272f37"
 INK = "#f5f2ea"
 MUTED = "#adb4bb"
+DIM = "#757e87"
 GRID = "#343d45"
 ORANGE = "#ff854c"
 OTHER = "#8b9298"
-OTHER_LIGHT = "#c2c8ce"
-OTHER_DIM = "#6a7279"
+FAIL = "#f87171"
 W, H = 1920, 1080
 
 NAMES = {
@@ -41,6 +44,16 @@ NAMES = {
     "purrdiction": "PurrDiction",
     "fishnet": "FishNet",
 }
+
+SOL_COLORS = {
+    "framework": "#ff854c",
+    "quantum": "#a78bfa",
+    "fusion": "#f472b6",
+    "purrdiction": "#34d399",
+    "fishnet": "#60a5fa",
+}
+
+ORDER = ("framework", "quantum", "fusion", "purrdiction", "fishnet")
 
 
 def setup_fonts(family=None):
@@ -89,16 +102,18 @@ def draw_chrome(fig, title, takeaway, kicker, subtitle, note, method, footer, da
     text(fig, 373, 72, "Unity prediction benchmark", 13, color=MUTED)
     text(fig, 1816, 72, date, 13, color=MUTED, ha="right")
     line(fig, 104, 120, 1816, 120)
-    text(fig, 102, 162, title, 35, weight="bold")
-    text(fig, 104, 240, takeaway, 18, color=ORANGE)
-    text(fig, 104, 293, kicker, 13, color=MUTED)
-    text(fig, 104, 359, subtitle, 13, color=MUTED)
+    text(fig, 102, 158, title, 34, weight="bold")
+    text(fig, 104, 232, takeaway, 17.5, color=ORANGE)
+    if kicker:
+        text(fig, 104, 282, kicker, 12.5, color=MUTED)
+    if subtitle:
+        text(fig, 104, 344, subtitle, 12.5, color=MUTED)
     if note:
-        text(fig, 104, 861, note, 12, color=MUTED)
+        text(fig, 104, 864, note, 11.5, color=MUTED)
     if method:
-        text(fig, 104, 900, method, 12, color=MUTED)
+        text(fig, 104, 902, method, 11.5, color=MUTED)
     line(fig, 104, 950, 1816, 950)
-    text(fig, 104, 975, footer, 12, color=MUTED)
+    text(fig, 104, 974, footer, 11.5, color=MUTED)
 
 
 def axis_range(values, minimum, step):
@@ -112,49 +127,89 @@ def axis_range(values, minimum, step):
 
 
 def draw_bar_card(card, date, out):
+    """Horizontal bar card showing all 5 solutions (numeric bars + explicit status rows)."""
     fig = plt.figure(figsize=(16, 9), dpi=120, facecolor=BG)
     draw_chrome(fig, card["title"], card["takeaway"], card["kicker"], card["subtitle"],
                 card["note"], card["method"], card["footer"], date)
 
     plot_left, plot_width = 560, 1106
-    ax = fig.add_axes([plot_left / W, 1 - 804 / H, plot_width / W, 384 / H], facecolor=BG)
-    rows = sorted(card["rows"], key=lambda r: (1 if r.get("overloaded") else 0, r["value"]) if card.get("healthy_first") else r["value"])
-    ax.set_xlim(0, card["axis_max"])
+    ax = fig.add_axes([plot_left / W, 1 - 808 / H, plot_width / W, 404 / H], facecolor=BG)
+
+    def sort_key(r):
+        if r.get("status"):
+            return (2, r.get("status_order", 0), 0)
+        if card.get("healthy_first"):
+            return (1 if r.get("overloaded") else 0, r["value"], 0)
+        return (0, r["value"], 0)
+
+    rows = sorted(card["rows"], key=sort_key)
+    is_log = card.get("log", False)
+    if is_log:
+        ax.set_xscale("log")
+        ax.set_xlim(card["axis_min"], card["axis_max"])
+        ax.set_xticks(card["ticks"])
+        ax.xaxis.set_major_formatter(ticker.FuncFormatter(card["tick_fmt"]))
+        ax.xaxis.set_minor_locator(ticker.NullLocator())
+    else:
+        ax.set_xlim(0, card["axis_max"])
+        ax.xaxis.set_major_locator(ticker.MultipleLocator(card["tick_step"]))
+        ax.xaxis.set_major_formatter(ticker.StrMethodFormatter("{x:g}"))
+
     ax.set_ylim(-0.5, len(rows) - 0.5)
     ax.invert_yaxis()
     ax.set_axisbelow(True)
-    ax.xaxis.set_major_locator(ticker.MultipleLocator(card["tick_step"]))
-    ax.xaxis.set_major_formatter(ticker.StrMethodFormatter("{x:g}"))
     ax.xaxis.grid(True, color=GRID, linewidth=0.7)
     ax.tick_params(axis="x", length=0, labelsize=12, pad=12)
     ax.set_yticks([])
     for spine in ax.spines.values():
         spine.set_visible(False)
 
-    bar_h = min(0.46, 0.44 * max(len(rows), 3) / max(len(rows), 3))
+    xmin, xmax = ax.get_xlim()
+    def x_at_px(px):
+        frac = (px - plot_left) / plot_width
+        if is_log:
+            return xmin * ((xmax / xmin) ** frac)
+        return xmin + frac * (xmax - xmin)
+
     for i, row in enumerate(rows):
         is_cheetah = row["solution"] == "framework"
-        color = ORANGE if is_cheetah else OTHER
+        status = row.get("status")
         over = row.get("overloaded", False)
-        ax.barh(i, row["value"], height=bar_h, color=color, zorder=3,
-                alpha=0.40 if over else 1.0,
-                hatch="///" if over else None,
-                edgecolor=color if over else "none", linewidth=0)
-        label = row["label"]
+        color = ORANGE if is_cheetah else OTHER
+        label_color = ORANGE if is_cheetah else (DIM if status else INK)
         label_item = ax.text(
-            (104 - plot_left) / plot_width * card["axis_max"], i, label,
+            x_at_px(104), i, row["label"],
             ha="left", va="center",
-            color=color if is_cheetah else INK,
-            fontsize=16, weight="bold" if is_cheetah else "normal",
+            color=label_color,
+            fontsize=15.5, weight="bold" if is_cheetah else "normal",
+            clip_on=False,
         )
         label_width = label_item.get_window_extent(fig.canvas.get_renderer()).width
         if label_width > plot_left - 128:
-            label_item.set_fontsize(16 * (plot_left - 128) / label_width)
-        val_text = row.get("value_text") or card["value_format"].format(row["value"])
+            label_item.set_fontsize(15.5 * (plot_left - 128) / label_width)
+
+        if status:
+            st_color = FAIL if row.get("failed") else DIM
+            ax.text(
+                x_at_px(plot_left + 12), i, status,
+                ha="left", va="center", fontsize=14, style="italic",
+                color=st_color, clip_on=False,
+            )
+            continue
+
+        val = row["value"]
+        left_edge = xmin if is_log else 0
+        bar_w = (val - left_edge) if not is_log else (val - left_edge)
+        ax.barh(i, bar_w, left=left_edge, height=0.44, color=color, zorder=3,
+                alpha=0.40 if over else 1.0,
+                hatch="///" if over else None,
+                edgecolor=color if over else "none", linewidth=0)
+        val_text = row.get("value_text") or card["value_format"].format(val)
+        txt_x = (val * 1.14) if is_log else (val + 0.014 * xmax)
         ax.text(
-            row["value"] + 0.014 * card["axis_max"], i, val_text,
-            va="center", fontsize=16,
-            color=color if is_cheetah else INK,
+            txt_x, i, val_text,
+            va="center", fontsize=15.5,
+            color=ORANGE if is_cheetah else INK,
             weight="bold" if is_cheetah else "normal",
             clip_on=False,
             bbox={"facecolor": BG, "edgecolor": "none", "pad": 2},
@@ -166,12 +221,13 @@ def draw_bar_card(card, date, out):
 
 
 def draw_scaling_card(card, date, out):
+    """Single-metric scaling chart across 8-64 players showing all 5 solutions."""
     fig = plt.figure(figsize=(16, 9), dpi=120, facecolor=BG)
     draw_chrome(fig, card["title"], card["takeaway"], card["kicker"], card["subtitle"],
                 card["note"], card["method"], card["footer"], date)
 
-    plot_left, plot_width = 160, 1430
-    ax = fig.add_axes([plot_left / W, 1 - 804 / H, plot_width / W, 384 / H], facecolor=BG)
+    plot_left, plot_width = 160, 1380
+    ax = fig.add_axes([plot_left / W, 1 - 806 / H, plot_width / W, 392 / H], facecolor=BG)
     xs = card["clients"]
     ax.set_xlim(xs[0] - 2, xs[-1] + 2)
     ax.set_ylim(0, card["axis_max"])
@@ -186,48 +242,68 @@ def draw_scaling_card(card, date, out):
     for spine in ax.spines.values():
         spine.set_visible(False)
 
-    styles = {
-        "framework": dict(color=ORANGE, lw=3.8, ls="-", marker="o", ms=9, zorder=5),
-        "fusion": dict(color=OTHER_LIGHT, lw=2.3, ls="--", marker="s", ms=7, zorder=4),
-        "purrdiction": dict(color=OTHER, lw=2.3, ls="-", marker="^", ms=7.5, zorder=3),
-        "fishnet": dict(color="#9ba3aa", lw=2.1, ls=":", marker="D", ms=6.5, zorder=2),
-    }
-
     for series in card["series"]:
         sol = series["solution"]
-        st = styles[sol]
+        col = SOL_COLORS[sol]
+        is_cheetah = sol == "framework"
         pts = [(x, y) for x, y in zip(xs, series["values"]) if y is not None]
         if not pts:
             continue
         px, py = zip(*pts)
-        ax.plot(px, py, **st)
-        lx, ly = pts[-1]
-        is_cheetah = sol == "framework"
-        dy = series.get("label_dy", 0.0)
-        ax.text(
-            lx + 1.8, ly + dy, series["end_label"],
-            va="center", ha="left",
-            fontsize=14 if is_cheetah else 13,
-            weight="bold" if is_cheetah else "normal",
-            color=ORANGE if is_cheetah else st["color"],
-            clip_on=False,
-        )
+        ax.plot(px, py, color=col, lw=3.8 if is_cheetah else 2.4,
+                ls="--" if series.get("dashed") else "-",
+                marker="o", ms=9 if is_cheetah else 6.8,
+                zorder=5 if is_cheetah else 3)
+        if series.get("timeout_at"):
+            tx = series["timeout_at"]
+            ax.plot([px[-1], tx], [py[-1], py[-1]], color=FAIL, lw=1.6, ls=":", alpha=0.75, zorder=2)
+            ax.plot(tx, py[-1], marker="x", ms=10, mew=2.4, color=FAIL, zorder=6)
+            ax.text(tx + 1.6, py[-1], series["end_label"], va="center", ha="left",
+                    fontsize=13, color=FAIL, clip_on=False)
+        else:
+            lx, ly = pts[-1]
+            dy = series.get("label_dy", 0.0)
+            ax.text(lx + 1.8, ly + dy, series["end_label"], va="center", ha="left",
+                    fontsize=14 if is_cheetah else 13,
+                    weight="bold" if is_cheetah else "normal",
+                    color=col, clip_on=False)
 
     fig.savefig(out / f'{card["slug"]}.png', dpi=120, facecolor=BG)
     fig.savefig(out / f'{card["slug"]}.svg', facecolor=BG)
     plt.close(fig)
 
 
-def draw_overview_card(card, date, out):
+def draw_overview_scaling_card(card, date, out):
+    """2x2 scaling overview across 8-64 players showing all 5 solutions with zero hidden competitors."""
     fig = plt.figure(figsize=(16, 9), dpi=120, facecolor=BG)
-    draw_chrome(fig, card["title"], card["takeaway"], card["kicker"], "",
+    draw_chrome(fig, card["title"], card["takeaway"], "", "",
                 card["note"], card["method"], card["footer"], date)
 
-    panel_w, panel_h = 842, 232
+    # Top legend bar showing all 5 solutions + timeout marker
+    lx = 104
+    ly = 285
+    for sol in ORDER:
+        col = SOL_COLORS[sol]
+        is_cheetah = sol == "framework"
+        fig.add_artist(Line2D(
+            [lx / W, (lx + 24) / W], [1 - (ly + 9) / H, 1 - (ly + 9) / H],
+            transform=fig.transFigure, color=col, linewidth=3.6 if is_cheetah else 2.4,
+        ))
+        label = f"{NAMES[sol]} {card['cheetah_ver']}" if is_cheetah else NAMES[sol]
+        t = text(fig, lx + 32, ly, label, 12.5, color=col if is_cheetah else INK,
+                 weight="bold" if is_cheetah else "normal")
+        w_px = t.get_window_extent(fig.canvas.get_renderer()).width
+        lx += int(w_px) + 56
+    text(fig, 1816, ly, "× timed out  ·  * server fell behind 60 fps", 11.5, color=MUTED, ha="right")
+
+    panel_w, panel_h = 842, 250
     positions = [
-        (104, 344), (974, 344),
-        (104, 598), (974, 598),
+        (104, 326), (974, 326),
+        (104, 594), (974, 594),
     ]
+    xs = card["clients"]
+    x_pos = list(range(len(xs)))  # Equal visual spacing for 8, 16, 32, 64
+
     for panel, (px, py) in zip(card["panels"], positions):
         bg_ax = fig.add_axes([px / W, 1 - (py + panel_h) / H, panel_w / W, panel_h / H])
         bg_ax.set_xlim(0, 1)
@@ -235,57 +311,83 @@ def draw_overview_card(card, date, out):
         bg_ax.axis("off")
         bg_ax.add_patch(FancyBboxPatch(
             (0.004, 0.012), 0.992, 0.976,
-            boxstyle="round,pad=0,rounding_size=0.032",
-            facecolor="#171b20", edgecolor="#283038", linewidth=1.1,
+            boxstyle="round,pad=0,rounding_size=0.030",
+            facecolor=PANEL_BG, edgecolor=PANEL_BORDER, linewidth=1.1,
         ))
-        text(fig, px + 24, py + 18, panel["title"], 15, color=INK, weight="bold")
-        text(fig, px + panel_w - 24, py + 21, panel["unit"], 11, color=MUTED, ha="right")
+        text(fig, px + 22, py + 15, panel["title"], 14.5, color=INK, weight="bold")
+        text(fig, px + panel_w - 22, py + 18, panel["unit"], 10.5, color=MUTED, ha="right")
 
-        rows = panel["rows"]
-        has_foot = bool(panel.get("footnote"))
-        ax_top = py + 58
-        ax_bottom = py + panel_h - (36 if has_foot else 18)
-        ax_left = px + 228
-        ax_w = panel_w - 228 - 132
-        ax = fig.add_axes([ax_left / W, 1 - ax_bottom / H, ax_w / W, (ax_bottom - ax_top) / H], facecolor="#171b20")
-        ax.set_xlim(0, panel["axis_max"])
-        ax.set_ylim(-0.5, len(rows) - 0.5)
-        ax.invert_yaxis()
+        ax_left = px + 68
+        ax_right = px + panel_w - 134
+        ax_top = py + 50
+        ax_bottom = py + panel_h - 56
+        ax = fig.add_axes(
+            [ax_left / W, 1 - ax_bottom / H, (ax_right - ax_left) / W, (ax_bottom - ax_top) / H],
+            facecolor=PANEL_BG,
+        )
+        is_log = panel.get("log", False)
+        if is_log:
+            ax.set_yscale("log")
+            ax.set_ylim(panel["ymin"], panel["ymax"])
+            ax.set_yticks(panel["ticks"])
+            ax.yaxis.set_major_formatter(ticker.FuncFormatter(panel["tick_fmt"]))
+            ax.yaxis.set_minor_locator(ticker.NullLocator())
+        else:
+            ax.set_ylim(0, panel["ymax"])
+            ax.set_yticks(panel["ticks"])
+            ax.yaxis.set_major_formatter(ticker.FuncFormatter(panel["tick_fmt"]))
+
+        ax.set_xlim(-0.15, len(xs) - 0.85)
+        ax.set_xticks(x_pos)
+        ax.set_xticklabels([f"{c}p" for c in xs])
+        ax.yaxis.grid(True, color="#252d36", linewidth=0.7)
+        ax.xaxis.grid(True, color="#202730", linewidth=0.5)
         ax.set_axisbelow(True)
-        ax.xaxis.set_major_locator(ticker.MultipleLocator(panel["tick_step"]))
-        ax.xaxis.grid(True, color="#252c34", linewidth=0.7)
-        ax.set_xticks([])
-        ax.set_yticks([])
+        ax.tick_params(axis="both", length=0, labelsize=10, pad=6, colors=MUTED)
         for spine in ax.spines.values():
             spine.set_visible(False)
 
-        bar_h = 0.52 if len(rows) >= 4 else (0.46 if len(rows) == 3 else 0.40)
-        for i, row in enumerate(rows):
-            is_cheetah = row["solution"] == "framework"
-            color = ORANGE if is_cheetah else OTHER
-            over = row.get("overloaded", False)
-            val = row["value"]
-            draw_val = max(val, panel["axis_max"] * 0.012)
-            ax.barh(i, draw_val, height=bar_h, color=color, zorder=3,
-                    alpha=0.38 if over else 1.0,
-                    hatch="///" if over else None,
-                    edgecolor=color if over else "none", linewidth=0)
-            ax.text(
-                (px + 24 - ax_left) / ax_w * panel["axis_max"], i, row["label"],
-                ha="left", va="center",
-                color=ORANGE if is_cheetah else INK,
-                fontsize=12.5, weight="bold" if is_cheetah else "normal",
-                clip_on=False,
+        for s in panel["series"]:
+            sol = s["solution"]
+            col = SOL_COLORS[sol]
+            is_cheetah = sol == "framework"
+            pts = [(xi, v) for xi, v in zip(x_pos, s["values"]) if v is not None]
+            if not pts:
+                continue
+            sx, sy = zip(*pts)
+            ax.plot(
+                sx, sy, color=col,
+                lw=3.2 if is_cheetah else 1.9,
+                ls="--" if s.get("dashed") else "-",
+                marker="o", ms=6.2 if is_cheetah else 4.5,
+                zorder=6 if is_cheetah else 3,
             )
-            ax.text(
-                draw_val + 0.025 * panel["axis_max"], i, row["value_text"],
-                ha="left", va="center",
-                color=ORANGE if is_cheetah else INK,
-                fontsize=12.5, weight="bold" if is_cheetah else "normal",
-                clip_on=False,
-            )
-        if has_foot:
-            text(fig, px + 24, py + panel_h - 27, panel["footnote"], 10.5, color=MUTED)
+            # Mark overloaded last point with open marker
+            if s.get("overloaded_last"):
+                ax.plot(sx[-1], sy[-1], marker="o", ms=6.0, mfc=PANEL_BG, mec=col, mew=1.8, zorder=7)
+            if s.get("timeout_last"):
+                # Dotted failure line to 64p with red X
+                tx = x_pos[-1]
+                ax.plot([sx[-1], tx], [sy[-1], sy[-1]], color=FAIL, lw=1.3, ls=":", alpha=0.8, zorder=2)
+                ax.plot(tx, sy[-1], marker="x", ms=7.5, mew=2.0, color=FAIL, zorder=8)
+                dy_pts = s.get("label_dy_pts", 0)
+                ax.annotate(
+                    s["end_label"], xy=(tx, sy[-1]), xytext=(8, dy_pts),
+                    textcoords="offset points", ha="left", va="center",
+                    fontsize=10.5, color=FAIL, annotation_clip=False,
+                )
+            else:
+                dy_pts = s.get("label_dy_pts", 0)
+                ax.annotate(
+                    s["end_label"], xy=(sx[-1], sy[-1]), xytext=(8, dy_pts),
+                    textcoords="offset points", ha="left", va="center",
+                    fontsize=11 if is_cheetah else 10,
+                    weight="bold" if is_cheetah else "normal",
+                    color=col, annotation_clip=False,
+                )
+
+        if panel.get("footnote"):
+            text(fig, px + 22, py + panel_h - 21, panel["footnote"], 10, color=MUTED)
 
     fig.savefig(out / f'{card["slug"]}.png', dpi=120, facecolor=BG)
     fig.savefig(out / f'{card["slug"]}.svg', facecolor=BG)
@@ -314,76 +416,48 @@ def main():
 
     meta = data.get("meta") or {}
     versions = data.get("versions") or {}
+    cheetah_ver = versions.get("framework", "v0.15.1")
     date = (data.get("rendered") or "2026-12-15")[:10]
     cpu_model = re.sub(r"\s+\d+-Core Processor$", "", meta.get("cpuModel") or "AMD EPYC 9R14")
     unity_ver = meta.get("unityVersion") or "6000.5.4f1"
     backend = meta.get("scriptingBackend") or "IL2CPP"
     footer = f"{cpu_model} server, Unity {unity_ver} ({backend}), release build, 60 fps cap, 2 repeats median"
 
-    def find(sol, clients, objects, role):
+    clients = [8, 16, 32, 64]
+
+    def find(sol, c, objects, role):
         for g in data["groups"]:
-            if g["solution"] == sol and g["clients"] == clients and g["objects"] == objects and g["role"] == role:
+            if g["solution"] == sol and g["clients"] == c and g["objects"] == objects and g["role"] == role:
                 return g
         return None
 
-    def case_overloaded(sol, clients, objects):
-        return is_row_overloaded(find(sol, clients, objects, "client")) or is_row_overloaded(find(sol, clients, objects, "server"))
+    def case_overloaded(sol, c, objects):
+        return is_row_overloaded(find(sol, c, objects, "client")) or is_row_overloaded(find(sol, c, objects, "server"))
 
     def label_for(sol, overloaded=False):
         name = NAMES[sol]
-        ver = versions.get(sol, "")
-        if sol == "framework" and ver:
-            name = f"{name} {ver}"
+        if sol == "framework" and cheetah_ver:
+            name = f"{name} {cheetah_ver}"
         return name + ("*" if overloaded else "")
 
     def pct_lower(val, other):
         return round((1 - val / other) * 100)
 
-    # 1. Client CPU (64 players, 1,024 actors)
-    c64 = {s: find(s, 64, 1024, "client") for s in ("framework", "quantum", "fusion", "purrdiction")}
-    rows = []
-    for s in ("framework", "quantum", "fusion", "purrdiction"):
-        r = c64[s]
-        if r and r.get("cpuPercent") is not None:
-            over = case_overloaded(s, 64, 1024)
-            rows.append(dict(solution=s, label=label_for(s, over), value=r["cpuPercent"], overloaded=over))
-    axis_max, step = axis_range([r["value"] for r in rows], 35, 10)
-    draw_bar_card(dict(
-        slug="01-client-cpu",
-        title="Client CPU at 64 players",
-        takeaway=(f"PurrNet Cheetah used {pct_lower(c64['framework']['cpuPercent'], c64['quantum']['cpuPercent'])}% less client CPU "
-                  f"than Photon Quantum and {pct_lower(c64['framework']['cpuPercent'], c64['purrdiction']['cpuPercent'])}% less than PurrDiction."),
-        kicker="Arena · 1,024 predicted actors · 64 players · 60 Hz · 170 ms RTT",
-        subtitle="Whole-process client CPU, % of one core, lower is better",
-        rows=rows, axis_max=axis_max, tick_step=step, value_format="{:.1f}%",
-        note="* Photon Fusion: server fell behind (44.0 ms frame p95) and remote actors updated at 3.3 Hz. FishNet timed out at 64 players / 1,024 actors.",
-        method="Full prediction (every client simulates all 1,024 actors) validated by exact server state hash. 4 clients per 4-core runner, 15 s windows.",
-        footer=footer,
-    ), date, args.out)
+    def series_metric(sol, role, getter):
+        out_vals = []
+        for c in clients:
+            r = find(sol, c, 1024, role)
+            out_vals.append(getter(r) if r else None)
+        return out_vals
 
-    # 2. Authoritative Server CPU (64 players, 1,024 actors)
-    s64 = {s: find(s, 64, 1024, "server") for s in ("framework", "fusion", "purrdiction")}
-    rows = []
-    for s in ("framework", "fusion", "purrdiction"):
-        r = s64[s]
-        if r and r.get("cpuPercent") is not None:
-            over = case_overloaded(s, 64, 1024)
-            rows.append(dict(solution=s, label=label_for(s, over), value=r["cpuPercent"], overloaded=over))
-    axis_max, step = axis_range([r["value"] for r in rows], 40, 10)
-    draw_bar_card(dict(
-        slug="02-server-cpu",
-        title="Authoritative server CPU",
-        takeaway=(f"PurrNet Cheetah used {pct_lower(s64['framework']['cpuPercent'], s64['fusion']['cpuPercent'])}% less server CPU "
-                  f"than Photon Fusion and {pct_lower(s64['framework']['cpuPercent'], s64['purrdiction']['cpuPercent'])}% less than PurrDiction."),
-        kicker="Arena · 1,024 actors · 64 players · 60 Hz · 170 ms RTT",
-        subtitle="Whole-process server CPU, % of one core, lower is better",
-        rows=rows, axis_max=axis_max, tick_step=step, value_format="{:.1f}%",
-        note="* Photon Fusion: server frame p95 hit 44.0 ms. Photon Quantum has no authoritative game server (input relay). FishNet timed out at 64 players.",
-        method="Dedicated Linux server on AWS bench-server; identical deterministic arena grid logic across all adapters.",
-        footer=footer,
-    ), date, args.out)
+    c64 = {s: find(s, 64, 1024, "client") for s in ORDER}
+    s64 = {s: find(s, 64, 1024, "server") for s in ORDER}
 
-    # 3. Client Bandwidth (64 players, 1,024 actors, input-sync total down+up)
+    def total_bw_kib(r):
+        if not r or r.get("downloadBytesPerSecond") is None or r.get("uploadBytesPerSecond") is None:
+            return None
+        return (r["downloadBytesPerSecond"] + r["uploadBytesPerSecond"]) / 1024
+
     fw_down = c64["framework"]["downloadBytesPerSecond"] / 1024
     fw_up = c64["framework"]["uploadBytesPerSecond"] / 1024
     q_down = c64["quantum"]["downloadBytesPerSecond"] / 1024
@@ -391,36 +465,175 @@ def main():
     pd_down = c64["purrdiction"]["downloadBytesPerSecond"] / 1024
     pd_up = c64["purrdiction"]["uploadBytesPerSecond"] / 1024
     fw_tot, q_tot, pd_tot = fw_down + fw_up, q_down + q_up, pd_down + pd_up
-    rows = [
-        dict(solution="framework", label=label_for("framework"), value=fw_tot, overloaded=False,
-             value_text=f"{fw_tot:.1f} KiB/s  ({fw_down:.1f} down + {fw_up:.1f} up)"),
-        dict(solution="quantum", label=label_for("quantum"), value=q_tot, overloaded=False,
-             value_text=f"{q_tot:.1f} KiB/s  ({q_down:.1f} down + {q_up:.1f} up)"),
-    ]
+
+    # 0. Single-image 2x2 scaling overview (all 5 solutions, 8 -> 64 players, 1,024 actors)
+    fw_ccpu = series_metric("framework", "client", lambda r: r.get("cpuPercent"))
+    q_ccpu = series_metric("quantum", "client", lambda r: r.get("cpuPercent"))
+    fu_ccpu = series_metric("fusion", "client", lambda r: r.get("cpuPercent"))
+    pd_ccpu = series_metric("purrdiction", "client", lambda r: r.get("cpuPercent"))
+    fn_ccpu = series_metric("fishnet", "client", lambda r: r.get("cpuPercent"))
+
+    fw_scpu = series_metric("framework", "server", lambda r: r.get("cpuPercent"))
+    fu_scpu = series_metric("fusion", "server", lambda r: r.get("cpuPercent"))
+    pd_scpu = series_metric("purrdiction", "server", lambda r: r.get("cpuPercent"))
+    fn_scpu = series_metric("fishnet", "server", lambda r: r.get("cpuPercent"))
+
+    fw_bw = series_metric("framework", "client", total_bw_kib)
+    q_bw = series_metric("quantum", "client", total_bw_kib)
+    pd_bw = series_metric("purrdiction", "client", total_bw_kib)
+    fn_bw = series_metric("fishnet", "client", total_bw_kib)
+
+    fw_in = series_metric("framework", "client", lambda r: r.get("inputToScreenP50Ms"))
+    q_in = series_metric("quantum", "client", lambda r: r.get("inputToScreenP50Ms"))
+    fu_in = series_metric("fusion", "client", lambda r: r.get("inputToScreenP50Ms"))
+    pd_in = series_metric("purrdiction", "client", lambda r: r.get("inputToScreenP50Ms"))
+    fn_in = series_metric("fishnet", "client", lambda r: r.get("inputToScreenP50Ms"))
+
+    draw_overview_scaling_card(dict(
+        slug="00-cheetah-overview",
+        cheetah_ver=cheetah_ver,
+        title="PurrNet Cheetah: 8 to 64-player prediction scaling",
+        takeaway="Lowest client CPU, server CPU, bandwidth, and GC across 8 to 64 players at 1,024 actors, with 0 ms input delay.",
+        clients=clients,
+        panels=[
+            dict(
+                title="Client CPU",
+                unit="% of 1 core · lower is better",
+                ymax=82, ticks=[0, 20, 40, 60, 80], tick_fmt=lambda v, _: f"{v:g}%",
+                series=[
+                    dict(solution="fishnet", values=fn_ccpu, timeout_last=True, end_label=f"{fn_ccpu[2]:.0f}% timeout"),
+                    dict(solution="purrdiction", values=pd_ccpu, end_label=f"{pd_ccpu[-1]:.1f}%"),
+                    dict(solution="quantum", values=q_ccpu, end_label=f"{q_ccpu[-1]:.1f}%", label_dy_pts=8),
+                    dict(solution="fusion", values=fu_ccpu, overloaded_last=True, end_label=f"{fu_ccpu[-1]:.1f}%*", label_dy_pts=1),
+                    dict(solution="framework", values=fw_ccpu, end_label=f"{fw_ccpu[-1]:.1f}%", label_dy_pts=-8),
+                ],
+                footnote="64p: 35% lower than Quantum, 68% lower than PurrDiction",
+            ),
+            dict(
+                title="Authoritative server CPU",
+                unit="% of 1 core · lower is better",
+                ymax=132, ticks=[0, 30, 60, 90, 120], tick_fmt=lambda v, _: f"{v:g}%",
+                series=[
+                    dict(solution="fishnet", values=fn_scpu, timeout_last=True, end_label=f"{fn_scpu[2]:.0f}% timeout"),
+                    dict(solution="purrdiction", values=pd_scpu, end_label=f"{pd_scpu[-1]:.1f}%", label_dy_pts=5),
+                    dict(solution="fusion", values=fu_scpu, overloaded_last=True, end_label=f"{fu_scpu[-1]:.1f}%*", label_dy_pts=-3),
+                    dict(solution="framework", values=fw_scpu, end_label=f"{fw_scpu[-1]:.1f}%", label_dy_pts=-2),
+                ],
+                footnote="Quantum: input relay (no game server) · 64p: 60% lower than Fusion*",
+            ),
+            dict(
+                title="Client bandwidth (down + up)",
+                unit="KiB/s · log scale · lower is better",
+                log=True, ymin=5, ymax=10000, ticks=[10, 100, 1000, 10000],
+                tick_fmt=lambda v, _: f"{int(v):,}",
+                series=[
+                    dict(solution="fishnet", values=fn_bw, timeout_last=True, end_label=f"{fn_bw[2]/1024:.1f} MiB/s"),
+                    dict(solution="purrdiction", values=pd_bw, end_label=f"{pd_bw[-1]:.0f} KiB/s"),
+                    dict(solution="quantum", values=q_bw, end_label=f"{q_bw[-1]:.1f} KiB/s", label_dy_pts=4),
+                    dict(solution="framework", values=fw_bw, end_label=f"{fw_bw[-1]:.1f} KiB/s", label_dy_pts=-5),
+                ],
+                footnote="Fusion: Photon Cloud (wire bytes unmeasured) · 47% lower than Quantum, 34× lower than PurrDiction",
+            ),
+            dict(
+                title="Input-to-screen delay",
+                unit="ms (p50) · log scale · lower is better",
+                log=True, ymin=0.2, ymax=85, ticks=[0.5, 1, 5, 20, 60],
+                tick_fmt=lambda v, _: f"{v:g} ms",
+                series=[
+                    dict(solution="quantum", values=q_in, end_label=f"{q_in[-1]:.1f} ms"),
+                    dict(solution="purrdiction", values=pd_in, end_label=f"{pd_in[-1]:.1f} ms", label_dy_pts=4),
+                    dict(solution="fishnet", values=fn_in, timeout_last=True, end_label=f"timeout", label_dy_pts=-4),
+                    dict(solution="framework", values=fw_in, end_label=f"{fw_in[-1]:.1f} ms", label_dy_pts=2),
+                    dict(solution="fusion", values=fu_in, overloaded_last=True, end_label=f"{fu_in[-1]:.1f} ms*", label_dy_pts=-2),
+                ],
+                footnote="Quantum adds 3 ticks (51 ms) input delay · Fusion* remote actors stalled at 3.3 Hz (305 ms)",
+            ),
+        ],
+        note="* Photon Fusion server fell behind 60 fps at 64 players (44.0 ms p95) and throttled remote updates to 3.3 Hz. FishNet overloaded at 8-32 players and timed out at 64.",
+        method=f"Arena (1,024 actors, 60 Hz, 170 ms RTT). PurrNet Cheetah {cheetah_ver} also led GC (< 1 KiB/s client & server) and heap (4.6 MiB client). Identical arena rules across all 5 adapters.",
+        footer=footer + " · purrnet.github.io/unity-netcode-benchmark/prediction/",
+    ), date, args.out)
+
+    # 1. Client CPU (64 players, 1,024 actors, all 5 solutions shown)
+    rows = []
+    for s in ("framework", "quantum", "fusion", "purrdiction"):
+        r = c64[s]
+        over = case_overloaded(s, 64, 1024)
+        rows.append(dict(solution=s, label=label_for(s, over), value=r["cpuPercent"], overloaded=over))
+    rows.append(dict(solution="fishnet", label="FishNet", status="timed out at 64 players (69.6% at 32p)", failed=True))
+    axis_max, step = axis_range([r["value"] for r in rows if "value" in r], 35, 10)
     draw_bar_card(dict(
-        slug="03-client-bandwidth",
-        title="Client bandwidth (input-sync)",
-        takeaway=(f"PurrNet Cheetah used {pct_lower(fw_tot, q_tot)}% less total client bandwidth than Photon Quantum "
-                  f"and {round(pd_tot / fw_tot)}× less than PurrDiction."),
-        kicker="Arena · 1,024 actors · 64 players · 60 Hz · 170 ms RTT · UDP + IPv4 headers included",
-        subtitle="Total client wire traffic (download + upload), KiB/s, lower is better",
-        rows=rows, axis_max=45, tick_step=10, value_format="{:.1f}",
-        note=f"Off-scale state-sync peers at 64 players: PurrDiction used {pd_tot:.0f} KiB/s ({pd_down:.0f} down + {pd_up:.1f} up); FishNet exceeded 3,000 KiB/s at 32 players and timed out at 64.",
-        method="Photon Fusion runs through Photon Cloud without link byte counters. PurrNet Cheetah v0.15.1 (Protocol 30) includes per-tick 64-bit world hashes.",
+        slug="01-client-cpu",
+        title="Client CPU at 64 players",
+        takeaway=(f"PurrNet Cheetah used {pct_lower(c64['framework']['cpuPercent'], c64['quantum']['cpuPercent'])}% less client CPU "
+                  f"than Photon Quantum and {pct_lower(c64['framework']['cpuPercent'], c64['purrdiction']['cpuPercent'])}% less than PurrDiction."),
+        kicker="Arena · 1,024 predicted actors · 64 players · 60 Hz · 170 ms RTT",
+        subtitle="Whole-process client CPU, % of one core, lower is better",
+        rows=rows, healthy_first=True, axis_max=axis_max, tick_step=step, value_format="{:.1f}%",
+        note="* Photon Fusion: server fell behind (44.0 ms frame p95) and remote actors updated at 3.3 Hz.",
+        method="Full prediction (every client simulates all 1,024 actors) validated by exact server state hash. 4 clients per 4-core runner, 15 s windows.",
         footer=footer,
     ), date, args.out)
 
-    # 4. Server GC Allocation (64 players, 1,024 actors)
+    # 2. Authoritative Server CPU (64 players, 1,024 actors, all 5 solutions shown)
     rows = []
-    for s in ("framework", "purrdiction", "fusion"):
+    for s in ("framework", "fusion", "purrdiction"):
         r = s64[s]
-        if r and r.get("gcBytesPerSecond") is not None:
-            over = case_overloaded(s, 64, 1024)
-            rows.append(dict(solution=s, label=label_for(s, over), value=r["gcBytesPerSecond"] / 1024, overloaded=over))
+        over = case_overloaded(s, 64, 1024)
+        rows.append(dict(solution=s, label=label_for(s, over), value=r["cpuPercent"], overloaded=over))
+    rows.append(dict(solution="quantum", label="Photon Quantum", status="input relay only (no authoritative game server)", status_order=0))
+    rows.append(dict(solution="fishnet", label="FishNet", status="timed out at 64 players (116.1% at 32p)", failed=True, status_order=1))
+    axis_max, step = axis_range([r["value"] for r in rows if "value" in r], 40, 10)
+    draw_bar_card(dict(
+        slug="02-server-cpu",
+        title="Authoritative server CPU",
+        takeaway=(f"PurrNet Cheetah used {pct_lower(s64['framework']['cpuPercent'], s64['fusion']['cpuPercent'])}% less server CPU "
+                  f"than Photon Fusion and {pct_lower(s64['framework']['cpuPercent'], s64['purrdiction']['cpuPercent'])}% less than PurrDiction."),
+        kicker="Arena · 1,024 actors · 64 players · 60 Hz · 170 ms RTT",
+        subtitle="Whole-process server CPU, % of one core, lower is better",
+        rows=rows, healthy_first=True, axis_max=axis_max, tick_step=step, value_format="{:.1f}%",
+        note="* Photon Fusion: server frame p95 hit 44.0 ms at 64 players.",
+        method="Dedicated Linux server on AWS bench-server; identical deterministic arena grid logic across all adapters.",
+        footer=footer,
+    ), date, args.out)
+
+    # 3. Client Bandwidth (64 players, 1,024 actors, log scale, all 5 solutions shown)
+    rows = [
+        dict(solution="framework", label=label_for("framework"), value=fw_tot,
+             value_text=f"{fw_tot:.1f} KiB/s  ({fw_down:.1f} down + {fw_up:.1f} up)"),
+        dict(solution="quantum", label=label_for("quantum"), value=q_tot,
+             value_text=f"{q_tot:.1f} KiB/s  ({q_down:.1f} down + {q_up:.1f} up)"),
+        dict(solution="purrdiction", label=label_for("purrdiction"), value=pd_tot,
+             value_text=f"{pd_tot:.0f} KiB/s  ({pd_down:.0f} down + {pd_up:.1f} up)"),
+        dict(solution="fusion", label="Photon Fusion*", status="Photon Cloud (wire bytes unmeasured)", status_order=0),
+        dict(solution="fishnet", label="FishNet", status="timed out at 64 players (3,060 KiB/s at 32p)", failed=True, status_order=1),
+    ]
+    draw_bar_card(dict(
+        slug="03-client-bandwidth",
+        title="Client bandwidth at 64 players",
+        takeaway=(f"PurrNet Cheetah used {pct_lower(fw_tot, q_tot)}% less total client bandwidth than Photon Quantum "
+                  f"and {round(pd_tot / fw_tot)}× less than PurrDiction."),
+        kicker="Arena · 1,024 actors · 64 players · 60 Hz · 170 ms RTT · UDP + IPv4 headers included",
+        subtitle="Total client wire traffic (download + upload), KiB/s, log scale, lower is better",
+        rows=rows, log=True, axis_min=5, axis_max=5000, ticks=[10, 100, 1000],
+        tick_fmt=lambda v, _: f"{int(v):,}", value_format="{:.1f}",
+        note="* Photon Fusion routes through Photon Cloud without link byte counters and overloaded on server at 64 players.",
+        method=f"PurrNet Cheetah {cheetah_ver} (Protocol 30) includes per-tick 64-bit world hashes and single-drop input redundancy.",
+        footer=footer,
+    ), date, args.out)
+
+    # 4. Server GC Allocation (64 players, 1,024 actors, all 5 solutions shown)
     fw_gc = s64["framework"]["gcBytesPerSecond"] / 1024
     pd_gc = s64["purrdiction"]["gcBytesPerSecond"] / 1024
     fu_gc = s64["fusion"]["gcBytesPerSecond"] / 1024
-    axis_max, step = axis_range([r["value"] for r in rows], 350, 100)
+    rows = [
+        dict(solution="framework", label=label_for("framework"), value=fw_gc, overloaded=False),
+        dict(solution="purrdiction", label=label_for("purrdiction"), value=pd_gc, overloaded=False),
+        dict(solution="fusion", label=label_for("fusion", True), value=fu_gc, overloaded=True),
+        dict(solution="quantum", label="Photon Quantum", status="input relay only (no authoritative game server)", status_order=0),
+        dict(solution="fishnet", label="FishNet", status="timed out at 64 players (~325 MiB/s at 32p)", failed=True, status_order=1),
+    ]
+    axis_max, step = axis_range([fw_gc, pd_gc, fu_gc], 350, 100)
     draw_bar_card(dict(
         slug="04-server-gc",
         title="Server GC allocation",
@@ -428,26 +641,26 @@ def main():
                   f"and Photon Fusion ({round(fu_gc / fw_gc)}× less)."),
         kicker="Arena · 1,024 actors · 64 players · 60 Hz · 170 ms RTT",
         subtitle="Estimated server GC allocation rate, KiB/s, lower is better",
-        rows=rows, axis_max=axis_max, tick_step=step, value_format="{:.1f}",
-        note="* Photon Fusion: server frame p95 hit 44.0 ms. FishNet allocated ~325 MiB/s at 32 players and timed out at 64. Quantum has no game server.",
+        rows=rows, healthy_first=True, axis_max=axis_max, tick_step=step, value_format="{:.1f}",
+        note="* Photon Fusion: server frame p95 hit 44.0 ms at 64 players.",
         method="PurrNet Cheetah executes simulation in native compiled code, keeping managed allocations under 1 KiB/s on both client and server.",
         footer=footer,
     ), date, args.out)
 
-    # 5. Input-to-screen delay (64 players, 1,024 actors)
+    # 5. Input-to-screen delay (64 players, 1,024 actors, all 5 solutions shown)
     rows = []
     for s in ("framework", "fusion", "purrdiction", "quantum"):
         r = c64[s]
-        if r and r.get("inputToScreenP50Ms") is not None:
-            over = case_overloaded(s, 64, 1024)
-            hz_val = r.get("remoteUpdateHz")
-            hz_str = f"{hz_val:.1f} Hz" if hz_val is not None and hz_val < 10 else (f"{round(hz_val)} Hz" if hz_val is not None else "")
-            gap = r.get("remoteUpdateGapAvgMs")
-            extra = f"  (remote auth: {gap:.0f} ms / {hz_str})" if gap is not None else ""
-            rows.append(dict(
-                solution=s, label=label_for(s, over), value=r["inputToScreenP50Ms"], overloaded=over,
-                value_text=f"{r['inputToScreenP50Ms']:.1f} ms{extra}",
-            ))
+        over = case_overloaded(s, 64, 1024)
+        hz_val = r.get("remoteUpdateHz")
+        hz_str = f"{hz_val:.1f} Hz" if hz_val is not None and hz_val < 10 else (f"{round(hz_val)} Hz" if hz_val is not None else "")
+        gap = r.get("remoteUpdateGapAvgMs")
+        extra = f"  (remote auth: {gap:.0f} ms / {hz_str})" if gap is not None else ""
+        rows.append(dict(
+            solution=s, label=label_for(s, over), value=r["inputToScreenP50Ms"], overloaded=over,
+            value_text=f"{r['inputToScreenP50Ms']:.1f} ms{extra}",
+        ))
+    rows.append(dict(solution="fishnet", label="FishNet", status="timed out at 64 players (3.0 ms / 31 Hz at 32p)", failed=True))
     draw_bar_card(dict(
         slug="05-responsiveness",
         title="Input-to-screen responsiveness",
@@ -456,108 +669,30 @@ def main():
         kicker="Arena · 1,024 actors · 64 players · 60 Hz · 170 ms RTT",
         subtitle="Median client wall-clock delay from input poll to visible local actor reaction (ms), lower is better",
         rows=rows, healthy_first=True, axis_max=82, tick_step=10, value_format="{:.1f} ms",
-        note="* Photon Fusion: server frame p95 hit 44.0 ms and remote actors only updated every 305 ms (3.3 Hz). FishNet timed out at 64 players.",
+        note="* Photon Fusion: server frame p95 hit 44.0 ms and remote actors only updated every 305 ms (3.3 Hz).",
         method="Black-box Stopwatch measurement in LateUpdate across all adapters (same local clock, zero clock-skew). Quantum uses its default 3-tick input delay.",
         footer=footer,
     ), date, args.out)
 
     # 6. Server CPU scaling across 8 -> 16 -> 32 -> 64 players (1,024 actors)
-    clients = [8, 16, 32, 64]
-    def series_vals(sol):
-        return [find(sol, c, 1024, "server")["cpuPercent"] if find(sol, c, 1024, "server") else None for c in clients]
-    fw_s = series_vals("framework")
-    fu_s = series_vals("fusion")
-    pd_s = series_vals("purrdiction")
-    fn_s = series_vals("fishnet")
     draw_scaling_card(dict(
         slug="06-server-scaling",
         title="Server CPU scaling (8 to 64 players)",
-        takeaway=(f"From 8 to 64 players, PurrNet Cheetah stayed at {fw_s[0]:.1f}%–{fw_s[-1]:.1f}% of one core "
-                  f"while FishNet hit {fn_s[2]:.0f}% at 32 players and timed out at 64."),
+        takeaway=(f"From 8 to 64 players, PurrNet Cheetah stayed at {fw_scpu[0]:.1f}% to {fw_scpu[-1]:.1f}% of one core "
+                  f"while FishNet hit {fn_scpu[2]:.0f}% at 32 players and timed out at 64."),
         kicker="Arena · 1,024 actors · 60 Hz · 170 ms RTT",
         subtitle="Whole-process server CPU, % of one core, lower is better",
         clients=clients,
         axis_max=130, tick_step=25, y_fmt="{x:g}%",
         series=[
-            dict(solution="framework", values=fw_s, end_label=f"PurrNet Cheetah  {fw_s[-1]:.1f}%"),
-            dict(solution="fusion", values=fu_s, end_label=f"Photon Fusion*  {fu_s[-1]:.1f}%", label_dy=-3.5),
-            dict(solution="purrdiction", values=pd_s, end_label=f"PurrDiction  {pd_s[-1]:.1f}%", label_dy=3.5),
-            dict(solution="fishnet", values=fn_s, end_label=f"FishNet  {fn_s[2]:.1f}% (timeout at 64)", label_dy=0),
+            dict(solution="framework", values=fw_scpu, end_label=f"PurrNet Cheetah  {fw_scpu[-1]:.1f}%"),
+            dict(solution="fusion", values=fu_scpu, dashed=True, end_label=f"Photon Fusion*  {fu_scpu[-1]:.1f}%", label_dy=-3.5),
+            dict(solution="purrdiction", values=pd_scpu, end_label=f"PurrDiction  {pd_scpu[-1]:.1f}%", label_dy=3.5),
+            dict(solution="fishnet", values=fn_scpu, timeout_at=64, end_label=f"FishNet  {fn_scpu[2]:.1f}% (timeout)"),
         ],
-        note="* Photon Fusion server fell behind 60 fps at 64 players (44.0 ms p95). Photon Quantum has no authoritative game server.",
+        note="* Photon Fusion server fell behind 60 fps at 64 players (44.0 ms p95). Photon Quantum is input-relay only (no game server).",
         method="4 clients per GitHub runner connected over Tailscale to AWS bench-server; 15 s timed windows after 10 s warmup.",
         footer=footer,
-    ), date, args.out)
-
-    # 0. Single-image executive overview card (2x2 grid at 64 players, 1,024 actors)
-    draw_overview_card(dict(
-        slug="00-cheetah-overview",
-        title="PurrNet Cheetah: 64-player full prediction",
-        takeaway="Lowest client CPU, server CPU, bandwidth, and memory at 1,024 predicted actors, with 0 ms input delay and < 1 KiB/s GC.",
-        kicker="Arena · 1,024 actors · 64 players · 60 Hz · 170 ms RTT · lower is better",
-        panels=[
-            dict(
-                title="Client CPU",
-                unit="% of 1 core · lower is better",
-                axis_max=34, tick_step=10,
-                rows=[
-                    dict(solution="framework", label="PurrNet Cheetah", value=c64["framework"]["cpuPercent"],
-                         value_text=f"{c64['framework']['cpuPercent']:.1f}%"),
-                    dict(solution="quantum", label="Photon Quantum", value=c64["quantum"]["cpuPercent"],
-                         value_text=f"{c64['quantum']['cpuPercent']:.1f}%"),
-                    dict(solution="purrdiction", label="PurrDiction", value=c64["purrdiction"]["cpuPercent"],
-                         value_text=f"{c64['purrdiction']['cpuPercent']:.1f}%"),
-                    dict(solution="fusion", label="Photon Fusion*", value=c64["fusion"]["cpuPercent"],
-                         value_text=f"{c64['fusion']['cpuPercent']:.1f}%", overloaded=True),
-                ],
-                footnote="35% lower than Quantum · 68% lower than PurrDiction · FishNet timed out",
-            ),
-            dict(
-                title="Authoritative server CPU",
-                unit="% of 1 core · lower is better",
-                axis_max=38, tick_step=10,
-                rows=[
-                    dict(solution="framework", label="PurrNet Cheetah", value=s64["framework"]["cpuPercent"],
-                         value_text=f"{s64['framework']['cpuPercent']:.1f}%"),
-                    dict(solution="purrdiction", label="PurrDiction", value=s64["purrdiction"]["cpuPercent"],
-                         value_text=f"{s64['purrdiction']['cpuPercent']:.1f}%"),
-                    dict(solution="fusion", label="Photon Fusion*", value=s64["fusion"]["cpuPercent"],
-                         value_text=f"{s64['fusion']['cpuPercent']:.1f}%", overloaded=True),
-                ],
-                footnote="60% lower than Fusion* · 68% lower than PurrDiction · Quantum: relay only",
-            ),
-            dict(
-                title="Client bandwidth (down + up)",
-                unit="KiB/s · lower is better",
-                axis_max=34, tick_step=10,
-                rows=[
-                    dict(solution="framework", label="PurrNet Cheetah", value=fw_tot,
-                         value_text=f"{fw_tot:.1f} KiB/s"),
-                    dict(solution="quantum", label="Photon Quantum", value=q_tot,
-                         value_text=f"{q_tot:.1f} KiB/s"),
-                ],
-                footnote=f"47% lower than Quantum · State-sync: PurrDiction {pd_tot:.0f} KiB/s (34×) · Fusion: Photon Cloud",
-            ),
-            dict(
-                title="Input-to-screen delay",
-                unit="ms (p50) · lower is better",
-                axis_max=58, tick_step=10,
-                rows=[
-                    dict(solution="framework", label="PurrNet Cheetah", value=c64["framework"]["inputToScreenP50Ms"],
-                         value_text=f"{c64['framework']['inputToScreenP50Ms']:.1f} ms"),
-                    dict(solution="purrdiction", label="PurrDiction", value=c64["purrdiction"]["inputToScreenP50Ms"],
-                         value_text=f"{c64['purrdiction']['inputToScreenP50Ms']:.1f} ms"),
-                    dict(solution="quantum", label="Photon Quantum", value=c64["quantum"]["inputToScreenP50Ms"],
-                         value_text=f"{c64['quantum']['inputToScreenP50Ms']:.1f} ms"),
-                    dict(solution="fusion", label="Photon Fusion*", value=c64["fusion"]["inputToScreenP50Ms"],
-                         value_text=f"{c64['fusion']['inputToScreenP50Ms']:.1f} ms", overloaded=True),
-                ],
-                footnote="0 ticks input delay vs Quantum's 3 ticks (51 ms) · Fusion* remote actors stalled at 3.3 Hz",
-            ),
-        ],
-        note="* Photon Fusion: server fell behind (44.0 ms p95) and remote actors updated at 3.3 Hz (305 ms gaps). FishNet timed out at 64 players / 1,024 actors.",
-        method=f"PurrNet Cheetah {versions.get('framework', 'v0.15.1')} also led managed GC (0.8 KiB/s server, 0.9 KiB/s client) and heap (4.6 MiB client). Identical arena rules across all adapters.",
-        footer=footer + " · purrnet.github.io/unity-netcode-benchmark/prediction/",
     ), date, args.out)
 
     print(f"Rendered 7 PurrNet Cheetah promo graphics (PNG + SVG) to {args.out}")
