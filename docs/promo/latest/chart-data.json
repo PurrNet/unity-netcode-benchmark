@@ -1,19 +1,19 @@
 {
   "metadata": {
-    "date": "2026-12-12",
-    "run_url": "https://github.com/PurrNet/unity-netcode-benchmark/actions/runs/48948869003",
-    "run_id": "48948869003",
-    "versions": "PurrNet 1.26.2-beta.11 · FishNet 4.7.3 · Mirror 96.0.1 · NGO 2.13.2 · Fusion 2.1.2 Stable 2279",
+    "date": "2026-12-19",
+    "run_url": "https://github.com/PurrNet/unity-netcode-benchmark/actions/runs/50490948318",
+    "run_id": "50490948318",
+    "versions": "PurrNet 1.27.0 · FishNet 4.7.3 · Mirror 96.0.1 · NGO 2.13.2 · Fusion 2.1.2 Stable 2279",
     "netcode_versions": {
-      "purrnet": "1.26.2-beta.11",
+      "purrnet": "1.27.0",
       "fishnet": "4.7.3",
       "mirror": "96.0.1",
       "ngo": "2.13.2",
       "fusion": "2.1.2 Stable 2279"
     },
     "unity_version": "6000.5.4f1",
-    "source_revision": "08d16afcd21192f591b40dee342680ad0bd23ab0",
-    "source_sha256": "693bcb416e5971199fa9e1560974b162b0807fde320411fae288637c9d61d7c5",
+    "source_revision": "2b0eb0d39e6ebba8799b26dc1e9c5235b6434cfd",
+    "source_sha256": "fe59f969f68b1cbe8665659f2533c738890ab92f563cf955071defa4cfff7097",
     "source_data": "source-data.json",
     "source_summary": "source-summary.md",
     "size": [
@@ -33,7 +33,7 @@
       "rows": [
         {
           "netcode": "purrnet",
-          "value": 1.4388105456324916,
+          "value": 1.4528278384996305,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -43,7 +43,7 @@
         },
         {
           "netcode": "fishnet",
-          "value": 2.521072737494237,
+          "value": 2.530492835298458,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -53,7 +53,7 @@
         },
         {
           "netcode": "mirror",
-          "value": 4.120082958083028,
+          "value": 4.100834099368277,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -63,7 +63,7 @@
         },
         {
           "netcode": "ngo",
-          "value": 4.979525289368611,
+          "value": 4.789943217312316,
           "overloaded": 3,
           "tests": [
             "MoveY",
@@ -73,7 +73,7 @@
         },
         {
           "netcode": "fusion",
-          "value": 3.512030374385057,
+          "value": 3.5020980903653296,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -92,7 +92,7 @@
       "caveat": "One published run. Overloaded rows describe saturated servers and are not used for comparative claims.",
       "footer": "AMD EPYC 9R14, Unity 6000.5.4f1, release build, 60 fps cap",
       "allocation_estimated": null,
-      "reduction_percent": 42.92863810575474,
+      "reduction_percent": 42.58715858690518,
       "reduction_percent_rounded": 43,
       "alt": "State replication bandwidth. PurrNet’s downstream bandwidth was 43% lower than FishNet across the state replication workloads. NetworkTransform + SyncVars, 100 connections, 20 Hz."
     },
@@ -100,13 +100,13 @@
       "slug": "02-messaging-cpu",
       "number": 2,
       "chart_title": "Messaging server CPU",
-      "takeaway": "PurrNet’s server CPU usage was 36% lower than Mirror and 9% lower than FishNet in the messaging workloads.",
+      "takeaway": "PurrNet’s server CPU usage was 37% lower than Mirror and 8% lower than FishNet in the messaging workloads.",
       "kicker": "RPCs: server broadcasts + client inputs, 100 connections, 20 Hz",
       "chart_subtitle": "Whole-process CPU, % of one core, lower is better",
       "rows": [
         {
           "netcode": "purrnet",
-          "value": 7.142829528542571,
+          "value": 7.170081587528424,
           "overloaded": 0,
           "tests": [
             "SendRPC",
@@ -115,7 +115,7 @@
         },
         {
           "netcode": "fishnet",
-          "value": 7.829105391617511,
+          "value": 7.834906014116153,
           "overloaded": 0,
           "tests": [
             "SendRPC",
@@ -124,7 +124,7 @@
         },
         {
           "netcode": "mirror",
-          "value": 11.123835914765861,
+          "value": 11.332372785514407,
           "overloaded": 0,
           "tests": [
             "SendRPC",
@@ -133,7 +133,7 @@
         },
         {
           "netcode": "ngo",
-          "value": 37.79825049935987,
+          "value": 37.955940276118724,
           "overloaded": 1,
           "tests": [
             "SendRPC",
@@ -142,7 +142,7 @@
         },
         {
           "netcode": "fusion",
-          "value": 17.2221734370394,
+          "value": 13.03345329975038,
           "overloaded": 0,
           "tests": [
             "SendRPC",
@@ -160,9 +160,9 @@
       "caveat": "One published run. Overloaded rows describe saturated servers and are not used for comparative claims.",
       "footer": "AMD EPYC 9R14, Unity 6000.5.4f1, release build, 60 fps cap",
       "allocation_estimated": null,
-      "reduction_percent": 35.78807181917231,
-      "reduction_percent_rounded": 36,
-      "alt": "Messaging server CPU. PurrNet’s server CPU usage was 36% lower than Mirror and 9% lower than FishNet in the messaging workloads. RPCs: server broadcasts + client inputs, 100 connections, 20 Hz."
+      "reduction_percent": 36.729211761427635,
+      "reduction_percent_rounded": 37,
+      "alt": "Messaging server CPU. PurrNet’s server CPU usage was 37% lower than Mirror and 8% lower than FishNet in the messaging workloads. RPCs: server broadcasts + client inputs, 100 connections, 20 Hz."
     },
     {
       "slug": "03-general-gc",
@@ -174,7 +174,7 @@
       "rows": [
         {
           "netcode": "purrnet",
-          "value": 67.10957672128997,
+          "value": 66.77261355348014,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -187,7 +187,7 @@
         },
         {
           "netcode": "fishnet",
-          "value": 868.636083158999,
+          "value": 885.7390491427556,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -200,7 +200,7 @@
         },
         {
           "netcode": "mirror",
-          "value": 3493.1464189595663,
+          "value": 3563.8220634272966,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -213,7 +213,7 @@
         },
         {
           "netcode": "ngo",
-          "value": 192.9424204427107,
+          "value": 192.2626371596862,
           "overloaded": 4,
           "tests": [
             "MoveY",
@@ -226,7 +226,7 @@
         },
         {
           "netcode": "fusion",
-          "value": 1026.9785103413699,
+          "value": 855.4717302889235,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -248,7 +248,7 @@
       "caveat": "One published run. Overloaded rows describe saturated servers and are not used for comparative claims. Allocation is estimated from frame-to-frame managed-heap growth, using a running average when collection shrinks the heap.",
       "footer": "AMD EPYC 9R14, Unity 6000.5.4f1, release build, 60 fps cap",
       "allocation_estimated": true,
-      "reduction_percent": 92.27414356571163,
+      "reduction_percent": 92.46136730472652,
       "reduction_percent_rounded": 92,
       "alt": "GC allocation across workloads. PurrNet’s estimated GC allocation rate was 92% lower than FishNet across the active workloads. NetworkTransform + SyncVars + RPCs + spawn/despawn, 100 connections, 20 Hz."
     },
@@ -262,7 +262,7 @@
       "rows": [
         {
           "netcode": "purrnet",
-          "value": 10.747793183423084,
+          "value": 10.831430007334676,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -275,7 +275,7 @@
         },
         {
           "netcode": "fishnet",
-          "value": 16.542698742135872,
+          "value": 16.589570687224036,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -288,7 +288,7 @@
         },
         {
           "netcode": "mirror",
-          "value": 28.020154437113906,
+          "value": 27.874493261773182,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -301,7 +301,7 @@
         },
         {
           "netcode": "ngo",
-          "value": 33.08664196681432,
+          "value": 31.826498889943583,
           "overloaded": 4,
           "tests": [
             "MoveY",
@@ -314,7 +314,7 @@
         },
         {
           "netcode": "fusion",
-          "value": 25.71581213787867,
+          "value": 25.6137278231199,
           "overloaded": 0,
           "tests": [
             "MoveY",
@@ -336,7 +336,7 @@
       "caveat": "One published run. Overloaded rows describe saturated servers and are not used for comparative claims.",
       "footer": "AMD EPYC 9R14, Unity 6000.5.4f1, release build, 60 fps cap",
       "allocation_estimated": null,
-      "reduction_percent": 35.02998905464316,
+      "reduction_percent": 34.70940139713091,
       "reduction_percent_rounded": 35,
       "alt": "Bandwidth per added connection. PurrNet’s additional downstream bandwidth per connection was 35% lower than FishNet from 10 to 100 connections. NetworkTransform + SyncVars + RPCs + spawn/despawn, 10 → 100 connections, 20 Hz."
     }
