@@ -229,7 +229,7 @@ players that ignore the request. Ordinary runs do not request snapshots.
 Live prediction report (separate from the replication page): **https://purrnet.github.io/unity-netcode-benchmark/prediction/** (`docs/prediction/latest.json`, `docs/prediction/latest.md`).
 
 The Framework's own repository is private. What its player is built from, its Unity package and its
-Linux compiler, is a release of this repository for each version measured (`framework-v0.41.0`), which
+Linux compiler, is a release of this repository for each version measured (`framework-v0.42.0`), which
 the workflow's `framework_release` names. Every player of one comparison uses the same Unity version
 and runs in the same job.
 
