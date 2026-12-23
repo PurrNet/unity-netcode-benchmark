@@ -58,7 +58,7 @@ def prepare(solution, output, prediction_source=None, framework_source=None, edi
     if is_prediction and (prediction_source is None or not (prediction_source / 'Assets/PurrDiction/package.json').is_file()):
         raise ValueError('PurrDiction requires --prediction-source pointing to a source checkout')
     is_framework = solution in ('framework', 'framework-search')
-    if is_framework and (framework_source is None or not (framework_source / 'unity/dev.purrnet.simulation/package.json').is_file()):
+    if is_framework and (framework_source is None or not (framework_source / 'unity/dev.purrnet.cheetah/package.json').is_file()):
         raise ValueError('framework requires --framework-source pointing to a PurrNet Framework source checkout')
     if is_framework and not purrnet:
         raise ValueError('framework requires --purrnet, the package URL or file: path of the PurrNet it rides on')
@@ -109,9 +109,9 @@ def prepare(solution, output, prediction_source=None, framework_source=None, edi
         provenance['predictionPolicy'] = 'PredictedIfOwned' if solution == 'purrdiction-owned' else 'FullPrediction'
         provenance['workCountersSchema'] = 1
     elif is_framework:
-        package = framework_source / 'unity/dev.purrnet.simulation'
+        package = framework_source / 'unity/dev.purrnet.cheetah'
         # A copy inside the project: Unity writes into a package it is pointed at.
-        shutil.copytree(package, output / 'Packages/dev.purrnet.simulation', ignore=shutil.ignore_patterns('Samples~', 'Release~'))
+        shutil.copytree(package, output / 'Packages/dev.purrnet.cheetah', ignore=shutil.ignore_patterns('Samples~', 'Release~'))
         manifest['dependencies']['dev.purrnet.purrnet'] = purrnet
         (output / 'ProjectSettings/PurrNetSettings.asset').write_text('{}\n', encoding='utf-8')
         released = framework_source / 'framework-release.json'

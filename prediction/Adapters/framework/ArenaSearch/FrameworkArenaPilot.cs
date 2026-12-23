@@ -1,4 +1,4 @@
-using PurrNet.Simulation;
+using PurrNet.Cheetah;
 
 namespace PredictionBench
 {

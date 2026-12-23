@@ -82,11 +82,11 @@ on:
         required: true
       framework_release:
         description: "PurrNet Framework release to build, a release framework-<this> of this repository"
-        default: "v0.15.1"
+        default: "v0.41.0"
         required: true
       framework_purrnet:
         description: "PurrNet package the Framework rides on"
-        default: "https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.27.0-beta.1"
+        default: "https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.27.0-beta.13"
         required: true
       profiling:
         description: "Development build for allocation counters; record this when comparing runs"
@@ -214,9 +214,9 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
           sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
-          gh release download "framework-$RELEASE" -p purr-linux-x64.zip -p dev.purrnet.simulation.zip -D framework-download
+          gh release download "framework-$RELEASE" -p purr-linux-x64.zip -p dev.purrnet.cheetah.zip -D framework-download
           unzip -q framework-download/purr-linux-x64.zip -d framework-purr
-          unzip -q framework-download/dev.purrnet.simulation.zip -d framework-source
+          unzip -q framework-download/dev.purrnet.cheetah.zip -d framework-source
           chmod -R a+rX,u+x framework-purr/bin
           # The Unity version of the project it is generated from, which the other players are built with
           editor=$(sed -nE 's/^m_EditorVersion: ([^ ]+).*/\1/p' purrnet/ProjectSettings/ProjectVersion.txt | tr -d '\r')

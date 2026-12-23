@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using PurrNet;
-using PurrNet.Simulation;
+using PurrNet.Cheetah;
 using UnityEngine;
 
 // The match's rate is part of its build: prediction-prepare.py writes --tick-rate here.

@@ -22,7 +22,7 @@ def steps(solution, output, backend, development=False):
         return [('build', build)]
     # The Framework bakes the saved scene into its native game, and the player build takes the C# that build wrote.
     return [('scene', ['-executeMethod', BUILD + 'PrepareScene']),
-            ('game', ['-executeMethod', 'PurrNet.Simulation.Editor.PurrBuild.Batch']),
+            ('game', ['-executeMethod', 'PurrNet.Cheetah.Editor.PurrBuild.Batch']),
             ('build', build + ['-reuseScene'])]
 
 

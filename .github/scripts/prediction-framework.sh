@@ -2,7 +2,7 @@
 # The PurrNet Framework's prediction player, inside a unityci/editor Linux IL2CPP image. Its build is three editor
 # launches with the purr compiler at hand (prediction-build.py), which unity-builder's one build method can't do.
 #   prediction-framework.sh <editor version> <framework or framework-search>
-# framework-source/ holds the unpacked dev.purrnet.simulation release files and framework-purr/ the unpacked compiler.
+# framework-source/ holds the unpacked dev.purrnet.cheetah release files and framework-purr/ the unpacked compiler.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 editor=$1
