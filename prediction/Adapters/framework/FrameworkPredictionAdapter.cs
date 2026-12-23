@@ -49,7 +49,7 @@ namespace PredictionBench
         private bool InMatch => _runner && _runner.running && _runner.state == PurrSessionState.Connected;
         public override bool Connected => (Server ? manager.isServer : manager.isClient) && InMatch;
         public override int ConnectedClients => manager.playerCount;
-        public override int ActualTickRate => _runner.schema.tickRate;
+        public override int ActualTickRate => _runner.tickRate;
         public override double RttMs => Server ? 0 : _runner.status.pingMs;
 
         protected override void Connect()
