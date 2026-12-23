@@ -612,12 +612,7 @@ def main():
                     'hostSnapshot': host_snapshot(),
                     'executionDirectoryMode': os.environ.get('PREDICTION_EXECUTION_DIRECTORY_MODE', 'adapter-default')},
         'workflowRun': os.environ.get('GITHUB_RUN_ID'), 'benchmarkCommit': os.environ.get('GITHUB_SHA'), 'region': args.region, 'maxOtherCores': args.max_other_cores, 'players': {}}
-    def player(case):
-        # The Framework's tick rate is part of its build: prediction-build.py names the player of another rate for it.
-        rate = '' if not case['solution'].startswith('framework') or case['tickRate'] == 60 else f'@{case["tickRate"]}'
-        return case['solution'] + rate
-
-    for solution in {player(case) for case in plan}:
+    for solution in {case['solution'] for case in plan}:
         binary = args.players.resolve() / solution / ('PredictionBench.exe' if os.name == 'nt' else 'PredictionBench')
         if not args.dry_run and not binary.is_file():
             parser.error(f'Player missing: {binary}')
@@ -635,7 +630,7 @@ def main():
                 if args.max_other_cores is not None:
                     wait_until_quiet(args.max_other_cores, args.quiet_wait)
                 try:
-                    run_case(case, Path(manifest['players'][player(case)]['path']), folder, args.timeout, args.region, args.memory_snapshots, args.max_other_cores)
+                    run_case(case, Path(manifest['players'][case['solution']]['path']), folder, args.timeout, args.region, args.memory_snapshots, args.max_other_cores)
                     break
                 except BusyMachine as error:
                     if attempt == 5:

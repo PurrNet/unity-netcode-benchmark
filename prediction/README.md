@@ -282,14 +282,14 @@ that build and run the selected players on the same machines. Use `arena:1024` f
 ## Local runs
 
 `prediction-build.py` prepares and builds one solution. The Framework also needs its source, the
-PurrNet it rides on and a `purr` built from that source; its tick rate is part of its build.
+PurrNet it rides on and a `purr` built from that source.
 
 ```powershell
 $unity = 'C:/Program Files/Unity/Hub/Editor/6000.3.29f1/Editor/Unity.exe'
 python .github/scripts/prediction-build.py quantum --editor $unity
 python .github/scripts/prediction-build.py fishnet --editor $unity
 python .github/scripts/prediction-build.py purrdiction --editor $unity --prediction-source C:/path/to/PurrDiction
-python .github/scripts/prediction-build.py framework --editor $unity --framework-source C:/path/to/framework --purrnet "https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.27.0-beta.1" --purr C:/path/to/purr.exe
+python .github/scripts/prediction-build.py framework --editor $unity --framework-source C:/path/to/framework --purrnet "https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.27.0-beta.13" --purr C:/path/to/purr.exe
 $env:PREDICTION_QUANTUM_APP_ID = '<App ID of a Quantum 3 app>'
 python .github/scripts/prediction-bench.py --solutions framework,purrdiction,quantum,fishnet --clients 4 --ticks 60 --objects 100,1000 --rtts 0,67,133 --seconds 30 --warmup 20
 ```

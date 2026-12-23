@@ -51,7 +51,6 @@ def main():
     parser.add_argument('--framework-source', type=Path)
     parser.add_argument('--purrnet')
     parser.add_argument('--purr', type=Path, help='framework: an installed purr command built from --framework-source')
-    parser.add_argument('--tick-rate', type=int, default=60)
     parser.add_argument('--development', action='store_true')
     parser.add_argument('--keep-project', action='store_true', help='Build the generated project that is there')
     parser.add_argument('--timeout', type=int, default=3600)
@@ -60,11 +59,10 @@ def main():
         parser.error(f'no Unity executable at {args.editor}')
     if args.solution.startswith('framework') and (args.purr is None or not args.purr.is_file()):
         parser.error('framework needs --purr, an installed purr command')
-    # The Framework's rate is in its build, so each rate other than 60 is a player of its own.
-    name = args.solution + (f'@{args.tick_rate}' if args.solution.startswith('framework') and args.tick_rate != 60 else '')
+    name = args.solution
     project = (args.projects / name).resolve()
     if not args.keep_project:
-        PREPARE.prepare(args.solution, project, args.prediction_source, args.framework_source, args.editor, args.tick_rate, args.purrnet)
+        PREPARE.prepare(args.solution, project, args.prediction_source, args.framework_source, args.editor, args.purrnet)
     player = (args.players / name).resolve()
     if player.exists():
         shutil.rmtree(player)
