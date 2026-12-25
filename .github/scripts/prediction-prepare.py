@@ -44,8 +44,8 @@ def copy_arena(target):
 
 def framework_replay_counter(package, adapter):
     """The released v0.14.1 status has no replay counter. Select at build time, outside the measured player."""
-    native = (package / 'Runtime/PurrNative.cs').read_text(encoding='utf-8-sig')
-    if 'public uint againTicks;' in native:
+    native = sorted((package / 'Runtime').glob('PurrNative*.cs'))  # Since v0.47.0 the status is in PurrNative.g.cs
+    if any('public uint againTicks;' in file.read_text(encoding='utf-8-sig') for file in native):
         adapter.write_text('#define PREDICTION_AGAIN_TICKS\n' + adapter.read_text(encoding='utf-8-sig'), encoding='utf-8')
 
 
