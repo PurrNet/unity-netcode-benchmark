@@ -520,6 +520,33 @@ def main():
     pd_up = c64["purrdiction"]["uploadBytesPerSecond"] / 1024
     fw_tot, q_tot, pd_tot = fw_down + fw_up, q_down + q_up, pd_down + pd_up
 
+    # What the notes under the cards say of the others
+    fu_p95 = s64["fusion"]["p95FrameMs"]
+    fu_hz, fu_gap = c64["fusion"]["remoteUpdateHz"], c64["fusion"]["remoteUpdateGapAvgMs"]
+    fn32, fn32s = find("fishnet", 32, 1024, "client"), find("fishnet", 32, 1024, "server")
+
+    def lower(val, other):
+        """`val` against `other`, in words: a lead isn't assumed."""
+        by = pct_lower(val, other)
+        return f"{by}% lower than" if by >= 0 else f"{-by}% higher than"
+
+    def leads(role, getter):
+        """Whether Cheetah's is the least at every client count, of the solutions that have the figure."""
+        for c in clients:
+            own = getter(find("framework", c, 1024, role))
+            others = [getter(r) for r in (find(s, c, 1024, role) for s in ORDER if s != "framework") if r]
+            if any(v is not None and v < own for v in others):
+                return False
+        return True
+
+    led = [name for name, is_led in (
+        ("client CPU", leads("client", lambda r: r.get("cpuPercent"))),
+        ("server CPU", leads("server", lambda r: r.get("cpuPercent"))),
+        ("measured bandwidth", leads("client", total_bw_kib)),
+        ("GC", leads("client", lambda r: r.get("gcBytesPerSecond")) and leads("server", lambda r: r.get("gcBytesPerSecond"))),
+    ) if is_led]
+    led_text = ", ".join(led[:-1]) + " and " + led[-1] if len(led) > 1 else "".join(led)
+
     # 0. Single-image 2x2 scaling overview (all 5 solutions, 8 -> 64 players, 1,024 actors)
     fw_ccpu = series_metric("framework", "client", lambda r: r.get("cpuPercent"))
     q_ccpu = series_metric("quantum", "client", lambda r: r.get("cpuPercent"))
@@ -552,7 +579,7 @@ def main():
         slug="00-cheetah-overview",
         cheetah_ver=cheetah_ver,
         title="PurrNet Cheetah: 8 to 64-player prediction scaling",
-        takeaway="Lowest client CPU, server CPU, bandwidth, and GC across 8 to 64 players at 1,024 actors, with 0 ms input delay.",
+        takeaway=f"Lowest {led_text} from 8 to 64 players at 1,024 actors, with 0 ms input delay.",
         clients=clients,
         panels=[
             dict(
@@ -561,12 +588,12 @@ def main():
                 ymax=82, ticks=[0, 20, 40, 60, 80], tick_fmt=lambda v, _: f"{v:g}%",
                 series=[
                     dict(solution="fishnet", values=fn_ccpu, timeout_last=True, end_label=f"{fn_ccpu[2]:.0f}% timeout"),
-                    dict(solution="purrdiction", values=pd_ccpu, end_label=f"{pd_ccpu[-1]:.1f}%"),
-                    dict(solution="quantum", values=q_ccpu, end_label=f"{q_ccpu[-1]:.1f}%", label_dy_pts=8),
-                    dict(solution="fusion", values=fu_ccpu, overloaded_last=True, end_label=f"{fu_ccpu[-1]:.1f}%*", label_dy_pts=1),
-                    dict(solution="framework", values=fw_ccpu, end_label=f"{fw_ccpu[-1]:.1f}%", label_dy_pts=-8),
+                    dict(solution="purrdiction", values=pd_ccpu, end_label=f"{pd_ccpu[-1]:.1f}%", label_dy_pts=5),
+                    dict(solution="quantum", values=q_ccpu, end_label=f"{q_ccpu[-1]:.1f}%", label_dy_pts=7),
+                    dict(solution="fusion", values=fu_ccpu, overloaded_last=True, end_label=f"{fu_ccpu[-1]:.1f}%*", label_dy_pts=-9),
+                    dict(solution="framework", values=fw_ccpu, end_label=f"{fw_ccpu[-1]:.1f}%", label_dy_pts=-2),
                 ],
-                footnote="64p: 35% lower than Quantum, 68% lower than PurrDiction",
+                footnote=f"64p: {lower(fw_ccpu[-1], q_ccpu[-1])} Quantum, {lower(fw_ccpu[-1], fu_ccpu[-1])} Fusion*",
             ),
             dict(
                 title="Authoritative server CPU",
@@ -578,7 +605,7 @@ def main():
                     dict(solution="fusion", values=fu_scpu, overloaded_last=True, end_label=f"{fu_scpu[-1]:.1f}%*", label_dy_pts=-3),
                     dict(solution="framework", values=fw_scpu, end_label=f"{fw_scpu[-1]:.1f}%", label_dy_pts=-2),
                 ],
-                footnote="Quantum: input relay (no game server) · 64p: 60% lower than Fusion*",
+                footnote=f"Quantum: input relay (no game server) · 64p: {lower(fw_scpu[-1], fu_scpu[-1])} Fusion*",
             ),
             dict(
                 title="Perceived delay (input + remote gap)",
@@ -587,9 +614,9 @@ def main():
                 series=[
                     dict(solution="fusion", values=fu_del, overloaded_last=True, end_label=f"{fu_del[-1]:.0f} ms*"),
                     dict(solution="quantum", values=q_del, end_label=f"{q_del[-1]:.0f} ms", label_dy_pts=8),
-                    dict(solution="framework", values=fw_del, end_label=f"{fw_del[-1]:.0f} ms", label_dy_pts=4),
-                    dict(solution="fishnet", values=fn_del, timeout_last=True, end_label=f"{fn_del[2]:.0f} ms timeout", label_dy_pts=-3),
-                    dict(solution="purrdiction", values=pd_del, end_label=f"{pd_del[-1]:.0f} ms", label_dy_pts=-9),
+                    dict(solution="framework", values=fw_del, end_label=f"{fw_del[-1]:.0f} ms", label_dy_pts=-2),
+                    dict(solution="fishnet", values=fn_del, timeout_last=True, end_label=f"{fn_del[2]:.0f} ms timeout", label_dy_pts=5),
+                    dict(solution="purrdiction", values=pd_del, end_label=f"{pd_del[-1]:.0f} ms", label_dy_pts=-11),
                 ],
                 footnote="Own input-to-screen + remote auth update interval (excludes 170 ms RTT)",
             ),
@@ -608,11 +635,11 @@ def main():
                     dict(solution="quantum", values=q_bw, end_label=f"{q_bw[-1]:.1f} KiB/s", label_dy_pts=2),
                     dict(solution="framework", values=fw_bw, end_label=f"{fw_bw[-1]:.1f} KiB/s", label_dy_pts=-2),
                 ],
-                footnote="Fusion: Photon Cloud (unmeasured) · 47% lower than Quantum, 34× lower than PurrDiction",
+                footnote=f"Fusion: Photon Cloud (unmeasured) · {lower(fw_tot, q_tot)} Quantum, {round(pd_tot / fw_tot)}× lower than PurrDiction",
             ),
         ],
-        note="* Photon Fusion server fell behind 60 fps at 64 players (44.0 ms p95) and throttled remote updates to 3.3 Hz (305 ms gaps). FishNet timed out at 64.",
-        method=f"Arena (1,024 actors, 60 Hz, 170 ms RTT). PurrNet Cheetah {cheetah_ver} also led GC (< 1 KiB/s client & server) and heap (4.6 MiB client). Identical arena rules across all 5 adapters.",
+        note=f"* Photon Fusion server fell behind 60 fps at 64 players ({fu_p95:.1f} ms p95) and throttled remote updates to {fu_hz:.1f} Hz ({fu_gap:.0f} ms gaps). FishNet timed out at 64.",
+        method=f"Arena (1,024 actors, 60 Hz, 170 ms RTT). PurrNet Cheetah {cheetah_ver}: {c64['framework']['gcBytesPerSecond'] / 1024:.1f} KiB/s of GC and a {c64['framework']['managedHeapBytes'] / 1048576:.1f} MiB heap on a client at 64. Identical arena rules across all 5 adapters.",
         footer=footer + " · purrnet.github.io/unity-netcode-benchmark/prediction/",
     ), date, args.out)
 
@@ -622,17 +649,17 @@ def main():
         r = c64[s]
         over = case_overloaded(s, 64, 1024)
         rows.append(dict(solution=s, label=label_for(s, over), value=r["cpuPercent"], overloaded=over))
-    rows.append(dict(solution="fishnet", label="FishNet", status="timed out at 64 players (69.6% at 32p)", failed=True))
+    rows.append(dict(solution="fishnet", label="FishNet", status=f"timed out at 64 players ({fn32['cpuPercent']:.1f}% at 32p)", failed=True))
     axis_max, step = axis_range([r["value"] for r in rows if "value" in r], 35, 10)
     draw_bar_card(dict(
         slug="01-client-cpu",
         title="Client CPU at 64 players",
-        takeaway=(f"PurrNet Cheetah used {pct_lower(c64['framework']['cpuPercent'], c64['quantum']['cpuPercent'])}% less client CPU "
-                  f"than Photon Quantum and {pct_lower(c64['framework']['cpuPercent'], c64['purrdiction']['cpuPercent'])}% less than PurrDiction."),
+        takeaway=(f"PurrNet Cheetah was {lower(fw_ccpu[-1], q_ccpu[-1])} Quantum, "
+                  f"{lower(fw_ccpu[-1], pd_ccpu[-1])} PurrDiction and {lower(fw_ccpu[-1], fu_ccpu[-1])} Fusion*."),
         kicker="Arena · 1,024 predicted actors · 64 players · 60 Hz · 170 ms RTT",
         subtitle="Whole-process client CPU, % of one core, lower is better",
         rows=rows, healthy_first=True, axis_max=axis_max, tick_step=step, value_format="{:.1f}%",
-        note="* Photon Fusion: server fell behind (44.0 ms frame p95) and remote actors updated at 3.3 Hz.",
+        note=f"* Photon Fusion: server fell behind ({fu_p95:.1f} ms frame p95) and remote actors updated at {fu_hz:.1f} Hz, PurrNet Cheetah's at {c64['framework']['remoteUpdateHz']:.0f} Hz.",
         method="Full prediction (every client simulates all 1,024 actors) validated by exact server state hash. 4 clients per 4-core runner, 15 s windows.",
         footer=footer,
     ), date, args.out)
@@ -644,7 +671,7 @@ def main():
         over = case_overloaded(s, 64, 1024)
         rows.append(dict(solution=s, label=label_for(s, over), value=r["cpuPercent"], overloaded=over))
     rows.append(dict(solution="quantum", label="Photon Quantum", status="input relay only (no authoritative game server)", status_order=0))
-    rows.append(dict(solution="fishnet", label="FishNet", status="timed out at 64 players (116.1% at 32p)", failed=True, status_order=1))
+    rows.append(dict(solution="fishnet", label="FishNet", status=f"timed out at 64 players ({fn32s['cpuPercent']:.1f}% at 32p)", failed=True, status_order=1))
     axis_max, step = axis_range([r["value"] for r in rows if "value" in r], 40, 10)
     draw_bar_card(dict(
         slug="02-server-cpu",
@@ -654,7 +681,7 @@ def main():
         kicker="Arena · 1,024 actors · 64 players · 60 Hz · 170 ms RTT",
         subtitle="Whole-process server CPU, % of one core, lower is better",
         rows=rows, healthy_first=True, axis_max=axis_max, tick_step=step, value_format="{:.1f}%",
-        note="* Photon Fusion: server frame p95 hit 44.0 ms at 64 players.",
+        note=f"* Photon Fusion: server frame p95 hit {fu_p95:.1f} ms at 64 players.",
         method="Dedicated Linux server on AWS bench-server; identical deterministic arena grid logic across all adapters.",
         footer=footer,
     ), date, args.out)
@@ -666,9 +693,9 @@ def main():
         dict(solution="quantum", label=label_for("quantum"), value=q_tot,
              value_text=f"{q_tot:.1f} KiB/s  ({q_down:.1f} down + {q_up:.1f} up)"),
         dict(solution="purrdiction", label=label_for("purrdiction"), value=pd_tot, clipped=True,
-             value_text=f"{pd_tot:.0f} KiB/s  (34× Cheetah)"),
+             value_text=f"{pd_tot:.0f} KiB/s  ({round(pd_tot / fw_tot)}× Cheetah)"),
         dict(solution="fusion", label="Photon Fusion*", status="Photon Cloud (wire bytes unmeasured)", status_order=0),
-        dict(solution="fishnet", label="FishNet", status="timed out at 64 players (3,060 KiB/s at 32p)", failed=True, status_order=1),
+        dict(solution="fishnet", label="FishNet", status=f"timed out at 64 players ({total_bw_kib(fn32):,.0f} KiB/s at 32p)", failed=True, status_order=1),
     ]
     draw_bar_card(dict(
         slug="03-client-bandwidth",
@@ -692,7 +719,7 @@ def main():
         dict(solution="purrdiction", label=label_for("purrdiction"), value=pd_gc, overloaded=False),
         dict(solution="fusion", label=label_for("fusion", True), value=fu_gc, overloaded=True),
         dict(solution="quantum", label="Photon Quantum", status="input relay only (no authoritative game server)", status_order=0),
-        dict(solution="fishnet", label="FishNet", status="timed out at 64 players (~325 MiB/s at 32p)", failed=True, status_order=1),
+        dict(solution="fishnet", label="FishNet", status=f"timed out at 64 players (~{fn32s['gcBytesPerSecond'] / 1048576:.0f} MiB/s at 32p)", failed=True, status_order=1),
     ]
     axis_max, step = axis_range([fw_gc, pd_gc, fu_gc], 350, 100)
     draw_bar_card(dict(
@@ -703,8 +730,8 @@ def main():
         kicker="Arena · 1,024 actors · 64 players · 60 Hz · 170 ms RTT",
         subtitle="Estimated server GC allocation rate, KiB/s, lower is better",
         rows=rows, healthy_first=True, axis_max=axis_max, tick_step=step, value_format="{:.1f}",
-        note="* Photon Fusion: server frame p95 hit 44.0 ms at 64 players.",
-        method="PurrNet Cheetah executes simulation in native compiled code, keeping managed allocations under 1 KiB/s on both client and server.",
+        note=f"* Photon Fusion: server frame p95 hit {fu_p95:.1f} ms at 64 players.",
+        method=f"PurrNet Cheetah executes simulation in native compiled code: {c64['framework']['gcBytesPerSecond'] / 1024:.1f} KiB/s of managed allocation on a client, {fw_gc:.1f} on the server.",
         footer=footer,
     ), date, args.out)
 
@@ -721,16 +748,16 @@ def main():
             solution=s, label=label_for(s, over), value=r["inputToScreenP50Ms"], overloaded=over,
             value_text=f"{r['inputToScreenP50Ms']:.1f} ms{extra}",
         ))
-    rows.append(dict(solution="fishnet", label="FishNet", status="timed out at 64 players (3.0 ms / 31 Hz at 32p)", failed=True))
+    rows.append(dict(solution="fishnet", label="FishNet", status=f"timed out at 64 players ({fn32['inputToScreenP50Ms']:.1f} ms / {fn32['remoteUpdateHz']:.0f} Hz at 32p)", failed=True))
     draw_bar_card(dict(
         slug="05-responsiveness",
         title="Input-to-screen responsiveness",
         takeaway=(f"PurrNet Cheetah reacts in {c64['framework']['inputToScreenP50Ms']:.1f} ms "
-                  f"vs Photon Quantum's {c64['quantum']['inputToScreenP50Ms']:.1f} ms, without Fusion's 3.3 Hz remote stalls."),
+                  f"vs Photon Quantum's {c64['quantum']['inputToScreenP50Ms']:.1f} ms, and updates remote actors at {c64['framework']['remoteUpdateHz']:.0f} Hz to Fusion's {fu_hz:.1f}*."),
         kicker="Arena · 1,024 actors · 64 players · 60 Hz · 170 ms RTT",
         subtitle="Median client wall-clock delay from input poll to visible local actor reaction (ms), lower is better",
         rows=rows, healthy_first=True, axis_max=82, tick_step=10, value_format="{:.1f} ms",
-        note="* Photon Fusion: server frame p95 hit 44.0 ms and remote actors only updated every 305 ms (3.3 Hz).",
+        note=f"* Photon Fusion: server frame p95 hit {fu_p95:.1f} ms and remote actors only updated every {fu_gap:.0f} ms ({fu_hz:.1f} Hz).",
         method="Black-box Stopwatch measurement in LateUpdate across all adapters (same local clock, zero clock-skew). Quantum uses its default 3-tick input delay.",
         footer=footer,
     ), date, args.out)
@@ -751,7 +778,7 @@ def main():
             dict(solution="purrdiction", values=pd_scpu, end_label=f"PurrDiction  {pd_scpu[-1]:.1f}%", label_dy=3.5),
             dict(solution="fishnet", values=fn_scpu, timeout_at=64, end_label=f"FishNet  {fn_scpu[2]:.1f}% (timeout)"),
         ],
-        note="* Photon Fusion server fell behind 60 fps at 64 players (44.0 ms p95). Photon Quantum is input-relay only (no game server).",
+        note=f"* Photon Fusion server fell behind 60 fps at 64 players ({fu_p95:.1f} ms p95). Photon Quantum is input-relay only (no game server).",
         method="4 clients per GitHub runner connected over Tailscale to AWS bench-server; 15 s timed windows after 10 s warmup.",
         footer=footer,
     ), date, args.out)

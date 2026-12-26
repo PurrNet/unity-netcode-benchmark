@@ -44,12 +44,12 @@ def copy_arena(target):
 
 def framework_replay_counter(package, adapter):
     """The released v0.14.1 status has no replay counter. Select at build time, outside the measured player."""
-    native = (package / 'Runtime/PurrNative.cs').read_text(encoding='utf-8-sig')
-    if 'public uint againTicks;' in native:
+    native = sorted((package / 'Runtime').glob('PurrNative*.cs'))  # Since v0.47.0 the status is in PurrNative.g.cs
+    if any('public uint againTicks;' in file.read_text(encoding='utf-8-sig') for file in native):
         adapter.write_text('#define PREDICTION_AGAIN_TICKS\n' + adapter.read_text(encoding='utf-8-sig'), encoding='utf-8')
 
 
-def prepare(solution, output, prediction_source=None, framework_source=None, editor=None, tick_rate=60, purrnet=None):
+def prepare(solution, output, prediction_source=None, framework_source=None, editor=None, purrnet=None):
     if solution not in SOLUTIONS:
         raise ValueError(f'Unknown prediction solution: {solution}')
     if output.exists():
@@ -58,12 +58,10 @@ def prepare(solution, output, prediction_source=None, framework_source=None, edi
     if is_prediction and (prediction_source is None or not (prediction_source / 'Assets/PurrDiction/package.json').is_file()):
         raise ValueError('PurrDiction requires --prediction-source pointing to a source checkout')
     is_framework = solution in ('framework', 'framework-search')
-    if is_framework and (framework_source is None or not (framework_source / 'unity/dev.purrnet.simulation/package.json').is_file()):
+    if is_framework and (framework_source is None or not (framework_source / 'unity/dev.purrnet.cheetah/package.json').is_file()):
         raise ValueError('framework requires --framework-source pointing to a PurrNet Framework source checkout')
     if is_framework and not purrnet:
         raise ValueError('framework requires --purrnet, the package URL or file: path of the PurrNet it rides on')
-    if not 1 <= tick_rate <= 240:
-        raise ValueError('--tick-rate must be from 1 to 240')
     adapter_name = solution.removesuffix('-owned').removesuffix('-search')
     base = ROOT / ('purrnet' if is_prediction or is_framework else adapter_name)
     for name in ('Assets', 'Packages', 'ProjectSettings'):
@@ -109,9 +107,9 @@ def prepare(solution, output, prediction_source=None, framework_source=None, edi
         provenance['predictionPolicy'] = 'PredictedIfOwned' if solution == 'purrdiction-owned' else 'FullPrediction'
         provenance['workCountersSchema'] = 1
     elif is_framework:
-        package = framework_source / 'unity/dev.purrnet.simulation'
+        package = framework_source / 'unity/dev.purrnet.cheetah'
         # A copy inside the project: Unity writes into a package it is pointed at.
-        shutil.copytree(package, output / 'Packages/dev.purrnet.simulation', ignore=shutil.ignore_patterns('Samples~', 'Release~'))
+        shutil.copytree(package, output / 'Packages/dev.purrnet.cheetah', ignore=shutil.ignore_patterns('Samples~', 'Release~'))
         manifest['dependencies']['dev.purrnet.purrnet'] = purrnet
         (output / 'ProjectSettings/PurrNetSettings.asset').write_text('{}\n', encoding='utf-8')
         released = framework_source / 'framework-release.json'
@@ -122,7 +120,7 @@ def prepare(solution, output, prediction_source=None, framework_source=None, edi
         else:
             provenance.update(frameworkCommit=git(framework_source, 'rev-parse', 'HEAD'),
                               frameworkDirty=bool(git(framework_source, 'status', '--porcelain')))
-        provenance.update(purrnetDependency=purrnet, tickRate=tick_rate)
+        provenance.update(purrnetDependency=purrnet)
     else:
         provenance['vendoredSourceCommit'] = provenance['benchmarkCommit']
     if solution == 'quantum':
@@ -155,11 +153,6 @@ def prepare(solution, output, prediction_source=None, framework_source=None, edi
         for source in (target / 'Adapter').rglob('*.cs'):
             source.write_text('#define PREDICTION_OWNED_ONLY\n' + source.read_text(encoding='utf-8-sig'), encoding='utf-8')
     if is_framework:
-        pawn = target / 'Adapter/FrameworkPredictionPawn.cs'
-        text = pawn.read_text(encoding='utf-8-sig')
-        if text.count('tickRate = 60') != 1:
-            raise ValueError('FrameworkPredictionPawn.cs no longer sets tickRate = 60 once')
-        pawn.write_text(text.replace('tickRate = 60', f'tickRate = {tick_rate}'), encoding='utf-8')
         # The option is the assembly's, whose folder is Assets.
         shutil.move(target / 'Adapter/csc.rsp', output / 'Assets/csc.rsp')
     # Reuse the established load counter implementation, without activating BenchRunner.
@@ -182,8 +175,7 @@ if __name__ == '__main__':
     parser.add_argument('--prediction-source', type=Path)
     parser.add_argument('--framework-source', type=Path)
     parser.add_argument('--purrnet', help='framework: the PurrNet dependency (Git URL with a revision, or file: path)')
-    parser.add_argument('--tick-rate', type=int, default=60, help='framework: the rate its match is built for')
     parser.add_argument('--editor', type=Path, help="Build with this Unity executable instead of the project's version")
     args = parser.parse_args()
-    prepare(args.solution, args.output.resolve(), args.prediction_source, args.framework_source, args.editor, args.tick_rate, args.purrnet)
+    prepare(args.solution, args.output.resolve(), args.prediction_source, args.framework_source, args.editor, args.purrnet)
     print(f'Prepared {args.solution} at {args.output}')

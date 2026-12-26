@@ -229,7 +229,7 @@ players that ignore the request. Ordinary runs do not request snapshots.
 Live prediction report (separate from the replication page): **https://purrnet.github.io/unity-netcode-benchmark/prediction/** (`docs/prediction/latest.json`, `docs/prediction/latest.md`).
 
 The Framework's own repository is private. What its player is built from, its Unity package and its
-Linux compiler, is a release of this repository for each version measured (`framework-v0.15.0`), which
+Linux compiler, is a release of this repository for each version measured (`framework-v0.47.0`), which
 the workflow's `framework_release` names. Every player of one comparison uses the same Unity version
 and runs in the same job.
 
@@ -282,14 +282,14 @@ that build and run the selected players on the same machines. Use `arena:1024` f
 ## Local runs
 
 `prediction-build.py` prepares and builds one solution. The Framework also needs its source, the
-PurrNet it rides on and a `purr` built from that source; its tick rate is part of its build.
+PurrNet it rides on and a `purr` built from that source.
 
 ```powershell
 $unity = 'C:/Program Files/Unity/Hub/Editor/6000.3.29f1/Editor/Unity.exe'
 python .github/scripts/prediction-build.py quantum --editor $unity
 python .github/scripts/prediction-build.py fishnet --editor $unity
 python .github/scripts/prediction-build.py purrdiction --editor $unity --prediction-source C:/path/to/PurrDiction
-python .github/scripts/prediction-build.py framework --editor $unity --framework-source C:/path/to/framework --purrnet "https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.27.0-beta.1" --purr C:/path/to/purr.exe
+python .github/scripts/prediction-build.py framework --editor $unity --framework-source C:/path/to/framework --purrnet "https://github.com/PurrNet/PurrNet.git?path=/Assets/PurrNet#v1.27.0-beta.13" --purr C:/path/to/purr.exe
 $env:PREDICTION_QUANTUM_APP_ID = '<App ID of a Quantum 3 app>'
 python .github/scripts/prediction-bench.py --solutions framework,purrdiction,quantum,fishnet --clients 4 --ticks 60 --objects 100,1000 --rtts 0,67,133 --seconds 30 --warmup 20
 ```

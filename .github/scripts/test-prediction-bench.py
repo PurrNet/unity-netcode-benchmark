@@ -851,6 +851,11 @@ class Preparation(unittest.TestCase):
             status.write_text('public uint againTicks;')
             prepare.framework_replay_counter(root, adapter)
             self.assertEqual(adapter.read_text(), '#define PREDICTION_AGAIN_TICKS\nusing System;')
+            adapter.write_text('using System;')
+            status.write_text('partial class PurrNative {}')
+            (root / 'Runtime/PurrNative.g.cs').write_text('public uint againTicks;')
+            prepare.framework_replay_counter(root, adapter)
+            self.assertEqual(adapter.read_text(), '#define PREDICTION_AGAIN_TICKS\nusing System;')
 
     def test_owned_variant_reuses_pinned_source_but_has_distinct_policy_and_adapter_hash(self):
         adapter_source = (prepare.ROOT / 'prediction/Adapters/purrdiction/PurrDictionPredictionAdapter.cs').read_text()

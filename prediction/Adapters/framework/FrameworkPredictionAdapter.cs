@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using PurrNet;
-using PurrNet.Simulation.Unity;
+using PurrNet.Cheetah.Unity;
 using PurrNet.Transports;
 using UnityEngine;
 
@@ -46,11 +46,11 @@ namespace PredictionBench
 #else
         public override string ReplayDefinition => "unavailable: this Framework build does not expose replayed ticks";
 #endif
-        private bool InMatch => _runner && _runner.Running && _runner.State == PurrSessionState.Connected;
+        private bool InMatch => _runner && _runner.running && _runner.state == PurrSessionState.Connected;
         public override bool Connected => (Server ? manager.isServer : manager.isClient) && InMatch;
         public override int ConnectedClients => manager.playerCount;
-        public override int ActualTickRate => _runner.Schema.tickRate;
-        public override double RttMs => Server ? 0 : _runner.Status.pingMs;
+        public override int ActualTickRate => _runner.tickRate;
+        public override double RttMs => Server ? 0 : _runner.status.pingMs;
 
         protected override void Connect()
         {
@@ -66,9 +66,9 @@ namespace PredictionBench
 
         private void Update()
         {
-            if (!_runner) _runner = PurrRunner.Current;
+            if (!_runner) _runner = PurrRunner.current;
             if (!InMatch) return;
-            var status = _runner.Status;
+            var status = _runner.status;
             if (_measuring)
             {
                 var unconfirmed = status.predictedTick - status.verifiedTick;
@@ -123,7 +123,7 @@ namespace PredictionBench
 
         public override void BeginWorkCounters()
         {
-            _before = _runner.Status;
+            _before = _runner.status;
             _appliedBefore = Applied();
             _unconfirmed = _frames = 0;
             _mostUnconfirmed = 0;
@@ -133,7 +133,7 @@ namespace PredictionBench
         public override string EndWorkCounters()
         {
             _measuring = false;
-            var now = _runner.Status;
+            var now = _runner.status;
             var predicted = now.predictedTick - _before.predictedTick;
             // Native code runs the workload, so its work is read from the match rather than counted call by call.
             PredictionWorkload.ForwardCalls = (long)predicted * Config.objects;
@@ -158,8 +158,8 @@ namespace PredictionBench
 
         public override string Describe() => !_runner
             ? "No PurrRunner in the scene"
-            : $"State {_runner.State}, running {_runner.Running}, waiting {_runner.Waiting}, message '{_runner.Message}', " +
-              $"player {_runner.Status.player}, verified tick {_runner.Status.verifiedTick}, predicted tick {_runner.Status.predictedTick}, " +
+            : $"State {_runner.state}, running {_runner.running}, waiting {_runner.waiting}, message '{_runner.message}', " +
+              $"player {_runner.status.player}, verified tick {_runner.status.verifiedTick}, predicted tick {_runner.status.predictedTick}, " +
               $"arena shows an entity {_runner.EntityOf(arena.gameObject)}, clients ready {arena.ready?.Count ?? -1}, filled {arena.filled}, asked {_asked} times";
 
         private int _asked;

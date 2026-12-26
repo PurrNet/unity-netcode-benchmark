@@ -31,7 +31,7 @@ namespace PredictionBench
                     kills = life.kills, deaths = life.deaths, shots = life.shots };
             }
             var flying = 0;
-            foreach (var shot in PurrNet.Simulation.Match.FindAll<FrameworkArenaShot>())
+            foreach (var shot in PurrNet.Cheetah.Match.FindAll<FrameworkArenaShot>())
                 into.shots[flying++] = new ArenaShot { x = shot.x, z = shot.z, aim = shot.aim, life = shot.life, owner = shot.owner };
         }
 
